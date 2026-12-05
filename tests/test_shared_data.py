@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 import app  # noqa: E402
 from tests._app_state import AppStateTestCase  # noqa: E402
 
-DATE = "2026-12-05"
+DATE = app.today_str()
 REMOTE_BASE = "https://storage.example.com/public"
 
 
@@ -79,12 +79,54 @@ class TestSharedData(AppStateTestCase):
                 mock.patch.object(app, "_start_background_refresh", side_effect=AssertionError("只读 Web 不得触发生成")):
             self.assertEqual(app.get_brief(), brief())
 
+    def test_read_only_web_uses_recent_shared_brief_across_midnight(self):
+        previous = brief()
+        previous["date"] = "2026-12-05"
+        with mock.patch.dict(os.environ, {"READ_ONLY_WEB": "1"}, clear=False), \
+                mock.patch.object(app, "MOCK_MODE", False), \
+                mock.patch.object(app, "load_today_cache", return_value=None), \
+                mock.patch.object(app, "_load_remote_today_brief", return_value=None), \
+                mock.patch.object(app, "_load_remote_recent_brief", return_value=previous), \
+                mock.patch.object(app, "_start_background_refresh", side_effect=AssertionError("只读 Web 不得触发生成")):
+            result = app.get_brief()
+        self.assertIs(result, previous)
+        self.assertEqual(result["date"], "2026-12-05")
+
+    def test_recent_shared_brief_keeps_real_date_and_never_writes_today_cache(self):
+        app.FALLBACK_PREV_MAX_DAYS = 2
+        previous = brief()
+        previous["date"] = "2026-12-05"
+        with mock.patch.object(app, "today_str", return_value="2026-12-06"), \
+                mock.patch.object(app, "_fetch_remote_data", return_value=previous) as fetched, \
+                mock.patch.object(app, "atomic_write_json") as written:
+            result = app._load_remote_recent_brief()
+        self.assertEqual(result["date"], "2026-12-05")
+        self.assertEqual(result["source"], "cache")
+        self.assertEqual(result["reused_on"], "2026-12-06")
+        self.assertIn("今日简报尚未发布", result["notice"])
+        self.assertEqual(fetched.call_args.args, ("current",))
+        self.assertTrue(fetched.call_args.kwargs["validator"](previous))
+        written.assert_not_called()
+
+    def test_recent_shared_brief_rejects_stale_future_and_simulated_data(self):
+        app.FALLBACK_PREV_MAX_DAYS = 2
+        previous = brief()
+        with mock.patch.object(app, "today_str", return_value="2026-12-06"):
+            for date in ("2026-12-03", "2026-12-06", "2026-12-07", "invalid"):
+                with self.subTest(date=date):
+                    previous["date"] = date
+                    self.assertFalse(app._valid_remote_recent_brief(previous))
+            previous["date"] = "2026-12-05"
+            previous["provenance"] = "curated"
+            self.assertFalse(app._valid_remote_recent_brief(previous))
+
     def test_read_only_web_without_shared_data_returns_fallback(self):
         sentinel = {"date": DATE, "source": "fallback", "items": []}
         with mock.patch.dict(os.environ, {"READ_ONLY_WEB": "1"}, clear=False), \
                 mock.patch.object(app, "MOCK_MODE", False), \
                 mock.patch.object(app, "load_today_cache", return_value=None), \
                 mock.patch.object(app, "_load_remote_today_brief", return_value=None), \
+                mock.patch.object(app, "_load_remote_recent_brief", return_value=None), \
                 mock.patch.object(app, "_fallback_with_refresh_state", return_value=sentinel), \
                 mock.patch.object(app, "_start_background_refresh", side_effect=AssertionError("只读 Web 不得触发生成")):
             self.assertIs(app.get_brief(), sentinel)
@@ -131,6 +173,34 @@ class TestSharedData(AppStateTestCase):
             )
         self.assertEqual(response.status_code, 202)
         self.assertEqual(response.json, {"ok": True, "running": True, "started": True})
+
+    def test_scheduled_force_refresh_bypasses_fresh_cache_ttl(self):
+        """定时任务必须真正生成，不能把刚同步的新鲜缓存误当作完成。"""
+        cached = brief()
+        refreshed = brief()
+        refreshed["generated_at"] = "2026-12-05 09:12:00"
+        refreshed["source"] = "scheduled-test"
+
+        class ImmediateThread:
+            def __init__(self, target, daemon):
+                self.target = target
+                self.daemon = daemon
+
+            def start(self):
+                self.target()
+
+        app.CACHE_TTL_SECONDS = 6 * 3600
+        with mock.patch.object(app, "cache_age_seconds", return_value=60), \
+                mock.patch.object(app, "load_today_cache", return_value=cached), \
+                mock.patch.object(app, "build_brief", return_value=refreshed) as built, \
+                mock.patch.object(app.threading, "Thread", ImmediateThread):
+            self.assertTrue(app._start_background_refresh(force=True))
+        built.assert_called_once_with()
+        self.assertEqual(
+            json.loads(app.cache_path().read_text(encoding="utf-8"))["source"],
+            "scheduled-test",
+        )
+        self.assertFalse(app._refresh_active())
 
     def test_job_result_returns_brief_and_weekly_only_after_success(self):
         weekly = {"dates": [DATE], "type_counts": {}, "top_disputes": []}
@@ -218,6 +288,39 @@ class TestQuotaStatePersistence(AppStateTestCase):
         ledger = json.loads(
             (self.tmp_path / "quota_ledger.json").read_text(encoding="utf-8"))
         self.assertEqual(ledger["date"], day)
+
+    def test_sync_converts_snapshot_to_raw_ledger_without_mixed_schema(self):
+        day = app.today_str()
+        self._sync(quota_state_payload(
+            counters=None,
+            ledger={
+                "date": day,
+                "resources": {"zhida": {"used": 14, "stages": {
+                    "enrich": {"attempts": 3, "delivered": "bad", "ok": 2, "produced": 5},
+                }}},
+            },
+        ))
+        raw = json.loads((self.tmp_path / "quota_ledger.json").read_text(encoding="utf-8"))
+        self.assertEqual(raw["version"], 2)
+        self.assertEqual(raw["counts"]["zhida"], 14)
+        self.assertNotIn("resources", raw)
+        self.assertEqual(raw["stages"]["zhida"]["enrich"]["delivered"], 0)
+        self.assertEqual(raw["stages"]["zhida"]["enrich"]["produced"], 5)
+
+    def test_sync_merges_each_resource_across_raw_ledger_and_counters(self):
+        day = app.today_str()
+        (self.tmp_path / "quota_ledger.json").write_text(json.dumps({
+            "date": day, "counts": {"zhida": 8, "web_search": 9},
+        }), encoding="utf-8")
+        self._sync(quota_state_payload(
+            counters={"date": day, "counts": {"zhida": 12, "web_search": 2}},
+            ledger={"date": day, "counts": {"zhida": 10, "web_search": 4}},
+        ))
+        raw = json.loads((self.tmp_path / "quota_ledger.json").read_text(encoding="utf-8"))
+        counters = json.loads((self.tmp_path / "quota_counters.json").read_text(encoding="utf-8"))
+        self.assertEqual(raw["counts"]["zhida"], 12)
+        self.assertEqual(raw["counts"]["web_search"], 9)
+        self.assertEqual(counters["counts"], raw["counts"])
 
     def test_sync_ignores_other_day_and_malformed_payload(self):
         day = app.today_str()

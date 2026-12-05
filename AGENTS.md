@@ -18,7 +18,7 @@
 ## 2. 不可违背的仓库红线 (Invariants)
 
 - **配额守卫**：Search 上限 2000，直答上限 90（硬限 80），web_search 默认 0；杜绝超额消耗与虚构的“5000:100”指标。
-- **纯静态 Jamstack**：零外部数据库（无 MySQL/Redis/SQLite），数据归档于 `data/archive/YYYY-MM-DD.json`，原子安全替换落盘。
+- **持久状态与静态发布分层**：数据库负责持久状态与知识关系，对象存储负责大对象和发布快照，前端不得直接依赖数据库可用性；`data/archive/YYYY-MM-DD.json` 继续作为可迁移归档，所有文件写入保持原子安全替换。
 - **极简报刊风**：780px 居中单栏、Noto Serif 字体、纸质色板（`--bg: #faf9f5`）；严禁赛博玻璃态/浮动卡片。
 - **根路由硬锁**：根路径 `/` 100% 默认展示 `#today` 今日首张卡片；时间轴仅在带有 `#timeline` 或点击「合订本」Tab 时展示，禁止缺省劫持。
 - **XSS 安全防线**：`/data.js` 与 `/timeline.js` 必须经 `_js_safe_json()` 转义且带 `nosniff`；前端 DOM 渲染必须使用 `textContent`，严禁 `innerHTML` 拼接不可信输入。

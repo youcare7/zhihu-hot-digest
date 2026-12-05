@@ -1,2 +1,4 @@
 flask==3.0.3
 gunicorn==22.0.0
+# 状态影子双写与 CloudRun SQL transport；驱动和连接池均按需初始化。
+psycopg[binary,pool]>=3.2,<4

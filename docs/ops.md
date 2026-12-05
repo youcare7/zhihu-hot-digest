@@ -40,7 +40,7 @@ tcb cloudrun deploy \
   --source . --port 5000 --force --wait
 ```
 
-- 根目录 `.dockerignore` 已将构建上下文限定为 `app.py / demo / data / requirements.txt`，其余文件（文档、视频、宣发素材）不会进镜像；
+- 根目录 `.dockerignore` 已将构建上下文限定为运行时所需的 `app.py / backend / core / jobs / storage / web / demo / data / requirements.txt`，其余文档、视频与宣发素材不会进入镜像；
 - 历史上曾用 `deploy/` 子目录副本部署，出现过"改了根目录却推了旧代码"，该目录已于 2026-11-17 删除，**不要重建**；
 - CLI 有交互提示「是否灰度发布」，非交互环境需 `printf '\n' | tcb ...` 送默认回车，`--force` 不覆盖此项。
 
@@ -59,17 +59,44 @@ tcb cloudrun deploy \
 - `GEN_BUDGET_SECONDS`：整批生成软预算，默认 180 秒；耗尽后停止新重试与补跑并保留已生成的部分结果，`0` = 不限制。
 - `INCREMENTAL_REFRESH`：增量刷新开关，默认 `1`；按知乎问题 ID（其次标题）复用当日已成功生成的条目，只为新上榜或失败的条目调用直答，复用池为 `data/item_pool_<日期>.json`。设为 `0` 恢复每次整批重算。
 - `ITEM_REUSE_MAX_HOURS`：单条最长复用时长（小时），默认 `0` = 当日内不限，跨日自动失效。
-- `QUOTA_ZHIDA_DAILY` / `QUOTA_HOT_LIST_DAILY` / `QUOTA_SEARCH_DAILY` / `QUOTA_MODEL_ALT_DAILY` / `QUOTA_WEB_SEARCH_DAILY`：统一 `QuotaGuard` 日配额熔断上限（默认 `80` / `100` / `2000` / `500` / `0`，持久化于 `data/quota_counters.json`）。
+- `QUOTA_ZHIDA_DAILY` / `QUOTA_HOT_LIST_DAILY` / `QUOTA_SEARCH_DAILY` / `QUOTA_MODEL_ALT_DAILY` / `QUOTA_WEB_SEARCH_DAILY`：统一 `QuotaLedger` 日配额熔断上限（默认 `80` / `100` / `2000` / `500` / `0`）；`QuotaGuard` 仅为兼容适配器，计数持久化于同一账本。
 - `CROSSCHECK_MAX`：每份简报最多生成几条跨平台核验，默认 `3`，按「待验证 → 可裁决事实之争 → 其余」的顺序核验。实际是否生成取决于 `QUOTA_WEB_SEARCH_DAILY`（默认 `0` = 关闭）；开启前请确认全网搜索配额，每条核验消耗 1 次全网搜索 + 最多 2 次直答。核验只要求事实核验与至少 1 条白名单信源，站外讨论、知乎切面两段为可选。
 - `GAP_LINK_MAX`：每份简报最多为几条证据缺口做站内搜索，默认 `10`，`0` = 关闭。每次消耗 1 次站内搜索（`search` 配额，默认 2000/天），不调用直答。程序用缺口关键词（新生成条目由模型在主生成里顺带给出 `gap_query`，旧条目按规则从缺口文本抽词）搜知乎站内，按关键词命中打分，挑 0–1 条回答展示为「站内相关讨论」；页面注明「程序按关键词找到，未核实是否补上了这块拼图」。
 - `GAP_LINK_RECHECK_SECONDS`：没找到站内相关讨论的条目，隔多久再搜一次，默认 `10800`（3 小时）。新回答往往晚于热点出现，增量刷新时会重试；找到后不再重复搜索。
-- `ENRICH_QUOTA_RESERVE`：富化的额外配额底线，默认 `0`（关闭）。直答配额的分阶段分配现在由 `ZHIDA_MAIN_BUDGET` / `ZHIDA_ENRICH_BUDGET` / `ZHIDA_CROSSCHECK_BUDGET`（默认 45/20/15）负责；只有想在此之外再为后续刷新多留一些配额时才设置，设置后富化每条之前检查当日直答剩余量，低于该值即停止富化。
+- `ENRICH_QUOTA_RESERVE`：独立补富化的硬底线，最低 `15`，默认 `15`，可调高；直答剩余量触及底线时停止补全，为后续刷新与核验保留额度。主流程的分阶段分配由 `ZHIDA_MAIN_BUDGET` / `ZHIDA_ENRICH_BUDGET` / `ZHIDA_CROSSCHECK_BUDGET`（默认 45/20/15）负责。
 - `SIDES_REQUIRE_EVIDENCE`：两派观点绑定原文，默认 `1`。每派须通过候选编号绑定至少 1 条站内回答，同一条回答不能同时作为两派依据，绑定不上即降级为「待验证」；`0` = 宽松，保留两派，只附上能绑定的回答。日志中的「两派未能各自绑定候选回答，降级为 verify」可用来统计降级次数。
 - 拦截统计：程序生成的简报带 `guard_stats` 字段（延伸阅读丢弃数、两派依据丢弃与共用移除数、真分歧降级数、跨平台核验信源丢弃数，以及新生成和复用条数），只统计本次新生成的条目，收尾补跑会累加。兜底快照、功能示例页不带这个字段，页面也不显示。
 - 合订本分词：每日归档任务额外安装 `jieba`，用于识别标题中的人名、机构名；未安装时 `scripts/build_timeline.py` 自动退回字符切分。人工确认的同一事件写在 `data/topic_aliases.json` 的 `aliases`（按知乎问题 ID 指定），`topics` 段仅作记录，脚本不读取。
 - 配额韧性（PR #14，均有默认值，云端不配也能跑）：`ZHIDA_MAIN_BUDGET` / `ZHIDA_ENRICH_BUDGET` / `ZHIDA_CROSSCHECK_BUDGET` 为单次简报内主生成/富化/核验的 zhida 分层上限（默认 `45` / `20` / `15`，合计 80 = 日限），防止主生成吃光配额导致富化、核验静默归零；`CROSSCHECK_BUDGET_SECONDS` 为核验 pass 独立时间预算（默认 `90`）；`COVERAGE_TOLERANCE`（默认 `4`）与 `COVERAGE_SKIP_REGEN_RATIO`（默认 `0.6`）控制防劣化：同榜单重生成字段覆盖显著下降时保留旧缓存，热榜未变且旧缓存接近满配时跳过重生成。
 - 排查提示：`HEALTHZ_VERBOSE=1` 时 `/healthz` 返回 `punch_count` / `lou_count` / `crosscheck_count` / `cross_platform_count` / `web_evidence_found_count` / `field_coverage` 及 `web_search_calls_today` / `web_search_daily_limit`，可直接判断某个 pass 是否静默跳过，无需再拉 `/data.js` 数字段。核验 pass 提前结束的日志会按真实原因区分「全网搜索配额耗尽 / 直答配额耗尽 / 整批时间预算已耗尽」。
 - 来源保护：后台刷新只跳过来源标注为人工整理（`provenance: "curated"`）的缓存；程序生成的跨平台核验不会阻止刷新。
+
+### 第一期 PostgreSQL 状态影子双写（`backend/run_state.py`）
+
+生产已通过 `DIGEST_STATE_ENABLED=1` 开启数据库影子写入；公开页面仍只读对象存储／静态 JSON。`backend/database_transport.py` 优先使用可选 `DIGEST_DATABASE_URL` 直连，否则使用 CloudBase 官方 PostgREST RPC。当前生产采用后者，以 `CLOUDBASE_ENV_ID + CLOUDBASE_APIKEY` 鉴权，密钥仅在服务端保存。本机设备授权的 MCP 不进入容器运行链路。
+
+- 职责边界：PostgreSQL 保存运行、候选、跳过原因、上传清单与镜像验证；对象存储和静态镜像继续服务公开页面。前端不读数据库，数据库故障不会清空或阻断 JSON 发布。
+- 运行关联：`/jobs/daily/result` 增加 `run_id` 与 `generation`。生成阶段完成后 `pipeline_runs.final_outcome` 仍为 `pending`，只有实际上传回报成功才改为 `published`；生成候选被拒绝、富化 `quota_exhausted` 等原因均保留完整指标。
+- 受保护回报：`POST /jobs/publication` 与 `POST /jobs/mirror` 复用 `JOB_TRIGGER_TOKEN` 的 Bearer 鉴权，响应带 `no-store / nosniff`。上传与镜像云函数须以 `DIGEST_JOB_TOKEN` 配置同一令牌。
+- 上传证据：`zhihu-digest-sync` 在开始前、每个对象成功后、全部完成或具体对象失败时回报。函数结果增加 `state_reported / state_errors`；回报失败只记录警告，不回滚已上传对象。
+- 镜像证据：`zhihu-digest-mirror-sync` 接收 `manual / triggerSource / scheduledFor`，保存逐文件字节比较、HTTP 状态、MD5/SHA-256 和重试次数。即使内容与上次完全相同，也会新增本次 `verified` 记录；失败同样尽力回报。
+- 独立镜像关联：按 `brief_date + generated_at` 找最近已上传快照，并保存 `dataMd5`。找不到时写入 `snapshot_id=NULL`、`details.association.status=unmatched` 的诊断记录，不伪造候选或历史验证。
+- 故障隔离：所有生产状态调用经过 fail-open 包装器；连接串只读服务端环境变量，驱动按需导入。`DIGEST_DB_CONNECT_TIMEOUT` 默认 5 秒。
+- 迁移：迁移器与历史回填工具保留在工作区 `database-phase1/`，不打入业务 Docker 镜像。真实操作必须先确认目标实例，再依次运行 `python migrate.py --status` 和显式 `python migrate.py --apply`；不得对未确认实例执行。
+- 回滚：设置 `DIGEST_STATE_ENABLED=0` 即恢复仅文件/JSON 链路；不需要删除表，也不需要回滚已发布内容。
+- 回归：`python -B -m unittest tests.test_run_state` 使用内存后端；`node --test cloudfunctions/zhihu-digest-sync/test.js cloudfunctions/zhihu-digest-mirror-sync/test.js` 覆盖逐项上传、回报故障隔离与无变化镜像证据。
+
+### 第二阶段数据库、搜索归档与深读时间轴
+
+- 生产已通过官方 RPC 开启 `DIGEST_STATE_ENABLED=1` 和 `DIGEST_SEARCH_ARCHIVE_ENABLED=1`。`backend/database_transport.py` 复用 RPC 或可选 `DIGEST_DATABASE_URL` 直连，数据库异常不改变知乎搜索响应或公开 JSON。
+- `DIGEST_DEEP_READ_ENABLED=0`、`DIGEST_SEARCH_EMBEDDING_ENABLED=0`：Kimi 深读审核与 TokenHub 向量化尚未配置生产密钥，当前不产生模型调用、不发布 AI 时间轴内容。
+- 只读接口：`GET /deep-read/timeline.json`、`GET /deep-read/timeline.js`、`GET /deep-read/<topic_key>.json`。AI 关闭时返回合法的 `deep_read_timeline.v1` 空时间轴，缺失主题返回 404，不从公开请求访问数据库。
+- 深读管线完成输入审计、入库、候选组装和独立 Kimi 终审；只有 `pass` 的内容可发布。上传前整包校验主题键、审核状态与共享时间轴投影，任一不一致则整包拒绝，避免新旧主题混发。同步函数只上传合法且完整的深读产物清单。
+- 回滚：分别关闭对应功能开关，无需删表或改变现有静态发布内容。已应用的数据库迁移不得重放或改写。
+- `scripts/controlled_search.py` 默认仅打印计划。只有 `--live` 才发起一次真实知乎 Search，无自动重试并写现有配额账本；完整 Data 先保存到工作区 `verification/controlled-search-capture.json`。
+- 直连测试库时，同时提供 `--live --write-test-db --test-env-id zhihu-digest-test-d5d4b292a0fcfe`，并配置独立 `DIGEST_TEST_DATABASE_URL`。脚本绝不回退使用生产连接；写入行标记 `acceptance_only=true`，提交后回读完整 Data 和逐条原始 JSON。
+- 测试库无直连入口时，可显式添加 `--use-test-mcp`，改用本机设备授权的固定测试环境受管通道。此选项不得用于 CloudRun 生产。
+- 受控工具不调用 Kimi／TokenHub、不自动清理真实数据、不回填历史。测试库真实 Search 验收恰好调用 1 次，3 条原始记录及完整 Data 回读一致，未新增重复 ingest。提交后若仅是类型适配导致回读中断，使用 `verification/resume_controlled_archive.py` 对已保存响应做幂等恢复，不要重跑 `--live`。
 
 ### 自动富化与配额账本（`backend/`）
 
@@ -79,11 +106,12 @@ tcb cloudrun deploy \
 `install()` 在 `app.py` 模块末尾运行时替换 `_QUOTA`，旧 `quota_counters.json` 当日计数自动迁移。
 
 - 开关：`ENRICH_ENABLED=0` 停富化但保留账本；删除 `app.py` 末尾接入块即完全回滚。
-- 硬底线：`ENRICH_QUOTA_RESERVE`（模块默认 `15`，无需配置），富化最多用到 `80-15`，
+- 离线执行：`/jobs/daily` 普通模式在生成后、上传共享 JSON 前同步补富化；`{"enrichOnly":true}` 只复用有效当日缓存，不重新生成。两种模式最多 3 轮，每轮仍受 4 条、8 次调用和 90 秒限制。`READ_ONLY_WEB=1` 下访客请求不启动富化线程。
+- 硬底线：`ENRICH_QUOTA_RESERVE`（最低与默认均为 `15`），富化最多用到 `80-15`，
   给后续刷新与核验留额度。其余可调项与默认值见 `backend/app_integration.py::default_config()`，不变量由 `backend/test_integration.py` 与 `tests/test_backend_enrichment.py` 锁死。
-- 可观测：`HEALTHZ_VERBOSE=1` 时 `/healthz` 增加 `quota_ledger` 与 `enrichment` 两块只读指标。
-- 镜像：`.dockerignore` / `Dockerfile` 已放行 `backend/`，新增运行时文件须同步这两处。
-- 回归：`python -m unittest backend.test_backend backend.test_integration`（34 项），
+- 可观测：`HEALTHZ_VERBOSE=1` 时 `/healthz` 增加 `quota_ledger`、`enrichment`、`job_running`、`job_mode` 与 `job_enrichment` 只读指标。
+- 镜像：`.dockerignore` / `Dockerfile` 已放行 `backend/` 与 `web/`，新增运行时文件须同步这两处。
+- 回归：`python -m unittest backend.test_backend backend.test_integration`（37 项），
   CI 通过 `tests/test_backend_enrichment.py` 纳入全绿门禁。
 
 ## 分步验证命令
@@ -132,4 +160,4 @@ MOCK_MODE=0 python app.py            # 成功：打印中文设置指引，退�
 
 ## 跨天空窗期的兜底
 
-站点过了零点、当天简报还没生成时，`/data.js` 先找 `FALLBACK_PREV_MAX_DAYS`（默认 `2`）天内最近一天的程序生成简报（`data/brief_*.json` 且 `source=live`），找不到才用 `data/fallback.json`。页面提示「今天的简报还在生成，先展示 X 日由程序生成的简报」。容器重启后本地缓存会丢失，此时仍退回 `fallback.json`，所以每日归档的 `--update-fallback` 仍要保留。
+站点过了零点、当天简报还没生成时，`/data.js` 先找 `FALLBACK_PREV_MAX_DAYS`（默认 `2`）天内最近一天的程序生成简报；容器本地缓存丢失时，再读取共享 `digest/current.json` 中最近一份有效简报。兜底保留真实简报日期和来源，设置 `reused_on` 并提示「今日简报尚未发布」，不写今日缓存、不冒充今日生成，也不在 `READ_ONLY_WEB=1` 下由访客触发生成。都不可用时才使用 `data/fallback.json`；每日归档的 `--update-fallback` 仍保留。

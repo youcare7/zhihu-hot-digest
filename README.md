@@ -112,7 +112,7 @@ export ZHIHU_ACCESS_SECRET="你的密钥" && python app.py
 
 ## 测试
 
-测试规模：**34 个 Python 测试文件（逐文件可独立运行）+ 前端行为测试（`npm run test:frontend`）**。每次 push / PR 由 GitHub Actions 自动运行，**CI 三组检查（Python 单元与验收 / 前端行为 / 镜像构建冒烟）全绿才允许合并**，全程不读取密钥、不联网。本地一次跑完：
+测试规模：**54 个 Python 测试文件（逐文件独立运行）+ 后端富化/配额集成测试 + 前端行为测试（`npm run test:frontend`）+ 两个云函数测试**。每次 push / PR 由 GitHub Actions 自动运行，**CI 三组检查（Python 单元与验收 / 前端行为 / 镜像构建冒烟）全绿才允许合并**，全程不读取密钥、不联网。本地一次跑完：
 
 ```bash
 for f in tests/test_*.py; do python "$f" || echo "FAIL $f"; done
@@ -124,7 +124,8 @@ npm run test:frontend
 ## 演进路线
 
 - **V1（当前）当日横切面**：每天 10 条热榜的三态裁决快照。
-- **V2（进行中）时间轴深潜**：GitHub Actions 每天归档当日简报到 `data/archive/`，“合订本”页把同一事件的多日快照串成时间线，观察观点何时反转、哪些早期少数派被验证。
+- **V2（后端已具备）搜索归档与审核时间轴**：CloudBase PostgreSQL 保存知乎搜索原始数据、主题事件、观点与发布审计，公开端仍读取静态 JSON；深读接口为 `/deep-read/timeline.json`。生产 Kimi 审核与向量化尚无密钥，保持关闭，待配置后再做真实模型验收。前端深读页面由队友接入。
+- **原有合订本继续保留**：GitHub Actions 每日归档当日简报到 `data/archive/`，“合订本”页把同一事件的多日快照串成时间线。
 
 ## 文档
 
@@ -135,6 +136,8 @@ npm run test:frontend
 | [docs/ops.md](docs/ops.md) | 部署、环境变量、缓存与配额、报错对照 |
 | [docs/testing.md](docs/testing.md) | 测试清单与验收脚本 |
 | [docs/topic_timeline_architecture.md](docs/topic_timeline_architecture.md) | 合订本（时间线）架构 |
+| [database-phase1/README.md](database-phase1/README.md) | 运行审计、候选、上传与镜像数据库设计 |
+| [database-phase2/README.md](database-phase2/README.md) | 搜索归档、深读时间轴接口与审核契约 |
 | [docs/handoff/](docs/handoff/) · [docs/archive/](docs/archive/) | 开发交接记录与历史存档 |
 
 ## 参考与引用披露

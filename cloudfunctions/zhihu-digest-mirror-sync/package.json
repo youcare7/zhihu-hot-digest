@@ -1,0 +1,13 @@
+{
+  "name": "zhihu-digest-mirror-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "重建并安全发布产品站静态镜像，不触碰 survey 目录",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test.js"
+  },
+  "dependencies": {
+    "@cloudbase/manager-node": "^5.8.8"
+  }
+}

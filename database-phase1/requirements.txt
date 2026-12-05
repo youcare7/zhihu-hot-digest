@@ -1,0 +1,3 @@
+# Only needed for --apply against a real PostgreSQL instance.
+# Offline schema checks and archive dry-runs use the Python standard library only.
+psycopg[binary]>=3.2,<4

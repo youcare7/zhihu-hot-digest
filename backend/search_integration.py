@@ -1,0 +1,57 @@
+"""Optional, failure-contained search archival hook for the existing app.
+
+CloudRun construction is lazy and network-free.  Both search archival and its
+optional embedding client require independent, explicit environment switches.
+"""
+from __future__ import annotations
+
+import os
+from typing import Any
+
+
+def _enabled(env: Any, name: str) -> bool:
+    return str(env.get(name, "0")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _int(env: Any, name: str, default: int) -> int:
+    try:
+        return int(env.get(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def install(app: Any, archive: Any = None) -> Any:
+    app._SEARCH_ARCHIVE = archive
+    return archive
+
+
+def install_from_env(app: Any, *, environ=None, transport=None, embedder=None) -> Any:
+    env = os.environ if environ is None else environ
+    if not _enabled(env, "DIGEST_SEARCH_ARCHIVE_ENABLED"):
+        return install(app)
+    if transport is None:
+        from .database_transport import transport_from_env
+
+        transport = transport_from_env(env)
+        if transport is None:
+            raise ValueError(
+                "DIGEST_SEARCH_ARCHIVE_ENABLED=1 但未配置 DIGEST_DATABASE_URL 或服务端 CLOUDBASE_APIKEY"
+            )
+    if embedder is None and _enabled(env, "DIGEST_SEARCH_EMBEDDING_ENABLED"):
+        from .tokenhub_embedding import TokenHubEmbeddingClient
+
+        embedder = TokenHubEmbeddingClient()
+    from .topic_archive import ZhihuTopicArchive
+
+    archive = ZhihuTopicArchive(transport, embedder=embedder, logger=app._log)
+    return install(app, archive)
+
+
+def capture_safely(app: Any, payload: dict, *, query: str, count: int) -> None:
+    archive = getattr(app, "_SEARCH_ARCHIVE", None)
+    if archive is None:
+        return
+    try:
+        archive.capture(payload, query=query, count=count)
+    except Exception as exc:
+        app._log(f"搜索归档失败（不影响现有生成链路）：{type(exc).__name__}: {exc}"[:500])

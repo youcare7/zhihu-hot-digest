@@ -142,7 +142,9 @@ class QuotaLedger:
         """跨进程互斥：O_EXCL 原子创建锁文件 + 过期回收。
 
         纯标准库、POSIX/Windows 通用；不引入 Redis/SQLite 等运行依赖。
+        嵌套路径首次使用时先建父目录，否则锁文件会在原子写之前失败。
         """
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         deadline = time.time() + self.lock_timeout
         while True:
             try:
@@ -479,3 +481,109 @@ class QuotaLedger:
                 "failures": rec.get("failures", 0),
             }
         return out
+
+
+class QuotaGuardAdapter:
+    """旧 QuotaGuard 接口的薄适配器；持久化与限额判断只走 QuotaLedger。
+
+    内存镜像仅用于磁盘只读/写满时的故障降级。恢复可写后按当日最大值合并回
+    同一账本，不另存第二套配额状态，也不让存储故障阻断上游请求。
+    """
+
+    def __init__(self, path: str | Path, *, limits: dict[str, int],
+                 day_fn: Callable[[], str], disabled: Callable[[], bool],
+                 log: Callable[[str], None] | None = None) -> None:
+        self._path = Path(path)
+        self._lock = threading.RLock()
+        self._day_fn = day_fn
+        self._disabled_fn = disabled
+        self._log = log or (lambda msg: None)
+        self._day = day_fn()
+        self._counts = {k: 0 for k in limits}
+        self._ledger = QuotaLedger(
+            self._path, limits=limits, day_fn=day_fn, disabled=disabled())
+        # 兼容既有调用方运行时调整 QUOTA_LIMITS，而非构造时复制后冻结。
+        self._ledger.limits = limits
+        self._load()
+
+    def _sync(self) -> None:
+        day = self._day_fn()
+        if day != self._day:
+            self._day = day
+            self._counts = {k: 0 for k in self._ledger.limits}
+        self._ledger.disabled = bool(self._disabled_fn())
+
+    def _load(self) -> None:
+        """从唯一账本恢复当日计数；无效值由 QuotaLedger 统一清洗。"""
+        for kind in self._ledger.limits:
+            self._counts[kind] = self._disk_used(kind)
+
+    def _save(self) -> None:
+        """保留旧测试/扩展的故障注入钩子；实际保存已在账本事务内完成。"""
+
+    def _disk_used(self, kind: str) -> int:
+        disabled = self._ledger.disabled
+        try:
+            # 关闭守卫只停止新增计数，不应抹掉已经发生的真实用量。
+            self._ledger.disabled = False
+            return self._ledger.used(kind)
+        except Exception:
+            return 0
+        finally:
+            self._ledger.disabled = disabled
+
+    def attempt(self, kind: str, n: int = 1, stage: str | None = None) -> bool:
+        if self._disabled_fn() or kind not in self._ledger.limits:
+            return True
+        with self._lock:
+            self._sync()
+            current = max(self._counts.get(kind, 0), self._disk_used(kind))
+            limit = self._ledger.limits[kind]
+            if current >= limit:
+                self._log(f"配额守卫：{kind} 已达当日上限 {limit}，跳过本次调用")
+                return False
+            try:
+                disk_used = self._ledger.used(kind)
+                if disk_used < self._counts.get(kind, 0):
+                    self._ledger.import_counts(self._counts, day=self._day)
+                allowed = self._ledger.attempt(kind, n=n, stage=stage)
+            except Exception as exc:
+                self._counts[kind] = current + max(1, n)
+                self._log(f"配额计数落盘失败（内存计数仍生效，不影响本次请求）：{exc}")
+                return True
+            if allowed:
+                self._counts[kind] = max(current + max(1, n), self._disk_used(kind))
+            try:
+                self._save()
+            except Exception as exc:
+                self._log(f"配额兼容保存钩子失败（账本已保存，不影响请求）：{exc}")
+            return allowed
+
+    def used(self, kind: str) -> int:
+        with self._lock:
+            self._sync()
+            if kind not in self._ledger.limits:
+                return 0
+            # 旧接口即使临时关闭守卫，也仍返回关闭前已产生的用量。
+            return max(self._counts.get(kind, 0), self._disk_used(kind))
+
+    def exhausted(self, kind: str) -> bool:
+        if self._disabled_fn() or kind not in self._ledger.limits:
+            return False
+        return self.used(kind) >= self._ledger.limits[kind]
+
+    def remaining(self, kind: str) -> int:
+        if kind not in self._ledger.limits:
+            return 0
+        return max(0, self._ledger.limits[kind] - self.used(kind))
+
+    def stage(self, name: str):
+        return self._ledger.stage(name)
+
+    def record_outcome(self, kind: str, stage: str | None = None, *,
+                       ok: bool = False, produced: int = 0) -> None:
+        try:
+            self._sync()
+            self._ledger.record_outcome(kind, stage, ok=ok, produced=produced)
+        except Exception as exc:
+            self._log(f"配额产出统计落盘失败（不影响生成）：{exc}")

@@ -32,6 +32,7 @@ COVERAGE_WEIGHTS: tuple[tuple[str, int], ...] = (
 )
 
 NO_BACKGROUND = "暂无可靠背景材料"
+NO_BACKGROUNDS = frozenset((NO_BACKGROUND, "暂无解读。"))
 
 
 def coverage(data: dict[str, Any]) -> int:
@@ -245,6 +246,9 @@ class EnrichmentScheduler:
         blocked = 0
         for i, item in enumerate(items):
             if not isinstance(item, dict):
+                continue
+            if item.get("background") in NO_BACKGROUNDS:
+                # 主体分析尚处降级态，不能凭空为缺失材料编写互动文案。
                 continue
             missing, want_vote = missing_fields(item)
             if not missing:

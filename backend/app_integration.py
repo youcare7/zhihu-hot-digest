@@ -55,7 +55,9 @@ def _process_lock(path: Path, timeout: float = 5.0,
             finally:
                 os.close(fd)
             break
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
+            # Windows 在另一个线程刚创建/关闭 O_EXCL 文件时也可能返回 EACCES；
+            # 与 EEXIST 一样视为锁竞争， bounded wait 后跳过本轮，不影响请求线程。
             try:
                 if time.time() - os.path.getmtime(path) > stale_seconds:
                     os.unlink(path)
@@ -99,7 +101,7 @@ def default_config() -> EnrichmentConfig:
         max_backoff_seconds=_env_float("ENRICH_BACKOFF_MAX", 3600.0),
         max_attempts_per_item=_env_int("ENRICH_MAX_ATTEMPTS", 3),
         # 硬底线：无论富化多想要额度，都必须给后续刷新/核验留 15 次。
-        reserve_after=_env_int("ENRICH_QUOTA_RESERVE", 15),
+        reserve_after=max(15, _env_int("ENRICH_QUOTA_RESERVE", 15)),
         quota_stage="enrich",
         resource="zhida",
         quota_mode="passthrough",
@@ -252,6 +254,38 @@ class Integration:
             f"→{report.coverage_after} 写回={report.written_back}"
         )
         return report
+
+    def run_offline(self, max_rounds: int = 3) -> dict[str, Any]:
+        """离线任务内同步补富化；每轮仍受条目、调用、时间与配额边界约束。"""
+        if not self.enabled:
+            return {"enabled": False, "stop_reason": "disabled", "rounds": []}
+        reports = []
+        for _ in range(max(1, min(3, int(max_rounds)))):
+            try:
+                report = self.run_once()
+            except Exception as exc:
+                self.log(f"离线补富化停止：{exc}")
+                break
+            if report is None:
+                break
+            reports.append(report.to_dict())
+            reason = report.stop_reason
+            if reason != "item_limit" or report.attempted == 0:
+                break
+        attempted = sum(int(r.get("attempted", 0)) for r in reports)
+        succeeded = sum(int(r.get("succeeded", 0)) for r in reports)
+        fields_added = sum(int(r.get("fields_added", 0)) for r in reports)
+        return {
+            "enabled": True,
+            "stop_reason": reports[-1]["stop_reason"] if reports else "not_run",
+            "rounds": reports,
+            "attempted": attempted,
+            "succeeded": succeeded,
+            "fields_added": fields_added,
+            "written_back": any(r.get("written_back") for r in reports),
+            "coverage_before": reports[0].get("coverage_before", 0) if reports else 0,
+            "coverage_after": reports[-1].get("coverage_after", 0) if reports else 0,
+        }
 
     def maybe_trigger(self) -> bool:
         """请求路径惰性触发：限频 + 非阻塞 + 不抛异常给请求线程。"""

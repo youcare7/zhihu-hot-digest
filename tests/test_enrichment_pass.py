@@ -99,6 +99,24 @@ class TestEnrichmentPass(AppStateTestCase):
         self.assertEqual(len(self.calls), 2)
         self.assertEqual(item["punch"], "一句足够锋利的锐评")
 
+    def test_bare_quotes_in_model_text_are_conservatively_escaped(self):
+        expected = json.loads(json.dumps(ENRICH_OUT, ensure_ascii=False))
+        expected["punch"] = '锐评中的"英文引号"必须保留'
+        expected["vote"]["blue"] = '甲方说"设计目标"，但不能丢掉原文'
+        malformed = json.dumps(expected, ensure_ascii=False)
+        malformed = malformed.replace('\\"英文引号\\"', '"英文引号"')
+        malformed = malformed.replace('\\"设计目标\\"', '"设计目标"')
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(malformed)
+        self.assertEqual(app.extract_json(malformed), expected)
+        sanitized = app._sanitize_enrichment(app.extract_json(malformed), dispute_item())
+        self.assertEqual(sanitized["punch"], expected["punch"])
+        self.assertEqual(sanitized["vote"]["blue"], expected["vote"]["blue"])
+
+    def test_quote_repair_does_not_accept_broken_json_structure(self):
+        with self.assertRaises(app.UpstreamError):
+            app.extract_json('{"punch":"合法开头" "lou":{}}')
+
     def test_persistent_bad_json_keeps_item_healthy(self):
         def broken(url, headers, payload, label):
             self.calls.append(1)

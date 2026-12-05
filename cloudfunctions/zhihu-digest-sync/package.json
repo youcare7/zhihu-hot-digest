@@ -2,8 +2,11 @@
   "name": "zhihu-digest-sync",
   "version": "1.0.0",
   "private": true,
-  "description": "定时触发简报生成，并把静态 JSON 发布到 CloudBase PG 存储",
+  "description": "定时触发简报生成，发布对象存储 JSON 并回报逐对象上传状态",
   "main": "index.js",
+  "scripts": {
+    "test": "node --test test.js"
+  },
   "dependencies": {
     "@cloudbase/js-sdk": "^3.11.2"
   }

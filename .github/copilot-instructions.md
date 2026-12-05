@@ -38,9 +38,9 @@
    - 直答大模型配额：`QUOTA_LIMITS["zhida"] = 90` 次/天（硬上限 `DAILY_ZHIDA_LIMIT = 80` 次/天）；
    - 全网搜索：`QUOTA_LIMITS["web_search"] = 0`（试点前保持禁用）；
    - 绝不在文档或实现中引用虚构的“5000:100 / 50:1 套利”，严防调用不存在的搜索字段。
-2. **零重型数据库（Pure Static Jamstack）**：
-   - 本项目完全基于无服务器云托管与静态数据流，**严禁引入 MySQL / Redis / MongoDB / SQLite**；
-   - 每日归档存入 `data/archive/YYYY-MM-DD.json`，时序索引存入 `data/topic_timeline.json`，原子安全落盘。
+2. **持久状态与静态发布分层**：
+   - 数据库负责持久状态与知识关系，对象存储负责大对象和发布快照；公开前端不得直接依赖数据库可用性；
+   - 每日归档继续存入 `data/archive/YYYY-MM-DD.json`，时序索引存入 `data/topic_timeline.json`，原子安全落盘；数据库连接串只允许存在于服务端环境变量。
 3. **前端极简报刊风（Editorial Newspaper Style）**：
    - 页面采用 780px 居中单栏、Noto Serif 衬线体、纸质底色（`--bg: #faf9f5`）、油墨黑（`--ink: #161614`）；
    - **严禁引入玻璃态（Glassmorphism）、毛玻璃高光等赛博风格 CSS**，保持报纸手风琴折叠质感。

@@ -1,4 +1,6 @@
 # 争议演化合订本 (Topic Timeline) 架构设计与工程落地蓝图
+
+> 历史说明（2026-12-06）：从下一节起，本文保留合订本初期的纯 JSON 设计和当时取舍，**不是现行数据库约束或配额事实**。现行生产使用 CloudBase PostgreSQL 保存运行审计、知乎搜索原始响应、主题／事件／观点及审核记录；静态 JSON 继续作为公开读取与发布边界。Search 日硬限为 2000、直答硬限为 80，全文历史数字不得作为配置依据。当前生产 Kimi 深读审核与 TokenHub 向量化因未配置密钥保持关闭；能力已部署不代表已有真实 AI 发布。现行接口为 `/deep-read/timeline.json`、`/deep-read/timeline.js` 和 `/deep-read/<topic_key>.json`，详见运维手册。
 ## 知乎热榜深潜简报 · Zhihu Hackathon S3 工程落地规范
 
 ---

@@ -42,7 +42,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 语法检查
-        run: python -m compileall -q app.py core jobs storage scripts tests
+        run: python -m compileall -q app.py backend core jobs storage web scripts tests
 
       # 逐文件独立进程运行，而不是 unittest discover：
       # 1) test_timeline_pipeline / test_bugfix_timeline_contract / test_build_snapshot 是脚本式验收，

@@ -12,6 +12,8 @@
 !jobs/**
 !storage/
 !storage/**
+!web/
+!web/**
 !demo/
 !demo/index.html
 !demo/data.js

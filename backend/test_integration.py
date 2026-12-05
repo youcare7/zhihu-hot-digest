@@ -190,6 +190,15 @@ class IntegrationTests(unittest.TestCase):
         self.assertLessEqual(integ.ledger.used("zhida"), 80)
         self.assertEqual(integ.ledger.used("zhida") - 60, len(app.calls))
 
+    def test_windows_lock_permission_race_skips_without_raising(self):
+        from .app_integration import _process_lock
+        lock_path = self.root / "windows-lock-race.lock"
+        with patch("backend.app_integration.os.open",
+                   side_effect=PermissionError(13, "simulated Windows lock race")):
+            with _process_lock(lock_path, timeout=0.01) as acquired:
+                self.assertFalse(acquired)
+        self.assertFalse(lock_path.exists())
+
     # ---------------------------------------------------------- 失败与保护
     def test_failure_backoff_and_global_fuse(self):
         def boom(_prompt: str) -> str:
@@ -274,6 +283,26 @@ class IntegrationTests(unittest.TestCase):
             self.assertIsNotNone(integ._last_report)
         finally:
             integ.stop()
+    def test_run_offline_repeats_item_limited_rounds(self):
+        app, integ = _make(self._tmp.name, legacy_used=42)
+        with patch.object(integ, "run_once", wraps=integ.run_once) as run:
+            report = integ.run_offline()
+        self.assertEqual(report["attempted"], len(app.calls))
+        self.assertGreater(report["fields_added"], 0)
+        self.assertTrue(report["written_back"])
+        self.assertGreaterEqual(run.call_count, 2)
+        self.assertLessEqual(run.call_count, 3)
+        self.assertIn(report["stop_reason"], ("completed", "nothing_to_do"))
+
+    def test_run_offline_stops_on_backoff_without_polling(self):
+        app, integ = _make(self._tmp.name, legacy_used=42)
+        integ.ledger.set_backoff("zhida", "enrich", 600, "test-fuse")
+        with patch.object(integ, "run_once", wraps=integ.run_once) as run:
+            report = integ.run_offline()
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(report["stop_reason"], "quota_backoff")
+        self.assertEqual(report["attempted"], 0)
+        self.assertFalse(report["written_back"])
 
 
 if __name__ == "__main__":

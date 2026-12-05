@@ -2489,6 +2489,33 @@ updateHeadline(active, 1, false);
 renderStage();
 homeEntrance.start();
 
+/* ===== 问卷往返：从用户调研站过来的访客显示「返回问卷」纸标签 ===== */
+(function () {
+  var SURVEY_URL = 'https://genuine-dove-d8gywlbm2e6dbc1b8-1533039364.tcloudbaseapp.com/survey/';
+  var params;
+  try { params = new URLSearchParams(location.search); } catch (e) { params = null; }
+  var fromSurvey = (params && params.get('from') === 'survey')
+    || (document.referrer || '').indexOf('tcloudbaseapp.com/survey') !== -1
+    || (document.referrer || '').indexOf('kfudgtdi5zzss.ok.kimi.link') !== -1;
+  if (!fromSurvey) return;
+  var link = document.createElement('a');
+  link.href = SURVEY_URL;
+  link.id = 'survey-back';
+  link.textContent = '← 返回问卷，继续答题';
+  link.setAttribute('aria-label', '返回用户调研问卷');
+  var style = document.createElement('style');
+  style.textContent = [
+    '#survey-back{position:fixed;right:18px;bottom:18px;z-index:60;',
+    'display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;',
+    'background:var(--bg,#faf9f5);color:#8a1f2d;border:1px solid #d8c9b8;',
+    'font:700 14px/1.4 Georgia,"Noto Serif SC",serif;text-decoration:none;',
+    'box-shadow:0 2px 10px rgba(60,40,20,.18);}',
+    '#survey-back:hover{background:#8a1f2d;color:var(--bg,#faf9f5);border-color:#8a1f2d;}'
+  ].join('');
+  document.head.appendChild(style);
+  document.body.appendChild(link);
+})();
+
 </script>
 </body>
 </html>

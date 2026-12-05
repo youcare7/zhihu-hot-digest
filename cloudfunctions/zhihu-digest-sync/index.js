@@ -1,7 +1,5 @@
 "use strict";
 
-const cloudbase = require("@cloudbase/js-sdk");
-
 const serviceBase = (process.env.DIGEST_SERVICE_URL || "").replace(/\/+$/, "");
 const jobToken = process.env.DIGEST_JOB_TOKEN || "";
 const envId = process.env.CLOUDBASE_ENV_ID || "";
@@ -15,8 +13,94 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function jsonBlob(value) {
-  return new Blob([JSON.stringify(value)], { type: "application/json" });
+function jsonBuffer(value) {
+  return Buffer.from(JSON.stringify(value), "utf8");
+}
+
+function canonicalJsonText(value) {
+  if (value === null || typeof value === "boolean" || typeof value === "number") {
+    return JSON.stringify(value);
+  }
+  if (typeof value === "string") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJsonText).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) =>
+      `${JSON.stringify(key)}:${canonicalJsonText(value[key])}`).join(",")}}`;
+  }
+  throw new Error("简报含无法规范化的 JSON 值");
+}
+
+function contentSha256(value) {
+  return require("node:crypto").createHash("sha256").update(canonicalJsonText(value), "utf8").digest("hex");
+}
+
+async function reportPublication(payload) {
+  try {
+    const result = await requestJson(`${serviceBase}/jobs/publication`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${jobToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30000),
+    });
+    return {
+      reported: Boolean(result.body && result.body.state_reported),
+      error: (result.body && result.body.state_error) || "",
+    };
+  } catch (error) {
+    // 已经发布或即将发布的 JSON 是业务事实，状态回报失败绝不能回滚上传。
+    console.warn(`发布状态回报失败（不影响上传）：${error.message || error}`);
+    return { reported: false, error: String(error.message || error).slice(0, 300) };
+  }
+}
+
+async function uploadFilesWithReports({ bucket, files, brief, job, reportFn = reportPublication }) {
+  const uploaded = [];
+  const reports = [];
+  const base = {
+    runId: job.run_id || "",
+    briefDate: brief.date,
+    generatedAt: brief.generated_at || "",
+    contentSha256: contentSha256(brief),
+  };
+  reports.push(await reportFn({
+    ...base, status: "uploading", uploaded, enrichment: job.enrichment || null,
+  }));
+  for (const [key, value] of files) {
+    let data;
+    try {
+      const result = await bucket.upload(key, jsonBuffer(value), {
+        contentType: "application/json",
+        upsert: true,
+        cacheControl: "no-store",
+      });
+      data = result.data;
+      if (result.error) throw new Error(result.error.message || result.error);
+    } catch (error) {
+      const failure = new Error(`上传 ${key} 失败：${error.message || error}`);
+      await reportFn({
+        ...base, status: "failed", uploaded, file: { key },
+        error: failure.message,
+      });
+      throw failure;
+    }
+    const file = { key, fileId: data && data.fileId };
+    uploaded.push(file);
+    reports.push(await reportFn({ ...base, status: "uploading", uploaded, file }));
+  }
+  reports.push(await reportFn({
+    ...base, status: "uploaded", uploaded, enrichment: job.enrichment || null,
+  }));
+  return { uploaded, reports };
+}
+
+function publicationStateSummary(reports) {
+  return {
+    state_reported: reports.length > 0 && reports.every((item) => item.reported),
+    state_errors: reports.map((item) => item.error).filter(Boolean),
+  };
 }
 
 async function requestJson(url, options = {}) {
@@ -56,11 +140,30 @@ async function waitForJob() {
   throw new Error("等待离线简报任务超时");
 }
 
+function deepReadFiles(deepRead) {
+  if (!deepRead || deepRead.enabled !== true) return [];
+  if (!Array.isArray(deepRead.artifacts)) throw new Error("深读任务未返回有效产物清单");
+  const keys = new Set();
+  return deepRead.artifacts.map((artifact) => {
+    if (!artifact || typeof artifact.key !== "string" || !artifact.payload || typeof artifact.payload !== "object") {
+      throw new Error("深读产物格式无效，拒绝上传");
+    }
+    if (!/^digest\/deep_read\/(?:timeline|[A-Za-z0-9._-]{1,128})\.json$/.test(artifact.key) || keys.has(artifact.key)) {
+      throw new Error("深读产物键不合法或重复，拒绝上传");
+    }
+    keys.add(artifact.key);
+    return [artifact.key, artifact.payload];
+  });
+}
+
 exports.main = async (event) => {
   if (!serviceBase || !jobToken || !envId || !storageKey) {
     throw new Error("缺少 DIGEST_SERVICE_URL / DIGEST_JOB_TOKEN / CLOUDBASE_ENV_ID / CLOUDBASE_STORAGE_KEY");
   }
+  const cloudbase = require("@cloudbase/js-sdk");
   const manual = event && event.manual === true;
+  const enrichOnly = event && event.enrichOnly === true;
+  const scheduledFor = event && typeof event.scheduledFor === "string" ? event.scheduledFor : null;
 
   const trigger = await requestJson(`${serviceBase}/jobs/daily`, {
     method: "POST",
@@ -68,7 +171,7 @@ exports.main = async (event) => {
       Authorization: `Bearer ${jobToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ manual }),
+    body: JSON.stringify({ manual, enrichOnly, scheduledFor }),
     signal: AbortSignal.timeout(30000),
   });
   if (trigger.body && trigger.body.ok !== true) {
@@ -96,25 +199,27 @@ exports.main = async (event) => {
   if (quota && typeof quota === "object" && (quota.counters || quota.ledger)) {
     files.push(["digest/quota_state.json", quota]);
   }
+  const deepRead = job.deep_read;
+  files.push(...deepReadFiles(deepRead));
 
-  const uploaded = [];
-  for (const [key, value] of files) {
-    const { data, error } = await bucket.upload(key, jsonBlob(value), {
-      contentType: "application/json",
-      upsert: true,
-      cacheControl: "no-store",
-    });
-    if (error) throw new Error(`上传 ${key} 失败：${error.message || error}`);
-    uploaded.push({ key, fileId: data && data.fileId });
-  }
-
+  const publication = await uploadFilesWithReports({ bucket, files, brief, job });
   const publicUrl = bucket.getPublicUrl(`digest/brief_${brief.date}.json`);
   return {
     ok: true,
     manual,
+    enrichOnly,
+    run_id: job.run_id || "",
+    enrichment: job.enrichment || null,
+    deep_read: deepRead ? {
+      enabled: deepRead.enabled === true, published: deepRead.published || 0,
+      rejected: deepRead.rejected || 0, failed: deepRead.failed || 0,
+    } : null,
     date: brief.date,
     items: brief.items.length,
-    uploaded,
+    uploaded: publication.uploaded,
+    ...publicationStateSummary(publication.reports),
     publicUrl: publicUrl && publicUrl.data ? publicUrl.data.publicUrl : "",
   };
 };
+
+exports._private = { canonicalJsonText, contentSha256, uploadFilesWithReports, publicationStateSummary, deepReadFiles };

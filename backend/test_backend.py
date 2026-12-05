@@ -361,6 +361,18 @@ class TestEnrichmentScheduler(unittest.TestCase):
         self.assertEqual(summary["needed"], 1)
         self.assertEqual(summary["runnable"], 1)
         self.assertEqual(led.used("zhida"), 0)
+    def test_degraded_items_are_not_sent_to_model(self):
+        data = make_data([
+            make_item(rank=1, background="暂无解读。"),
+            make_item(rank=2, background="有效背景"),
+        ])
+        _, sched = self.build(data, lambda *a: {"punch": "p", "lou": "l"})
+        report = sched.run_once()
+        self.assertEqual(report.scanned, 2)
+        self.assertEqual(report.needed, 1)
+        self.assertEqual(report.attempted, 1)
+        self.assertEqual(len(report.items), 1)
+        self.assertNotIn("rank:1", report.items[0]["key"])
 
 
 if __name__ == "__main__":

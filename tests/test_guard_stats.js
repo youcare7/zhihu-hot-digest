@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'demo', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'demo', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const names = html.match(/const stateNames = \{[^\n]+\};/);
 const counting = html.match(/const stateCounts = \{[^\n]+\};\nfor \(const story of stories\) stateCounts\[story\.type\]\+\+;/);
 assert(names, '找不到三态名称');

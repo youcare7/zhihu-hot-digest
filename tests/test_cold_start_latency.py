@@ -6,6 +6,7 @@
 import json
 import os
 import sys
+import threading
 import time
 import unittest
 
@@ -19,11 +20,18 @@ class TestColdStartLatency(AppStateTestCase):
         vt = {"now": 1000.0}
         clock = {"s": 0.0, "seq": []}
         logs = []
+        test_thread = threading.current_thread()
+        _orig_sleep, _orig_monotonic = time.sleep, time.monotonic
 
         def fake_monotonic():
+            if threading.current_thread() is not test_thread:
+                return _orig_monotonic()
             return vt["now"]
 
         def fake_sleep(sec):
+            if threading.current_thread() is not test_thread:
+                _orig_sleep(sec)
+                return
             clock["s"] += sec
             clock["seq"].append(sec)
             vt["now"] += sec
@@ -34,7 +42,6 @@ class TestColdStartLatency(AppStateTestCase):
             clock["seq"] = []
             logs.clear()
 
-        _orig_sleep, _orig_monotonic = time.sleep, time.monotonic
         time.sleep = fake_sleep
         time.monotonic = fake_monotonic
         try:

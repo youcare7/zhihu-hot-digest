@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import copy
 import datetime
-import hmac
 import ipaddress
 import json
 import math
@@ -26,7 +25,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response
+from backend.quota_ledger import QuotaGuardAdapter
 from core.zhihu_client import UpstreamError
 from storage.store import (
     atomic_write_json as _shared_atomic_write_json,
@@ -344,11 +344,17 @@ def api_hot_list() -> list:
     return items[:HOT_LIST_LIMIT]
 
 
+_SEARCH_ARCHIVE = None  # 可选服务端归档；默认关闭，生产传输需显式注入。
+
+
 def api_search(query: str, count: int = SEARCH_COUNT) -> list:
     """FR-02：站内搜索该热点的回答素材；Data 为 null 时返回空列表，不崩溃。"""
     if not _QUOTA.attempt("search"):
         raise UpstreamError("搜索接口当日配额已达上限（配额守卫）")
     data = zhihu_get("/api/v1/content/zhihu_search", {"Query": query, "Count": count})
+    if _SEARCH_ARCHIVE is not None:
+        from backend.search_integration import capture_safely
+        capture_safely(sys.modules[__name__], data, query=query, count=count)
     return [x for x in _items_of(data) if isinstance(x, dict)]
 
 
@@ -507,77 +513,17 @@ QUOTA_STATE_PATH = DATA_DIR / "quota_counters.json"
 QUOTA_GUARD_DISABLED = os.environ.get("QUOTA_GUARD_DISABLED", "0") == "1"
 
 
-class QuotaGuard:
-    """按接口、按自然日统计请求尝试次数（成功/失败/429 全部计入）。
-
-    计数按日落盘（原子写），新进程实例读回同一天已累计次数；
-    只保留当天，不假装跨日持久化。达上限后 attempt() 返回 False，
-    调用方必须放弃本次请求，不得重试。
-    """
+class QuotaGuard(QuotaGuardAdapter):
+    """兼容既有调用；实际计数、持久化与阶段归账统一由 QuotaLedger 实现。"""
 
     def __init__(self, path):
-        self._path = path
-        self._lock = threading.Lock()
-        self._day = today_str()
-        self._counts = {k: 0 for k in QUOTA_LIMITS}
-        self._load()
-
-    def _load(self):
-        try:
-            raw = json.loads(self._path.read_text(encoding="utf-8"))
-        except Exception:
-            return
-        if raw.get("date") == self._day and isinstance(raw.get("counts"), dict):
-            for k in self._counts:
-                v = raw["counts"].get(k)
-                # bool 是 int 的子类：True 不能被当成「已用 1 次」，
-                # 否则损坏/被篡改的计数文件会直接熔断接口（与编号守卫同类 bug）。
-                if isinstance(v, int) and not isinstance(v, bool) and v > 0:
-                    self._counts[k] = v
-
-    def _save(self):
-        """把当日计数原子落盘；目录不存在时先创建。
-
-        异常统一由 attempt() 兜住，这里保持纯 IO，便于测试注入真实磁盘错误。
-        """
-        _atomic_write_text(
-            self._path,
-            json.dumps({"date": self._day, "counts": self._counts}, ensure_ascii=False),
+        super().__init__(
+            path,
+            limits=QUOTA_LIMITS,
+            day_fn=lambda: today_str(),
+            disabled=lambda: QUOTA_GUARD_DISABLED,
+            log=_log,
         )
-
-    def attempt(self, kind: str) -> bool:
-        """记录一次请求尝试并返回是否允许；False = 已达当日上限，调用方必须放弃。"""
-        if QUOTA_GUARD_DISABLED or kind not in QUOTA_LIMITS:
-            return True
-        with self._lock:
-            if today_str() != self._day:
-                self._day = today_str()
-                self._counts = {k: 0 for k in QUOTA_LIMITS}
-            limit = QUOTA_LIMITS[kind]
-            if self._counts[kind] >= limit:
-                _log(f"配额守卫：{kind} 已达当日上限 {limit}，跳过本次调用")
-                return False
-            self._counts[kind] += 1
-            # 守卫是保护性旁路，绝不能反过来把生成链路打断：磁盘只读/写满、
-            # 目录不可创建时只记日志，内存计数仍准确、本次请求照常放行。
-            # 曾因落盘抛 OSError 导致整批生成失败 → 后台冷却 15 分钟 → 线上长期兜底。
-            try:
-                self._save()
-            except Exception as exc:
-                _log(f"配额计数落盘失败（内存计数仍生效，不影响本次请求）：{exc}")
-            return True
-
-    def used(self, kind: str) -> int:
-        with self._lock:
-            if today_str() != self._day:
-                return 0
-            return self._counts.get(kind, 0)
-
-    def exhausted(self, kind: str) -> bool:
-        if QUOTA_GUARD_DISABLED or kind not in QUOTA_LIMITS:
-            return False
-        limit = QUOTA_LIMITS[kind]
-        return self.used(kind) >= limit
 
 
 _QUOTA = QuotaGuard(QUOTA_STATE_PATH)
@@ -653,15 +599,56 @@ def generate_brief(title: str, candidates_text: str) -> dict:
     return extract_json(text)
 
 
+def _escape_bare_json_quotes(text: str) -> str:
+    """仅修复字符串内部裸双引号；不改变括号、逗号等其他 JSON 结构。
+
+    模型偶尔把中文文案里的引用写成 `"..."`，导致整份富化结果被拒绝。
+    这里根据字符串状态和闭合引号后的合法分隔符做保守转义，最终仍须通过
+    json.loads；无法确定的结构继续按坏 JSON 处理。
+    """
+    result = []
+    in_string = False
+    repaired = 0
+    for index, char in enumerate(text):
+        if char == '"':
+            backslashes = 0
+            cursor = index - 1
+            while cursor >= 0 and text[cursor] == "\\":
+                backslashes += 1
+                cursor -= 1
+            if backslashes % 2 == 0:
+                if not in_string:
+                    in_string = True
+                else:
+                    following = index + 1
+                    while following < len(text) and text[following].isspace():
+                        following += 1
+                    delimiter = text[following] if following < len(text) else ""
+                    if delimiter in ("", ",", "}", "]", ":"):
+                        in_string = False
+                    else:
+                        result.append("\\")
+                        repaired += 1
+        result.append(char)
+    return "".join(result) if repaired else text
+
+
 def extract_json(text: str) -> dict:
-    """严格解析大模型输出：先剥 markdown 围栏，再 json.loads，最后做类型检查。"""
+    """优先严格解析；仅对模型常见的裸双引号做保守修复，最后仍严格校验。"""
     cleaned = text.strip()
     cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
     cleaned = re.sub(r"\s*```$", "", cleaned)
     try:
         obj = json.loads(cleaned)
     except Exception as exc:
-        raise UpstreamError(f"大模型输出不是合法 JSON：{str(exc)}；原文前 100 字：{cleaned[:100]}") from exc
+        repaired = _escape_bare_json_quotes(cleaned) if isinstance(exc, json.JSONDecodeError) else cleaned
+        if repaired != cleaned:
+            try:
+                obj = json.loads(repaired)
+            except Exception:
+                repaired = cleaned
+        if repaired == cleaned:
+            raise UpstreamError(f"大模型输出不是合法 JSON：{str(exc)}；原文前 100 字：{cleaned[:100]}") from exc
     if not isinstance(obj, dict):
         raise UpstreamError("大模型输出不是 JSON 对象")
     return obj
@@ -1500,6 +1487,7 @@ def _build_enrich_prompt(item: dict, want_vote: bool) -> str:
     lines += [
         "",
         "【输出 JSON 结构】只输出一个 JSON 对象，不要 markdown 代码块、不要解释文字：",
+        "文案内部如需引用，优先用中文引号「」；ASCII 双引号必须按 JSON 规则转义。",
     ]
     fields = [
         '"punch":"≤40 字一句话锐评：有观点有锋利度，但必须能从材料推出，不喊口号、不编数据"',
@@ -1634,6 +1622,16 @@ def _extend_deadline_for_crosscheck() -> None:
 
 
 def _run_enrichment_pass(items: list) -> None:
+    """把主流程中的富化调用归入 enrich 阶段，而不是默认的 main。"""
+    stage = getattr(_QUOTA, "stage", None)
+    if callable(stage):
+        with stage("enrich"):
+            _run_enrichment_pass_inner(items)
+    else:
+        _run_enrichment_pass_inner(items)
+
+
+def _run_enrichment_pass_inner(items: list) -> None:
     """主生成完成后统一富化。mock 不联网直接跳过；逐条推进，
     配额耗尽提前结束——已生成条目照常服务，缺的只是可选组件。
 
@@ -1653,9 +1651,14 @@ def _run_enrichment_pass(items: list) -> None:
             _log(f"直答剩余配额 {remaining} 次，低于富化底线 {ENRICH_QUOTA_RESERVE}，"
                  f"跳过其余富化（已富化 {enriched} 条锐评）")
             return
+        before = {name: item.get(name) for name in ("punch", "lou", "vote", "quotes")}
         if not _enrich_item(item):
             _log(f"富化配额/预算耗尽，提前结束富化 pass（已富化 {enriched} 条锐评）")
             return
+        produced = sum(1 for name, old in before.items() if not old and item.get(name))
+        record = getattr(_QUOTA, "record_outcome", None)
+        if produced and callable(record):
+            record("zhida", "enrich", ok=True, produced=produced)
         if item.get("punch"):
             enriched += 1
     _log(f"富化 pass 完成：{enriched}/{len(items)} 条带锐评组件")
@@ -1930,6 +1933,15 @@ def _crosscheck_priority(item) -> int:
 
 
 def _run_crosscheck_pass(items: list) -> None:
+    stage = getattr(_QUOTA, "stage", None)
+    if callable(stage):
+        with stage("crosscheck"):
+            _run_crosscheck_pass_inner(items)
+    else:
+        _run_crosscheck_pass_inner(items)
+
+
+def _run_crosscheck_pass_inner(items: list) -> None:
     """主生成与富化完成后统一核验。CROSSCHECK_MAX 限制每份简报最多核验条数，
     按 _crosscheck_priority 排序处理（稳定排序：同级按热榜排名），不改变简报条目顺序；
     web_search 配额（QUOTA_WEB_SEARCH_DAILY，默认 0）不足时静默少做或跳过。"""
@@ -2643,14 +2655,28 @@ def _set_refresh_cooldown() -> None:
         _REFRESH_NOT_BEFORE = time.monotonic() + REFRESH_COOLDOWN_SECONDS
 
 
+from backend.run_state import (
+    RefreshOutcome, build_state_store, new_run_id, sha256_json,
+)
+
+# 默认关闭；仅 DIGEST_STATE_ENABLED=1 且配置服务端连接串时才创建 PostgreSQL 适配器。
+# 构造阶段不导入驱动、不连接数据库，公开页面仍只走原有 JSON/文件链路。
+_RUN_STATE = build_state_store(log=_log)
+_LAST_REFRESH_OUTCOME: RefreshOutcome | None = None
+
 _JOB_STATE: dict = {
     "running": False,
     "finished_at": "",
     "ok": False,
     "error": "",
     "date": "",
+    "mode": "",
+    "run_id": "",
     "brief": None,
     "weekly": None,
+    "enrichment": None,
+    "generation": None,
+    "deep_read": None,
 }
 
 
@@ -2659,53 +2685,207 @@ def _set_job_state(**updates) -> None:
         _JOB_STATE.update(updates)
 
 
-def _scheduled_digest_job() -> None:
-    """云函数定时触发的离线任务：强制绕过一次冷却，但沿用防劣化与配额保护。"""
-    _set_job_state(
-        running=True, ok=False, error="", date="",
-        brief=None, weekly=None, finished_at="",
+def _set_last_refresh_outcome(outcome: RefreshOutcome | None) -> None:
+    global _LAST_REFRESH_OUTCOME
+    with _STATE_LOCK:
+        _LAST_REFRESH_OUTCOME = outcome
+
+
+def _last_refresh_outcome() -> RefreshOutcome | None:
+    with _STATE_LOCK:
+        return _LAST_REFRESH_OUTCOME
+
+
+def _refresh_outcome(
+        decision: str, reason_code: str | None, reason_detail: str,
+        *, candidate: dict | None, old_candidate: dict | None,
+        cooldown_seconds: int | None = None, error: str = "") -> RefreshOutcome:
+    """生成候选及其新旧质量指标；拒绝时也保留完整候选供影子双写。"""
+    candidate = candidate if isinstance(candidate, dict) else None
+    old_candidate = old_candidate if isinstance(old_candidate, dict) else None
+    return RefreshOutcome(
+        decision=decision,
+        reason_code=reason_code,
+        reason_detail=reason_detail,
+        candidate=candidate,
+        old_candidate=old_candidate,
+        old_coverage=_field_coverage(old_candidate or {}),
+        new_coverage=_field_coverage(candidate or {}),
+        old_ok_count=_count_ok(old_candidate or {}),
+        new_ok_count=_count_ok(candidate or {}),
+        old_hot_signature=sorted(_brief_hot_signature(old_candidate or {})),
+        new_hot_signature=sorted(_brief_hot_signature(candidate or {})),
+        cooldown_seconds=cooldown_seconds,
+        error=error,
     )
-    claimed = False
+
+
+def _record_run_candidate(run_id: str, outcome: RefreshOutcome, candidate_type: str) -> None:
+    _RUN_STATE.record_candidate(run_id, outcome.candidate_record(candidate_type))
+
+
+def _offline_enrichment() -> dict:
+    """在共享 JSON 上传前同步补富化；失败不毁掉已经生成的有效简报。"""
+    enricher = globals().get("_ENRICH")
+    if enricher is None:
+        return {"enabled": False, "stop_reason": "unavailable", "rounds": []}
     try:
-        if not _start_background_refresh(force=True):
-            raise RuntimeError("已有生成任务在运行或直答配额已触顶")
-        claimed = True
-        # _background_refresh 在同一后台线程内完成；这里等待线程结束后再聚合周报。
-        while _refresh_active():
-            time.sleep(1.0)
+        return enricher.run_offline()
+    except Exception as exc:
+        _log(f"离线补富化异常，保留当前简报：{exc}")
+        return {"enabled": True, "stop_reason": f"error: {str(exc)[:160]}",
+                "rounds": [], "attempted": 0, "succeeded": 0,
+                "fields_added": 0, "written_back": False}
+
+
+def _scheduled_digest_job(
+        enrich_only: bool = False, *, trigger_source: str = "unknown",
+        scheduled_for: str | None = None) -> None:
+    """离线任务：生成/复用、补富化与状态审计；上传由云函数随后回报。"""
+    mode = "enrichOnly" if enrich_only else "daily"
+    run_id = new_run_id()
+    started_at = datetime.datetime.now(CN_TZ).isoformat()
+    brief_date = today_str()
+    quota_before = _collect_quota_state()
+    _set_job_state(
+        running=True, ok=False, error="", date=brief_date, mode=mode, run_id=run_id,
+        brief=None, weekly=None, enrichment=None, generation=None, finished_at="",
+    )
+    _RUN_STATE.start_run({
+        "run_id": run_id, "trigger_source": trigger_source, "mode": mode,
+        "brief_date": brief_date, "scheduled_for": scheduled_for,
+        "started_at": started_at, "quota_before": quota_before,
+        "details": {"state_schema": 1},
+    })
+    claimed = False
+    outcome = None
+    candidate_recorded = False
+    try:
+        if not enrich_only:
+            _set_last_refresh_outcome(None)
+            if not _start_background_refresh(force=True):
+                outcome = _last_refresh_outcome()
+                if outcome is not None:
+                    _record_run_candidate(run_id, outcome, "full")
+                    candidate_recorded = True
+                raise RuntimeError(outcome.reason_detail if outcome else "已有生成任务在运行或直答配额已触顶")
+            claimed = True
+            # _background_refresh 在同一后台线程内完成；等待结束后再做字段级补富化。
+            while _refresh_active():
+                time.sleep(1.0)
+            outcome = _last_refresh_outcome()
+            if outcome is not None:
+                _record_run_candidate(run_id, outcome, "full")
+                candidate_recorded = True
+        brief = load_today_cache() or {}
+        if enrich_only and not brief:
+            # 新版本冷启动没有本地缓存，但共享对象存储可能已有今日简报；
+            # 与只读 Web 使用同一恢复路径，避免仅富化任务误判为无缓存。
+            brief = _load_remote_today_brief() or {}
+        if not _valid_remote_brief(brief, today_str()):
+            raise RuntimeError("离线任务没有可复用的有效当日简报")
+        before_enrichment = copy.deepcopy(brief)
+        enrichment = _offline_enrichment()
+        # 富化写回后必须重读：云函数只发布这里返回的最终 brief。
         brief = load_today_cache() or {}
         if not _valid_remote_brief(brief, today_str()):
-            raise RuntimeError("离线任务结束后仍无有效当日简报")
+            raise RuntimeError("补富化后当日简报无效，拒绝发布")
+
+        # 富化会改变内容哈希，需单独保存最终候选；无变化复用也留下明确原因。
+        content_changed = outcome is None or sha256_json(outcome.candidate) != sha256_json(brief)
+        if enrich_only or content_changed:
+            changed = sha256_json(before_enrichment) != sha256_json(brief)
+            final_outcome = _refresh_outcome(
+                "accepted" if changed else "reused",
+                None if changed else str(enrichment.get("stop_reason") or "cache_reused"),
+                "补富化后的最终有效简报" if changed else "补富化未改变简报内容，复用当前快照",
+                candidate=brief, old_candidate=before_enrichment,
+            )
+            _record_run_candidate(run_id, final_outcome, "enrichOnly" if enrich_only else "full")
+            candidate_recorded = True
+            if outcome is None:
+                outcome = final_outcome
+
         from jobs.weekly_digest import build_weekly_digest
         weekly = build_weekly_digest()
         weekly_path = DATA_DIR / "weekly_latest.json"
         if isinstance(weekly, dict) and isinstance(weekly.get("dates"), list):
             atomic_write_json(weekly_path, weekly)
+        from backend.deep_read_pipeline import run_safely
+        from backend.deep_read_artifacts import artifacts
+        deep_read = run_safely(sys.modules[__name__])
+        if deep_read.get("enabled"):
+            deep_read["artifacts"] = artifacts(DATA_DIR / "deep_read")
         finished = datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        quota_after = _collect_quota_state()
+        generation = outcome.summary() if outcome is not None else {
+            "decision": "reused", "reason_code": "cache_reused",
+            "reason_detail": "未获得新的生成结果，已验证并复用当日缓存",
+        }
+        # 此处只表示生成阶段完成；final_outcome 必须等实际上传回报再改为 published。
+        _RUN_STATE.finish_run(run_id, {
+            "status": "succeeded", "final_outcome": "pending",
+            "finished_at": datetime.datetime.now(CN_TZ).isoformat(),
+            "job_finished_at_raw": finished,
+            "skip_reason_code": generation.get("reason_code"),
+            "skip_reason_detail": generation.get("reason_detail"),
+            "quota_after": quota_after,
+            "details": {"generation": generation, "enrichment": enrichment,
+                        "deep_read": {key: value for key, value in deep_read.items() if key != "artifacts"}},
+        })
         _set_job_state(
-            running=False, ok=True, error="", date=brief.get("date", ""),
-            brief=brief, weekly=weekly, quota=_collect_quota_state(),
-            finished_at=finished,
+            running=False, ok=True, error="", date=brief.get("date", ""), run_id=run_id,
+            brief=brief, weekly=weekly, enrichment=enrichment, generation=generation,
+            deep_read=deep_read, quota=quota_after, finished_at=finished,
         )
-        _log(f"离线简报任务完成：{brief.get('date')}，成功 { _count_ok(brief) } 条")
+        _log(f"离线简报任务完成（{mode}）：{brief.get('date')}，成功 { _count_ok(brief) } 条，"
+             f"补富化新增字段 {enrichment.get('fields_added', 0)}，"
+             f"深读发布 {deep_read.get('published', 0)} 个主题")
     except Exception as exc:
+        if outcome is not None and not candidate_recorded:
+            _record_run_candidate(run_id, outcome, "enrichOnly" if enrich_only else "full")
         if claimed:
             _refresh_release()
-        _set_job_state(running=False, ok=False, error=str(exc)[:300])
-        _log(f"离线简报任务失败：{exc}")
+        finished = datetime.datetime.now(CN_TZ).isoformat()
+        _RUN_STATE.finish_run(run_id, {
+            "status": "failed", "final_outcome": "failed",
+            "finished_at": finished, "error": str(exc)[:300],
+            "quota_after": _collect_quota_state(),
+            "details": {"generation": outcome.summary() if outcome is not None else None},
+        })
+        _set_job_state(
+            running=False, ok=False, error=str(exc)[:300], run_id=run_id,
+            finished_at=datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M:%S"),
+        )
+        _log(f"离线简报任务失败（{mode}）：{exc}")
 
 
 def _start_background_refresh(force: bool = False) -> bool:
-    """尝试启动唯一后台生成线程；冷却中、已有线程或直答配额触顶时返回 False。"""
+    """尝试启动唯一后台生成线程；拒绝启动也产出可审计的结构化原因。"""
+    def rejected_start(reason_code: str, detail: str) -> bool:
+        try:
+            cached = load_today_cache()
+        except Exception as exc:
+            cached = None
+            _log(f"读取启动拒绝时的旧缓存失败（不影响拒绝结果）：{exc}")
+        _set_last_refresh_outcome(_refresh_outcome(
+            "reused", reason_code, detail, candidate=cached, old_candidate=cached,
+            cooldown_seconds=_refresh_retry_after(),
+        ))
+        return False
+
     if _QUOTA.exhausted("zhida"):
-        _log(
-            f"当日直答调用已达 {QUOTA_LIMITS['zhida']} 次上限，跳过后台刷新，继续服务现有缓存"
-        )
-        return False
+        detail = f"当日直答调用已达 {QUOTA_LIMITS['zhida']} 次上限，跳过后台刷新，继续服务现有缓存"
+        _log(detail)
+        return rejected_start("quota_exhausted", detail)
     if not _refresh_claim(force=force):
-        return False
+        active = _refresh_active()
+        return rejected_start(
+            "refresh_in_progress" if active else "refresh_cooldown",
+            "已有生成任务正在运行" if active else "刷新仍在失败冷却期内",
+        )
     try:
-        threading.Thread(target=_background_refresh, daemon=True).start()
+        threading.Thread(target=lambda force=force: _background_refresh(force=force), daemon=True).start()
         return True
     except Exception:
         _refresh_release()
@@ -2807,21 +2987,33 @@ def _is_enriched(data: dict) -> bool:
     return isinstance(data, dict) and data.get("provenance") == "curated"
 
 
-def _background_refresh() -> None:
+def _background_refresh(force: bool = False) -> None:
+    outcome = None
+    existing = None
+    data = None
     try:
         with _GEN_LOCK:
             age = cache_age_seconds()
-            if age is not None and age <= CACHE_TTL_SECONDS and load_today_cache() is not None:
-                return  # 等锁期间已被别的请求刷新过；仅有新鲜 mtime 的坏缓存不算
             existing = load_today_cache()
+            if not force and age is not None and age <= CACHE_TTL_SECONDS and existing is not None:
+                outcome = _refresh_outcome(
+                    "reused", "cache_fresh", "缓存仍在 TTL 内，本次未重新生成",
+                    candidate=existing, old_candidate=existing,
+                )
+                return  # 访客刷新保留新鲜缓存短路；离线定时任务必须真正执行生成
             if _is_enriched(existing):
                 _set_refresh_cooldown()
+                outcome = _refresh_outcome(
+                    "reused", "curated_cache", "人工整理快照不允许被管线覆盖",
+                    candidate=existing, old_candidate=existing,
+                    cooldown_seconds=REFRESH_COOLDOWN_SECONDS,
+                )
                 _log("现有缓存为人工整理快照（provenance=curated），管线结果不覆盖，冷却 "
                      f"{REFRESH_COOLDOWN_SECONDS} 秒")
                 return
             # 防劣化保护：只把 load_today_cache 认可的有效旧缓存作为基准。
             # 模拟缓存即使“成功条数”很多，也不能阻止真实新结果覆盖它。
-            old_ok = _count_ok(load_today_cache() or {})
+            old_ok = _count_ok(existing or {})
             old_cov = _field_coverage(existing or {})
             # 榜单签名短路：热榜没变且旧缓存接近满配时跳过重生成（省主生成全部配额）。
             # 旧缓存本身残缺时不短路——继续生成补字段，残缺画面不能被冻结。
@@ -2833,6 +3025,11 @@ def _background_refresh() -> None:
                     _log(f"榜单签名查询失败（照常进入全量生成）：{exc}")
                 if current_hot is not None and _hot_list_unchanged(current_hot, existing):
                     _set_refresh_cooldown()
+                    outcome = _refresh_outcome(
+                        "reused", "hot_list_unchanged", "榜单签名未变化且旧缓存覆盖充分",
+                        candidate=existing, old_candidate=existing,
+                        cooldown_seconds=REFRESH_COOLDOWN_SECONDS,
+                    )
                     _log(f"热榜与缓存话题集合一致且缓存接近满配（覆盖分 {old_cov}），"
                          f"跳过重生成，冷却 {REFRESH_COOLDOWN_SECONDS} 秒")
                     return
@@ -2842,10 +3039,21 @@ def _background_refresh() -> None:
             if new_ok == 0:
                 # 全量降级不是可用简报：无缓存时继续展示兜底，有缓存时保留旧内容。
                 _set_refresh_cooldown()
+                outcome = _refresh_outcome(
+                    "rejected", "zero_success", "本次生成 0 条成功，候选已丢弃",
+                    candidate=data, old_candidate=existing,
+                    cooldown_seconds=REFRESH_COOLDOWN_SECONDS,
+                )
                 _log(f"本次生成 0 条成功，丢弃结果并冷却 {REFRESH_COOLDOWN_SECONDS} 秒")
                 return
             if old_ok > 0 and new_ok < old_ok:
                 _set_refresh_cooldown()
+                outcome = _refresh_outcome(
+                    "rejected", "quality_regression",
+                    f"成功条数由 {old_ok} 降为 {new_ok}，候选已丢弃",
+                    candidate=data, old_candidate=existing,
+                    cooldown_seconds=REFRESH_COOLDOWN_SECONDS,
+                )
                 _log(
                     f"刷新结果劣于现有缓存（{new_ok} < {old_ok} 条成功），"
                     f"丢弃本次结果并冷却 {REFRESH_COOLDOWN_SECONDS} 秒，沿用旧缓存"
@@ -2858,18 +3066,38 @@ def _background_refresh() -> None:
             if (old_cov > 0 and new_cov + COVERAGE_TOLERANCE < old_cov
                     and _brief_hot_signature(data) == _brief_hot_signature(existing or {})):
                 _set_refresh_cooldown()
+                outcome = _refresh_outcome(
+                    "rejected", "coverage_regression",
+                    f"同榜单覆盖分由 {old_cov} 降为 {new_cov}，候选已丢弃",
+                    candidate=data, old_candidate=existing,
+                    cooldown_seconds=REFRESH_COOLDOWN_SECONDS,
+                )
                 _log(f"同榜单重生成字段覆盖显著劣化（{new_cov} < {old_cov} - {COVERAGE_TOLERANCE}），"
                      f"丢弃本次结果并冷却 {REFRESH_COOLDOWN_SECONDS} 秒，沿用旧缓存")
                 return
             atomic_write_json(cache_path(), data)
+            outcome = _refresh_outcome(
+                "accepted", None, "新候选通过全部防劣化检查并已原子写入",
+                candidate=data, old_candidate=existing,
+            )
             _log(f"后台自动刷新完成：{new_ok} 条成功，已写入 {cache_path().name}")
     except Exception as exc:
         _set_refresh_cooldown()
+        diagnostic = data if isinstance(data, dict) else {
+            "date": (existing or {}).get("date") or today_str(),
+            "source": "diagnostic", "items": [], "diagnostic_only": True,
+        }
+        outcome = _refresh_outcome(
+            "rejected", "generation_error", "生成过程异常，旧缓存继续服务",
+            candidate=diagnostic, old_candidate=existing,
+            cooldown_seconds=REFRESH_COOLDOWN_SECONDS, error=str(exc)[:300],
+        )
         _log(
             f"后台自动刷新失败（旧缓存继续服务，页面不受影响），"
             f"冷却 {REFRESH_COOLDOWN_SECONDS} 秒：{exc}"
         )
     finally:
+        _set_last_refresh_outcome(outcome)
         _refresh_release()
 
 
@@ -2891,12 +3119,20 @@ def _remote_data_url(kind: str, value: str = "") -> str:
         return ""
     if kind == "brief":
         path = f"digest/brief_{value}.json"
+    elif kind == "current":
+        path = "digest/current.json"
     elif kind == "archive":
         path = f"digest/archive/{value}.json"
     elif kind == "weekly":
         path = "digest/weekly_latest.json"
     elif kind == "quota":
         path = "digest/quota_state.json"
+    elif kind == "deep_read_timeline":
+        path = "digest/deep_read/timeline.json"
+    elif kind == "deep_read_topic":
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", value):
+            return ""
+        path = f"digest/deep_read/{value}.json"
     else:
         return ""
     url = f"{DATA_REMOTE_BASE_URL}/{path}"
@@ -2955,8 +3191,13 @@ def _valid_remote_quota_state(data) -> bool:
 
 
 def _ledger_zhida_used(ledger: dict) -> int | None:
-    """从账本快照里提取直答已用量；结构不符时返回 None（不当作 0）。"""
+    """兼容原始账本与旧快照；非法直答计数返回 None，绝不当作 0。"""
     try:
+        counts = ledger.get("counts")
+        if isinstance(counts, dict):
+            used = counts.get("zhida")
+            if isinstance(used, int) and not isinstance(used, bool) and used >= 0:
+                return used
         used = (ledger.get("resources") or {}).get("zhida", {}).get("used")
         if isinstance(used, int) and not isinstance(used, bool) and used >= 0:
             return used
@@ -2965,55 +3206,104 @@ def _ledger_zhida_used(ledger: dict) -> int | None:
     return None
 
 
-def _sync_remote_quota_state() -> None:
-    """启动时从共享存储恢复当日配额计数：容器重建/重新部署后计数不再清零。
+def _normalise_quota_ledger(ledger: dict, day: str) -> dict | None:
+    """共享账本统一转为原始 v2 格式；只接受当天、有限且非负的整数指标。"""
+    if not isinstance(ledger, dict) or ledger.get("date") != day:
+        return None
+    raw_counts = ledger.get("counts")
+    resources = ledger.get("resources")
+    counts = {}
+    for kind in QUOTA_LIMITS:
+        value = raw_counts.get(kind) if isinstance(raw_counts, dict) else None
+        if not (isinstance(value, int) and not isinstance(value, bool) and value >= 0):
+            value = None
+            if isinstance(resources, dict) and isinstance(resources.get(kind), dict):
+                candidate = resources[kind].get("used")
+                if isinstance(candidate, int) and not isinstance(candidate, bool) and candidate >= 0:
+                    value = candidate
+        counts[kind] = value or 0
+    raw_stages = ledger.get("stages")
+    if not isinstance(raw_stages, dict) and isinstance(resources, dict):
+        raw_stages = {
+            kind: (resource.get("stages") or {})
+            for kind, resource in resources.items() if isinstance(resource, dict)
+        }
+    stages = {}
+    if isinstance(raw_stages, dict):
+        for kind, per_stage in raw_stages.items():
+            if kind not in QUOTA_LIMITS or not isinstance(per_stage, dict):
+                continue
+            clean = {}
+            for stage, metrics in per_stage.items():
+                if not isinstance(stage, str) or not isinstance(metrics, dict):
+                    continue
+                clean[stage] = {
+                    name: (value if isinstance(value, int) and not isinstance(value, bool)
+                           and value >= 0 else 0)
+                    for name in ("attempts", "delivered", "ok", "produced")
+                    for value in [metrics.get(name)]
+                }
+            stages[kind] = clean
+    return {
+        "version": 2, "date": day, "counts": counts, "stages": stages,
+        # 远端 outstanding/backoff 不含可验证的本地锁所有权，不跨容器恢复。
+        "outstanding": {}, "backoff": {},
+    }
 
-    合并规则（同一天）：逐项取较大值，宁可保守也不超额消耗；本地缺失时直接
-    采用远端状态。任何失败都静默回落本地计数，绝不影响站点启动。
-    必须在 backend 账本接入之前调用，保证 _build_ledger 读到的就是合并后状态。
-    """
+
+def _sync_remote_quota_state() -> None:
+    """从共享存储恢复当日原始账本，各资源逐项取本地/远端较大值。"""
     try:
         data = _fetch_remote_data("quota", validator=_valid_remote_quota_state)
         if not isinstance(data, dict):
             return
         day = today_str()
         counters = data.get("counters")
+        remote_counters = counters if isinstance(counters, dict) and counters.get("date") == day else None
+        remote_ledger = _normalise_quota_ledger(data.get("ledger"), day)
+        if remote_counters is None and remote_ledger is None:
+            return
+        merged = {kind: 0 for kind in QUOTA_LIMITS}
+
+        def merge_counts(raw) -> None:
+            if not isinstance(raw, dict):
+                return
+            for kind in QUOTA_LIMITS:
+                value = raw.get(kind)
+                if isinstance(value, int) and not isinstance(value, bool) and value > merged[kind]:
+                    merged[kind] = value
+
+        if remote_counters is not None:
+            merge_counts(remote_counters.get("counts"))
         counters_path = DATA_DIR / "quota_counters.json"
-        if isinstance(counters, dict) and counters.get("date") == day:
-            remote_counts = counters.get("counts") or {}
-            merged = {}
-            for k in QUOTA_LIMITS:
-                v = remote_counts.get(k)
-                merged[k] = v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
-            try:
-                local = json.loads(counters_path.read_text(encoding="utf-8"))
-                local_counts = local.get("counts") or {}
-                if local.get("date") == day and isinstance(local_counts, dict):
-                    for k in QUOTA_LIMITS:
-                        v = local_counts.get(k)
-                        if isinstance(v, int) and not isinstance(v, bool) and v > merged.get(k, 0):
-                            merged[k] = v
-            except Exception:
-                pass
-            _atomic_write_text(
-                counters_path,
-                json.dumps({"date": day, "counts": merged}, ensure_ascii=False),
-            )
-            _log(f"配额计数已从共享存储恢复：{ {k: v for k, v in merged.items() if v} }")
-        ledger = data.get("ledger")
+        try:
+            local_counters = json.loads(counters_path.read_text(encoding="utf-8"))
+            if local_counters.get("date") == day:
+                merge_counts(local_counters.get("counts"))
+        except Exception:
+            pass
+
         ledger_path = DATA_DIR / "quota_ledger.json"
-        if isinstance(ledger, dict) and ledger.get("date") == day:
-            remote_used = _ledger_zhida_used(ledger)
-            local_used = None
-            try:
-                local_used = _ledger_zhida_used(
-                    json.loads(ledger_path.read_text(encoding="utf-8")))
-            except Exception:
-                pass
-            # 同一天取直答已用量较大的一份（保守策略）；本地缺失时直接用远端。
-            if remote_used is not None and (local_used is None or remote_used >= local_used):
-                _atomic_write_text(
-                    ledger_path, json.dumps(ledger, ensure_ascii=False))
+        local_ledger = None
+        try:
+            local_ledger = _normalise_quota_ledger(
+                json.loads(ledger_path.read_text(encoding="utf-8")), day)
+        except Exception:
+            pass
+        if remote_ledger is not None:
+            merge_counts(remote_ledger["counts"])
+            if local_ledger is not None:
+                merge_counts(local_ledger["counts"])
+            remote_used = _ledger_zhida_used(remote_ledger) or 0
+            local_used = _ledger_zhida_used(local_ledger) if local_ledger else None
+            base = remote_ledger if local_used is None or remote_used >= local_used else local_ledger
+            base["counts"] = dict(merged)
+            _atomic_write_text(ledger_path, json.dumps(base, ensure_ascii=False))
+        _atomic_write_text(
+            counters_path,
+            json.dumps({"date": day, "counts": merged}, ensure_ascii=False),
+        )
+        _log(f"配额计数已从共享存储恢复：{ {k: v for k, v in merged.items() if v} }")
     except Exception as exc:
         _log(f"配额状态恢复失败（沿用本地计数，不影响启动）：{exc}")
 
@@ -3060,6 +3350,38 @@ def _load_remote_today_brief() -> dict | None:
     return data
 
 
+def _valid_remote_recent_brief(data) -> bool:
+    """只读跨天兜底接受最近的有效程序简报，不接受未来、模拟或人工快照。"""
+    if not isinstance(data, dict) or data.get("source") not in ("live", "cache"):
+        return False
+    try:
+        issue_date = datetime.date.fromisoformat(str(data.get("date") or ""))
+        target_date = datetime.date.fromisoformat(today_str())
+    except ValueError:
+        return False
+    return (
+        0 < (target_date - issue_date).days <= FALLBACK_PREV_MAX_DAYS
+        and data.get("provenance") != "curated"
+        and not is_simulated_brief(data)
+        and _valid_remote_brief(data, issue_date.isoformat())
+    )
+
+
+def _load_remote_recent_brief() -> dict | None:
+    """跨天空窗复用共享 current；保留原日期/来源，绝不写成今日缓存。"""
+    data = _fetch_remote_data("current", validator=_valid_remote_recent_brief)
+    if data is None:
+        return None
+    data = copy.deepcopy(data)
+    data["notice"] = (
+        f"今日简报尚未发布，先展示 {data['date']} 的最近一期有效简报；"
+        "今日任务完成后自动切换。AI 内容仅供参考。"
+    )
+    data["reused_on"] = today_str()
+    data.pop("guard_stats", None)
+    return annotate_provenance(data)
+
+
 def get_brief() -> dict:
     """缓存秒回；真实模式的冷缓存生成转入后台，避免网关等待整批构建。
 
@@ -3089,6 +3411,9 @@ def get_brief() -> dict:
         if remote is not None:
             return remote
         if read_only:
+            recent = _load_remote_recent_brief()
+            if recent is not None:
+                return recent
             return _fallback_with_refresh_state(refreshing=False)
 
         started = _start_background_refresh()
@@ -3111,164 +3436,18 @@ def get_brief() -> dict:
 app = Flask(__name__)
 
 
-@app.route("/")
-def index():
-    return send_file(INDEX_PATH)
 
 
-@app.route("/assets/<path:filename>")
-def assets(filename):
-    """v2.8 吉祥物/动效静态资源：前端以 assets/xx.webp 相对路径引用，
-    容器必须显式提供，否则正式站吉祥物 404（静态托管的临时站不受影响）。"""
-    resp = send_from_directory(DEMO_DIR / "assets", filename)
-    # 容器内 mimetypes 缺少 .webp 映射（回退 application/octet-stream），
-    # 与 nosniff 叠加会被 iOS Safari / 微信等严格浏览器拒绝渲染——显式补齐图片 MIME。
-    lower = filename.lower()
-    for ext, mime in ((".webp", "image/webp"), (".png", "image/png"),
-                      (".gif", "image/gif"), (".jpg", "image/jpeg"),
-                      (".jpeg", "image/jpeg")):
-        if lower.endswith(ext):
-            resp.headers["Content-Type"] = mime
-            break
-    return resp
 
 
-@app.route("/healthz")
-def healthz():
-    """只读健康检查：不触发任何生成/刷新，仅汇报密钥状态；详细计数器需 HEALTHZ_VERBOSE=1。
-
-    供云托管探针与值班巡检使用；零副作用是本端点唯一硬约束。
-    """
-    secret_ok = bool(ZHIHU_ACCESS_SECRET) or MOCK_MODE
-    payload = {
-        "status": "ok" if secret_ok else "degraded",
-        # 只暴露布尔值，不泄露密钥内容：用于部署后确认环境变量是否注入成功，
-        # 避免"没有报错、但一直静默服务兜底数据"这类最难排查的故障。
-        "secret_configured": secret_ok,
-        "gen_budget_seconds": GEN_BUDGET_SECONDS,
-        "enrich_budget_seconds": ENRICH_BUDGET_SECONDS,
-    }
-    if os.environ.get("HEALTHZ_VERBOSE", "0") == "1":
-        age = cache_age_seconds()
-        cached = load_today_cache() or {}
-        cached_items = cached.get("items") if isinstance(cached, dict) else None
-        if not isinstance(cached_items, list):
-            cached_items = []
-        cached_items = [it for it in cached_items if isinstance(it, dict)]
-        payload.update({
-            "date": today_str(),
-            "has_today_cache": age is not None,
-            "cache_age_sec": None if age is None else int(age),
-            "refreshing": _refresh_active(),
-            "cooldown_remaining": _refresh_retry_after(),
-            "zhida_calls_today": _QUOTA.used("zhida"),
-            "zhida_daily_limit": QUOTA_LIMITS["zhida"],
-            # 富化/核验覆盖计数：排查「配额耗尽导致 pass 静默跳过」时不再靠拉 data.js 数字段
-            "enriched_count": sum(1 for it in cached_items
-                                  if it.get("punch") or it.get("vote") or it.get("lou")),
-            "crosscheck_count": sum(1 for it in cached_items if it.get("crosscheck")),
-            "cross_platform_count": sum(1 for it in cached_items if it.get("cross_platform")),
-            "field_coverage": _field_coverage(cached),
-            # 逐字段覆盖计数 + 配额池用量：排查「某个 pass 静默跳过」时不用再拉 data.js 数字段
-            "punch_count": sum(1 for it in cached_items if it.get("punch")),
-            "lou_count": sum(1 for it in cached_items if it.get("lou")),
-            "web_evidence_found_count": sum(
-                1 for it in cached_items
-                if isinstance(it.get("web_evidence"), dict)
-                and it["web_evidence"].get("status") == "found"),
-            "web_search_calls_today": _QUOTA.used("web_search"),
-            "web_search_daily_limit": QUOTA_LIMITS.get("web_search", 0),
-            # 「站内相关讨论」的命中率可观测性：答辩/排查时不用再翻缓存 JSON 数 gap_link。
-            # has_gap 统计口径与 _gap_link_due 一致（排除空缺口/无公开材料/无背景的条目），
-            # 保证分母只数"本该去搜"的条目，found 率才有意义。
-            "gap_link_found_count": sum(1 for it in cached_items if it.get("gap_link")),
-            "gap_link_eligible_count": sum(
-                1 for it in cached_items
-                if str(it.get("gap") or "") not in ("", EMPTY_GAP)
-                and _GAP_NO_MATERIAL not in str(it.get("gap") or "")
-                and it.get("background") != NO_BACKGROUND),
-        })
-        # 自动富化 + 配额账本只读指标（接入失败时静默跳过，不触发任何写操作）
-        _enrich = globals().get("_ENRICH")
-        if _enrich is not None:
-            try:
-                payload.update(_enrich.health())
-            except Exception as exc:
-                payload["enrichment_health_error"] = str(exc)[:120]
-    return Response(
-        json.dumps(payload, ensure_ascii=False),
-        mimetype="application/json",
-        headers={
-            "Cache-Control": "no-store, max-age=0",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
 
 
-def _job_token_ok() -> bool:
-    """定时任务接口仅允许持有共享任务令牌的内部调用，绝不用上游知乎密钥做网页令牌。"""
-    if not JOB_TRIGGER_TOKEN:
-        return False
-    expected = f"Bearer {JOB_TRIGGER_TOKEN}"
-    provided = request.headers.get("Authorization", "")
-    return hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
 
 
-def _job_response(payload: dict, status: int = 200):
-    resp = jsonify(payload)
-    resp.headers["Cache-Control"] = "no-store, max-age=0"
-    resp.headers["X-Content-Type-Options"] = "nosniff"
-    return resp, status
 
 
-@app.route("/jobs/daily", methods=["POST"])
-def trigger_daily_job():
-    """受保护的离线生成入口：立即返回 202，长耗时在 gunicorn 后台线程内完成。"""
-    if not _job_token_ok():
-        return _job_response({"ok": False, "error": "unauthorized"}, 401)
-    if not (ZHIHU_ACCESS_SECRET or MOCK_MODE):
-        return _job_response({"ok": False, "error": "generation secret is not configured"}, 503)
-    with _STATE_LOCK:
-        if _JOB_STATE.get("running"):
-            return _job_response({"ok": True, "running": True, "started": False}, 202)
-    try:
-        threading.Thread(target=_scheduled_digest_job, daemon=True).start()
-        return _job_response({"ok": True, "running": True, "started": True}, 202)
-    except Exception as exc:
-        return _job_response({"ok": False, "error": str(exc)[:300]}, 500)
 
 
-@app.route("/jobs/daily/result", methods=["GET"])
-def daily_job_result():
-    """云函数轮询任务结果；brief/weekly 只在成功完成后返回，用于发布共享 JSON。"""
-    if not _job_token_ok():
-        return _job_response({"ok": False, "error": "unauthorized"}, 401)
-    with _STATE_LOCK:
-        state = dict(_JOB_STATE)
-    if state.get("running"):
-        return _job_response({
-            "ok": False,
-            "running": True,
-            "error": "",
-            "date": state.get("date", ""),
-        }, 202)
-    if not state.get("ok"):
-        return _job_response({
-            "ok": False,
-            "running": False,
-            "error": state.get("error", "unknown job failure"),
-            "finished_at": state.get("finished_at", ""),
-        }, 500)
-    return _job_response({
-        "ok": True,
-        "running": False,
-        "date": state.get("date", ""),
-        "finished_at": state.get("finished_at", ""),
-        "ok_items": _count_ok(state.get("brief") or {}),
-        "brief": state.get("brief"),
-        "weekly": state.get("weekly"),
-        "quota": state.get("quota"),
-    })
 
 
 def _js_safe_json(payload: str) -> str:
@@ -3285,24 +3464,6 @@ def _js_safe_json(payload: str) -> str:
     )
 
 
-@app.route("/data.js")
-def data_js():
-    try:
-        brief = get_brief()
-    except Exception as exc:
-        # 最后一道防线：任何未预期异常都输出可解析的兜底 JS，绝不返回 500。
-        # 保留 038 的 _js_safe_json 转义与 nosniff 头，不回退为裸 json.dumps。
-        _log(f"/data.js 生成异常，输出最小兜底：{exc}")
-        brief = load_fallback()
-    payload = _js_safe_json(json.dumps(brief, ensure_ascii=False))
-    return Response(
-        f"window.BRIEF_DATA = {payload};",
-        mimetype="application/javascript",
-        headers={
-            "Cache-Control": "no-store, max-age=0",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
 
 
 _TIMELINE_CACHE: dict = {"data": None, "fetched_at": 0.0, "url": ""}
@@ -3341,36 +3502,6 @@ def _fetch_remote_timeline(remote_url: str) -> dict | None:
         return None
 
 
-@app.route("/timeline.js")
-def timeline_js():
-    """话题时间线：优先读取 TIMELINE_REMOTE_URL（带 TTL 缓存），失败或未配置时回落本地文件。"""
-    empty = {
-        "generated_at": "",
-        "archive_files": 0,
-        "tracked_days": 0,
-        "missing_dates": [],
-        "topics": [],
-    }
-    remote_url = TIMELINE_REMOTE_URL.strip()
-    data = _fetch_remote_timeline(remote_url) if remote_url else None
-    if data is None:
-        try:
-            local_data = json.loads((DATA_DIR / "topic_timeline.json").read_text(encoding="utf-8"))
-            if not (isinstance(local_data, dict) and isinstance(local_data.get("topics"), list)):
-                raise ValueError("topic_timeline.json 顶层结构无效")
-            data = local_data
-        except Exception as exc:
-            _log(f"/timeline.js 文件不可用，安全回落空结构：{exc}")
-            data = empty
-    payload = _js_safe_json(json.dumps(data, ensure_ascii=False))
-    return Response(
-        f"window.TIMELINE_DATA = {payload};",
-        mimetype="application/javascript",
-        headers={
-            "Cache-Control": "no-store, max-age=0",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -3423,38 +3554,12 @@ def archive_not_found():
     )
 
 
-@app.route("/archive/<issue_date>/")
-def archive_index(issue_date):
-    if load_archive(issue_date) is None:
-        return archive_not_found()
-    return send_file(INDEX_PATH)
 
 
-@app.route("/archive/<issue_date>/data.js")
-def archive_data_js(issue_date):
-    data = load_archive(issue_date)
-    if data is None:
-        return archive_not_found()
-    payload = _js_safe_json(json.dumps(data, ensure_ascii=False))
-    return Response(
-        f"window.BRIEF_DATA = {payload};",
-        mimetype="application/javascript",
-        headers={"Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff"},
-    )
 
 
-@app.route("/archive/<issue_date>/timeline.js")
-def archive_timeline_js(issue_date):
-    if load_archive(issue_date) is None:
-        return archive_not_found()
-    return timeline_js()
 
 
-@app.route("/archive/<issue_date>/assets/<path:filename>")
-def archive_assets(issue_date, filename):
-    if load_archive(issue_date) is None:
-        return archive_not_found()
-    return assets(filename)
 
 
 # ---------------------------------------------------------------------------
@@ -3529,69 +3634,14 @@ def load_showcase() -> dict | None:
     return data
 
 
-@app.route("/showcase/")
-def showcase_index():
-    return send_file(INDEX_PATH)
 
 
-@app.route("/showcase/data.js")
-def showcase_data_js():
-    data = load_showcase()
-    payload = "null" if data is None else _js_safe_json(json.dumps(data, ensure_ascii=False))
-    return Response(
-        f"window.BRIEF_DATA = {payload};",
-        mimetype="application/javascript",
-        headers={
-            "Cache-Control": "no-store, max-age=0",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
 
 
-@app.route("/showcase/timeline.js")
-def showcase_timeline_js():
-    return timeline_js()
 
 
-@app.route("/showcase/assets/<path:filename>")
-def showcase_assets(filename):
-    return assets(filename)
 
 
-@app.route("/weekly/data.js")
-def weekly_data_js():
-    """每周聚合只读接口：优先同步共享 JSON，失败时回落本地缓存/动态计算。"""
-    data = _fetch_remote_data(
-        "weekly",
-        validator=lambda d: (
-            isinstance(d, dict) and isinstance(d.get("dates"), list)
-            and isinstance(d.get("type_counts"), dict)
-            and isinstance(d.get("top_disputes"), list)
-        ),
-    )
-    weekly_path = DATA_DIR / "weekly_latest.json"
-    if data is None:
-        try:
-            if weekly_path.is_file():
-                candidate = json.loads(weekly_path.read_text(encoding="utf-8"))
-                if isinstance(candidate, dict) and isinstance(candidate.get("dates"), list) \
-                        and isinstance(candidate.get("type_counts"), dict) \
-                        and isinstance(candidate.get("top_disputes"), list):
-                    data = candidate
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-            _log(f"/weekly/data.js 缓存不可用，改为动态聚合：{exc}")
-    if data is None:
-        from jobs.weekly_digest import build_weekly_digest
-        data = build_weekly_digest()
-    payload = _js_safe_json(json.dumps(data, ensure_ascii=False))
-    return Response(
-        f"window.WEEKLY_DATA = {payload};",
-        mimetype="application/javascript",
-        headers={
-            "Cache-Control": "no-store, max-age=0",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -3635,6 +3685,10 @@ def log_startup_diagnostics() -> None:
     _log("启动告警：未检测到 ZHIHU_ACCESS_SECRET——只会返回兜底/缓存数据，不会发起真实生成")
 
 
+from web.routes import register_routes
+
+register_routes(app, sys.modules[__name__])
+
 log_startup_diagnostics()
 
 # ---- 配额计数持久化：容器重建/重新部署后当日计数不再清零（共享存储恢复）----
@@ -3647,6 +3701,24 @@ try:
 except Exception as exc:
     _log(f"自动富化模块接入失败，沿用原有 QuotaGuard：{exc}")
     _ENRICH = None
+
+# ---- 搜索原始归档（默认关闭；数据库异常不影响现有搜索与生成）----
+_DEEP_READ = None
+try:
+    from backend.search_integration import install_from_env
+    _transport = getattr(getattr(_RUN_STATE, "backend", None), "transport", None)
+    install_from_env(sys.modules[__name__], transport=_transport)
+except Exception as exc:
+    _log(f"搜索归档模块接入失败，搜索归档保持关闭：{type(exc).__name__}: {exc}"[:500])
+    _SEARCH_ARCHIVE = None
+
+# ---- Kimi 两段审核与深读时间轴（独立开关，不影响简报生成）----
+try:
+    from backend.deep_read_pipeline import install_from_env as install_deep_read
+    _DEEP_READ = install_deep_read(sys.modules[__name__])
+except Exception as exc:
+    _log(f"深读时间轴未启用：{type(exc).__name__}: {exc}"[:500])
+    _DEEP_READ = None
 
 
 if __name__ == "__main__":
