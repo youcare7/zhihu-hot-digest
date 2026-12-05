@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-05 05:52",
-  "archive_files": 12,
-  "tracked_days": 15,
+  "generated_at": "2026-12-06 05:46",
+  "archive_files": 13,
+  "tracked_days": 16,
   "missing_dates": [
     "2026-11-22",
     "2026-11-23",
@@ -176,6 +176,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-06",
+      "date_label": "12月6日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 3,
+        "consensus": 2,
+        "verify": 5
+      },
+      "items": [
+        {
+          "title": "比特币跌破 4.1 万美元，71个沉寂十六七年的地址被激活，合计3550枚BTC，哪些信息值得关注？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112653176428152060?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万，已经拿下 12 月票房冠军？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112271493606536661?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "网友主动退还公司错发工资，后被以绩效不达标为由辞退，当事人怀疑辞退和还工资有关，真的有关吗？该怎么办？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2111837763486218226?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "12 月多地出现 31℃反常高温，这一气候信号背后有哪些值得警惕的风险？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2111675083508937299?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待据路透社报道，试验33号卫星在今年十月完成了一次天基拦截器试验?",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112550755710269093?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "为啥 AI 剧里的人脸长得都很像？是训练素材或模型局限只能生成这样的，还是工作人员偷懒只生成这样的？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2110839680786874920?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "22 岁女孩花 16.5 万做未备案磁波刀治抑郁离世，这类医疗乱象该如何监管？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2110820591582306560?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "钟南山不认同未来医生会失业，称AI无法替代医生沟通与共情能力，有道理吗？AI时代医生的核心价值是什么？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2112589924520290297?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "张雪宣布新厂将开工，投资超 9 亿元，年产能 50 万台，这对机车行业来说意味着什么？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2111131872831062199?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "小林制药保健品致数百人死亡、上千人肾损伤，暴露出哪些问题？跨境消费者被排除出赔偿名单，还能成功维权吗？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112275417541501345?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-05",
       "date_label": "12月5日",

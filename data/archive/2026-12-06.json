@@ -1,0 +1,642 @@
+{
+  "date": "2026-12-06",
+  "source": "cache",
+  "archived_at": "2026-12-06 05:46",
+  "items": [
+    {
+      "rank": 1,
+      "title": "比特币跌破 4.1 万美元，71个沉寂十六七年的地址被激活，合计3550枚BTC，哪些信息值得关注？",
+      "question_url": "https://www.zhihu.com/question/2112653176428152060?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "verify",
+      "claim_type": "",
+      "background": "12月3日起，市场因AI与后量子密码进展传出\"加密将被攻破\"恐慌，比特币从5万美元上方连续暴跌，一度跌破4.2万；同期71个沉寂16至17年、每个含50枚BTC的老地址被激活，合计3550枚。",
+      "focus": "老地址集体激活究竟是远古巨鲸出货砸盘，还是量子担忧下的防御性换锁？两者与暴跌是否存在因果？",
+      "consensus": "链上可见的只是老币换地址保管，没有卖出迹象；暴跌主因是高杠杆连环爆仓与ETF资金流出，地址异动放大了恐慌而非直接砸盘。",
+      "sides": [],
+      "gap": "71个地址的完整转账路径与最终归属：可用Chainalysis或Glassnode在12月5日前后发布的链上分析报告、Arkham官方说明核验是否流入交易所。",
+      "reading": [
+        {
+          "reason": "把换锁、动机、价格时间线逐条拆开，最克制",
+          "title": "如何看待比特币12月5日跌幅-20%? - 知乎",
+          "url": "https://www.zhihu.com/question/2112651682110780453/answer/2112678093827719998?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "解释暴跌中清算程序与老币情绪的实际角色",
+          "title": "比特币跌破 4.1 万美元,71个沉寂十六七年的地址被激活,合计3550枚BTC,哪些信息值得关注? - 知乎",
+          "url": "https://www.zhihu.com/question/2112653176428152060/answer/2112674733925914316?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-06 03:34",
+        "published_at": "2026-12-05",
+        "query": "比特币跌破 4.1 万美元 71个沉寂十六七年的地址被激活 合计3550枚B… 71个地址的完整转账路径与最终归属 可用Chainalysis或Glassno…",
+        "source": "m.163.com",
+        "status": "found",
+        "title": "全线跳水!资金大出逃!一则消息突袭比特币|加密货币|区块链|密码学|货币概念股|量子计算机_手机网易网",
+        "url": "https://m.163.com/dy/article/LDE09MLF053469RG.html"
+      },
+      "punch": "老币换锁，市场换胆：链上没有卖单，盘面全是恐慌",
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "老地址集体激活究竟是远古巨鲸出货砸盘，还是量子担忧下的防御性换锁？"
+      },
+      "lou": {
+        "angle": "别争巨鲸跑没跑，看「永久锁仓」的稀缺性信仰怎么被自己人拆掉",
+        "personas": {
+          "上班族": "不是公司要裁员，是老板换了门锁，全组先失眠",
+          "业内人士": "换锁不是卖币，但锁一响，杠杆先替所有人做了决定",
+          "考研党": "像复习到一半发现考纲可能改版：没人交白卷，但自习室先乱了"
+        },
+        "tips": [
+          "沉睡十六七年的地址一动，链上只写换锁，不写卖出",
+          "恐慌来自高杠杆连环爆仓与ETF资金流出，地址异动只是添柴",
+          "该追踪的不是谁在卖，是早期筹码还愿不愿意当永久锁仓"
+        ]
+      },
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "可核实：12月5日比特币盘中跌破4.2万美元、日跌约20%；71个地址各50枚共3550枚BTC被激活。跌破4.1万与约1.59亿估值仅知乎帖提及，缺权威印证。",
+        "sources": [
+          {
+            "name": "证券时报",
+            "role": "时间线锚点",
+            "url": "https://m.163.com/dy/article/LDE09MLF053469RG.html"
+          },
+          {
+            "name": "每日经济新闻",
+            "role": "数据核实",
+            "url": "https://www.163.com/dy/article/LDDTE1J40512B07B.html?f=post1603_tab_news"
+          }
+        ],
+        "verdict": "各平台讨论同一轮下跌，但对是否跌破4.1万及地址异动细节口径不一，需更权威价格与链上数据才能对齐。",
+        "zhihu": "聚焦老地址激活与市场流动性、散户风险，多为归因与体感讨论。"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "证券时报",
+            "excerpt": "周末,加密市场的大规模抛售仍在持续。\n今日(12月5日)晚间,加密货币市场继续大幅下挫,比特币盘中一度跌破4.2万美元。",
+            "platform": "门户站点",
+            "published_at": "",
+            "role": "时间线锚点",
+            "tier": 2,
+            "url": "https://m.163.com/dy/article/LDE09MLF053469RG.html"
+          },
+          {
+            "author": "每日经济新闻",
+            "excerpt": "12月5日,比特币日内持续暴跌,晚间突然短线跳水,击穿4.2万美元关口,截至发稿,跌幅扩大至20.53%,最新报41245.6美元/枚,年内累计跌超52%。",
+            "platform": "门户站点",
+            "published_at": "",
+            "role": "数据核实",
+            "tier": 2,
+            "url": "https://www.163.com/dy/article/LDDTE1J40512B07B.html?f=post1603_tab_news"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 门户站点 单平台命中 · 无跨平台温差"
+        ]
+      }
+    },
+    {
+      "rank": 2,
+      "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万，已经拿下 12 月票房冠军？",
+      "question_url": "https://www.zhihu.com/question/2112271493606536661?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "dispute",
+      "claim_type": "inference",
+      "background": "《复仇者联盟5》内地预售开启后，不到12小时预售票房突破6000万，并被称为12月票房冠军，引发站内对其票房号召力与档期含金量的讨论。",
+      "focus": "6000万预售到底证明漫威号召力仍在，还是只反映12月档期缺少对手、票价上涨带来的虚高？",
+      "consensus": "预售首日成绩亮眼，票价较此前同类进口片明显上涨，是双方共同承认的事实。",
+      "sides": [
+        {
+          "claim": "漫威十二年积累的观众基础仍在，预售破6000万说明这块招牌在国内依旧有真实号召力，并非靠档期红利。",
+          "evidence": [
+            {
+              "excerpt": "超级英雄过气了，疲软了，厌倦了，美漫超级英雄不就是打打打吗？超级英雄片就是逊啦。 我已经好久没听到这些类似的笑话了。",
+              "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万,已经拿下 12 月票房冠军? - 知乎",
+              "url": "https://www.zhihu.com/question/2112271493606536661/answer/2112639929117365412?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "号召力派"
+        },
+        {
+          "claim": "12月档期缺少对手让冠军头衔含金量有限，同时IMAX票价从几十元涨到近百元，预售数字被档期和涨价共同抬高。",
+          "evidence": [
+            {
+              "excerpt": "同一家影院，一样的规格，我去年买《阿凡达3》的IMAX才38元，《鬼灭之刃》的IMAX49.9元，这次IMAX突然涨到…",
+              "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万,已经拿下 12 月票房冠军? - 知乎",
+              "url": "https://www.zhihu.com/question/2112271493606536661/answer/2112561958536979884?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "档期票价派"
+        }
+      ],
+      "gap": "影片正式上映后的首周末实际票房与场均人次、退票率数据，可查猫眼专业版、灯塔专业版或国家电影局票房月报。",
+      "reading": [
+        {
+          "reason": "用同影院同规格票价对比，具体呈现涨价幅度",
+          "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万,已经拿下 12 月票房冠军? - 知乎",
+          "url": "https://www.zhihu.com/question/2112271493606536661/answer/2112561958536979884?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "同时给出号召力与档期含金量两种解释，切中争议",
+          "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万,已经拿下 12 月票房冠军? - 知乎",
+          "url": "https://www.zhihu.com/question/2112271493606536661/answer/2112667956484359870?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": "6000万是真实的，但冠军头衔和票价都掺了档期的水",
+      "kanshan": {
+        "gif": "assets/ks-stroll.webp",
+        "line": "6000万预售到底证明漫威号召力仍在，还是只反映12月档期缺少对手、票价上涨带…"
+      },
+      "lou": {
+        "angle": "争的是漫威还行不行，真正被验证的是冷档期观众会不会被一部片一次性叫醒",
+        "personas": {
+          "上班族": "首映日贵得离谱，等周末普通厅一样看全",
+          "业内人士": "排片几乎全给一部片，冷档期押宝的账还在后面",
+          "考研党": "考完那天正好错峰，票价回落，故事还是同一个"
+        },
+        "tips": [
+          "开篇：6000万预售里，有多少是情怀，有多少是太久没片可看",
+          "把票价拆成厅型、首映场、渠道三层，看哪层算号召力",
+          "盯首周末场均人次和退票率，预售只是开场哨"
+        ]
+      },
+      "vote": {
+        "blue": "十二年攒下的观众还在，冷档期只是放大器，招牌本身没倒",
+        "melon": "先把票买了再吵，反正退票还要扣手续费",
+        "orange": "冠军是空场里跑出来的，票价是首映日挤出来的，别全算成号召力"
+      },
+      "quotes": [
+        "吵冠军含金量的时候，我的IMAX好位置已经没了",
+        "票价两分钟涨三十，这号召力一半是抢出来的"
+      ],
+      "crosscheck": null,
+      "cross_platform": null
+    },
+    {
+      "rank": 3,
+      "title": "网友主动退还公司错发工资，后被以绩效不达标为由辞退，当事人怀疑辞退和还工资有关，真的有关吗？该怎么办？",
+      "question_url": "https://www.zhihu.com/question/2111837763486218226?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "verify",
+      "claim_type": "",
+      "background": "网友称公司误发整月工资，其主动退还后不久被告知绩效不达标而辞退。当事人怀疑两者相关，但因果关系目前只有个人推断。",
+      "focus": "辞退与退工资是否真有因果，还是绩效不达标辞退本身即可能违法？",
+      "consensus": "绩效工资属劳动报酬，公司以考核不合格扣减或辞退须负举证责任，须证明考核制度合法、已告知、程序合规；考核结果本身也不等于不胜任。",
+      "sides": [],
+      "gap": "当事人劳动合同、绩效考核制度及考核记录、辞退通知书、工资发放与退还转账记录，出自当事人本人及公司人事归档。",
+      "reading": [
+        {
+          "reason": "法院明确考核不合格与减薪辞退的举证责任在用人单位",
+          "title": "网友主动退还公司错发工资,后被以绩效不达标为由辞退,当事人怀疑辞退和还工资有关,真的有关吗?该怎么办? - 知乎",
+          "url": "https://www.zhihu.com/question/2111837763486218226/answer/2112257128354402453?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-06 03:35",
+        "published_at": "2026-09-10",
+        "query": "网友主动退还公司错发工资 后被以绩效不达标为由辞退 当事人怀疑辞退和还工资有… 当事人劳动合同 绩效考核制度及考核记录 辞退通知书 工资发放与退还转账记录 出…",
+        "source": "www.lawtime.cn",
+        "status": "found",
+        "title": "成功案例:律师团队代理员工劳动争议案件,用工公司违法退工,派遣公司违法解除,两方承担连带赔偿责任_吴中律师成功案例_法律快车",
+        "url": "https://www.lawtime.cn/lawyer/casecont128732920128738014oo158590"
+      },
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "辞退与退工资是否真有因果，还是绩效不达标辞退本身即可能违法？"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "材料仅呈现知乎答主对退还错发工资与辞退关系的推测和个案叙述，无公司方说法、绩效记录或辞退文件，无法核实二者是否有关联。",
+        "sources": [
+          {
+            "name": "唐安妮",
+            "role": "法律定性",
+            "url": "https://www.zhihu.com/question/2111837763486218226/answer/2112257128354402453?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "远帆1612",
+            "role": "民间归因",
+            "url": "https://www.zhihu.com/question/2111837763486218226/answer/2112137028729049980?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "verdict": "讨论集中在知乎个案归因，未形成跨平台同一事实层面的核查，缺辞退依据与绩效证据才能定论。",
+        "zhihu": "围绕退还错发工资是否招致辞退的动机推测与个案归因"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "唐安妮",
+            "excerpt": "看到这个问题，我的第一感受是，主动退回错发工资本身是很稳妥、符合诚信底线的选择。公司误发款项，在法律上属于不当得利，员工本就没有留存这笔钱的合法依据。",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "法律定性",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2111837763486218226/answer/2112257128354402453?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "远帆1612",
+            "excerpt": "所以，那个你好老实，从来不是夸奖，是定性，领导心里会想，今天你能主动把这事拎出来。明天看到别的不对劲也会捅出来，这种人是会搞事情的人。",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "民间归因",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2111837763486218226/answer/2112137028729049980?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 知乎 单平台命中 · 无跨平台温差"
+        ]
+      }
+    },
+    {
+      "rank": 4,
+      "title": "12 月多地出现 31℃反常高温，这一气候信号背后有哪些值得警惕的风险？",
+      "question_url": "https://www.zhihu.com/question/2111675083508937299?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "verify",
+      "claim_type": "",
+      "background": "11月30日前后，手机天气App显示上海、长沙等地12月6日将达31℃，引发“12月高温”热议。上海市气象局与中央气象台随即澄清：官方预报双休日最高仅25~26℃。南方大回暖趋势属实，多地确将破12月纪录。",
+      "focus": "31℃是App推演值而非官方预报，真正的争议前提是错的：该追问的是破纪录回暖叠加随后骤降的复合风险。",
+      "consensus": "站内与官方口径一致：31℃系第三方软件极端预测，官方预报上海双休日25~26℃；南方12月大回暖并大范围破纪录属实，随后强冷空气南下带来断崖式降温。",
+      "sides": [],
+      "gap": "中国气象局12月新闻发布会上关于厄尔尼诺海温指数与今冬“前冬冷、后冬暖”的完整通报原文，见中国气象局官网发布会实录。",
+      "reading": [
+        {
+          "reason": "厘清31℃误读与厄尔尼诺背景，权威信源最完整",
+          "title": "12 月多地出现 31℃反常高温,这一气候信号背后有哪些值得警惕的风险? - 知乎",
+          "url": "https://www.zhihu.com/question/2111675083508937299/answer/2112075244219393695?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "点出骤冷比高温更致命，引《柳叶刀》冷热死亡对比",
+          "title": "全国多地 12 月暖得可以穿短袖了,这类异常高温出现的原因是什么? - 知乎",
+          "url": "https://www.zhihu.com/question/2109806892499453595/answer/2109909667392516437?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-06 03:35",
+        "published_at": "2026-12-03",
+        "query": "12 月多地出现 31℃反常高温 这一气候信号背后有哪些值得警惕的风险 中国气象局12月新闻发布会上关于厄尔尼诺海温指数与今冬 前冬冷 后冬暖 的完整通报原文…",
+        "source": "www.163.com",
+        "status": "found",
+        "title": "最强厄尔尼诺达到峰值!中国气象局:今冬冷暖反差大,寒潮偏多|降水|海温|冷空气|最高气温|国家气候中心_网易订阅",
+        "url": "https://www.163.com/dy/article/LD7VRMI305199NPP.html?f=post1603_tab_news"
+      },
+      "punch": "31℃是App算出来的，25℃才是预报；真风险在破纪录回暖后那波断崖降温",
+      "kanshan": {
+        "gif": "assets/ks-idle.webp",
+        "line": "31℃是App推演值而非官方预报，真正的争议前提是错的：该追问的是破纪录回暖叠…"
+      },
+      "lou": {
+        "angle": "大家还在吵31℃真假，没人算这笔账：先破纪录回暖、再断崖降温，两天内身体和城市要连扛两次冲击",
+        "personas": {
+          "上班族": "周末25℃穿单衣出门，下周骤降十几度，通勤衣柜得留一手",
+          "业内人士": "预报口径要盯官方，App外推值别当结论，复合降温风险更该提前说",
+          "考研党": "自习室还开着空调穿短袖，过两天断崖降温，别把感冒带进考场"
+        },
+        "tips": [
+          "31℃是软件推演，官方预报双休日只有25~26℃，乌龙先破了，风险才刚露头",
+          "追问该换个方向：破纪录回暖叠加随后骤降，这种复合冲击才是真考题",
+          "回暖越猛，落差越狠；把注意力从数字真假挪到冷热急转上"
+        ]
+      },
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "材料显示“12月31℃”主要出自手机天气App的极端预测，官方气象部门的南方温度高点尚未被引述核实；实况记录与具体区域数据仍缺。",
+        "sources": [
+          {
+            "name": "知乎-野狸子",
+            "role": "信源质疑",
+            "url": "https://www.zhihu.com/question/2111675083508937299/answer/2112497329722896542?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "腾讯新闻",
+            "role": "现象描述",
+            "url": "https://news.qq.com/rain/a/20261205A0B7MD00"
+          }
+        ],
+        "verdict": "各平台讨论存在分歧：知乎在质疑热搜数据来源，媒体在讨论季节错位，天气App预测与官方数据尚未对齐，需等官方实况才能统一…",
+        "zhihu": "站内围绕数据来源是否准确、农业与健康风险展开分歧讨论"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "野狸子",
+            "excerpt": "“12月31℃”这个热搜并不准确，信源主要出自某些手机自带天气App的极端预测。[1]\n也有网友调侃上海人民要变成哈密瓜了。",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "信源质疑",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2111675083508937299/answer/2112497329722896542?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "发布于山东",
+            "excerpt": "12月的中国南方,正在经历一场让人恍惚的“季节错位”。\n小雪节气早已过去,湖北大部却迟迟没有入冬的迹象,反倒透出几分“跨冬入春”的味道。",
+            "platform": "门户站点",
+            "published_at": "",
+            "role": "现象描述",
+            "tier": 2,
+            "url": "https://news.qq.com/rain/a/20261205A0B7MD00"
+          }
+        ],
+        "multi": true,
+        "temp": [
+          "全网 2 平台在榜",
+          "知乎 · T2 专业",
+          "门户站点 · T2 专业",
+          "暂缺 T1 权威信源"
+        ]
+      }
+    },
+    {
+      "rank": 5,
+      "title": "如何看待据路透社报道，试验33号卫星在今年十月完成了一次天基拦截器试验?",
+      "question_url": "https://www.zhihu.com/question/2112550755710269093?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "verify",
+      "claim_type": "",
+      "background": "2026年12月，路透社援引匿名消息人士称，3月27日发射的试验33号卫星10月下旬在轨发射拦截物，尝试拦截一枚地面弹道导弹，未确认是否命中。Vantor随后公布该卫星8月与11月特写影像。",
+      "focus": "整条争议建立在路透社三名匿名消息人士之上，尚无公开证据确认卫星是否搭载拦截器、是否发射、是否命中。",
+      "consensus": "可公开核验的部分仅有三项：路透社发布报道、Vantor公布卫星影像、LeoLabs等观测到该卫星10月下旬前后有轨道高度微调。",
+      "sides": [],
+      "gap": "目前无公开可核验材料",
+      "reading": [
+        {
+          "reason": "梳清两篇报道口径差异与各方回应时间线",
+          "title": "SpaceX 未通过里程碑测试被淘汰出「金穹」计划核心竞标,这对其国防业务有哪些直接影响? - 知乎",
+          "url": "https://www.zhihu.com/question/2111298255359324770/answer/2111424244487827879?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "从影像细节质疑卫星是否具备容纳拦截器的舱段",
+          "title": "“金穹”系统天基拦截器(SBI)的技术可行性、排队论饱和度模型与法理条款冲突评估 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2086934713671870238?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "整条争议建立在路透社三名匿名消息人士之上，尚无公开证据确认卫星是否搭载拦截器…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null
+    },
+    {
+      "rank": 6,
+      "title": "为啥 AI 剧里的人脸长得都很像？是训练素材或模型局限只能生成这样的，还是工作人员偷懒只生成这样的？",
+      "question_url": "https://www.zhihu.com/question/2110839680786874920?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "dispute",
+      "claim_type": "inference",
+      "background": "AI短剧与漫剧近两年产量激增，观众普遍发现不同剧集角色面孔高度雷同，有网友质疑是模型或训练素材所限，也有声音指向制作方偷懒，围绕责任归属形成讨论。",
+      "focus": "撞脸到底该归咎于模型与训练数据的固有倾向，还是制作方为省成本主动套用模板脸？",
+      "consensus": "双方都承认AI剧角色普遍共用一张「平均脸」，技术趋同、审美奖励与量产成本共同促成这一结果。",
+      "sides": [
+        {
+          "claim": "扩散模型训练数据本身偏主流审美，叠加美学Reward对齐，生成结果天然向高概率均值脸收敛，属技术必然",
+          "evidence": [
+            {
+              "excerpt": "不是你的错觉，现在市面上九成 AI 短剧和漫剧里的男女主，确实都长着同一张“平均脸”。",
+              "title": "AI短剧、AI漫剧现在这么火爆,为什么我感觉大多数角色的脸都一样?大家不会视觉疲劳吗? - 知乎",
+              "url": "https://www.zhihu.com/question/2079246734493066423/answer/2108463700910856120?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "模型局限派"
+        },
+        {
+          "claim": "单张有个性的脸并非不可生成，撞脸主因是团队复用底模、套用通用提示词与模板，怕返工不愿花工定制",
+          "evidence": [
+            {
+              "excerpt": "其实这是生成模型后训练，尤其是 RL 阶段可能带来的一个弊端。",
+              "title": "为啥 AI 剧里的人脸长得都很像?是训练素材或模型局限只能生成这样的,还是工作人员偷懒只生成这样的? - 知乎",
+              "url": "https://www.zhihu.com/question/2110839680786874920/answer/2112673331266823105?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "流程偷懒派"
+        }
+      ],
+      "gap": "知乎相关问题下各制作团队公开的工作流截图与抽卡返工率、单剧成本数据，出处：AI短剧出品方公开采访或平台制作规范",
+      "reading": [
+        {
+          "reason": "给出分环节责任权重与可操作的参数排坑对照",
+          "title": "AI短剧、AI漫剧现在这么火爆,为什么我感觉大多数角色的脸都一样?大家不会视觉疲劳吗? - 知乎",
+          "url": "https://www.zhihu.com/question/2079246734493066423/answer/2107972433902821837?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "从模型、工作流、成本多维拆解，兼顾两派论据",
+          "title": "为啥 AI 剧里的人脸长得都很像?是训练素材或模型局限只能生成这样的,还是工作人员偷懒只生成这样的? - 知乎",
+          "url": "https://www.zhihu.com/question/2110839680786874920/answer/2112673331266823105?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": "模型把脸推向均值，流水线把返工省成模板，这张脸是两边合谋的结果",
+      "kanshan": {
+        "gif": "assets/ks-stroll.webp",
+        "line": "撞脸到底该归咎于模型与训练数据的固有倾向，还是制作方为省成本主动套用模板脸？"
+      },
+      "lou": {
+        "angle": "都盯着脸像不像，没人聊角色一致性：脸换一张，几百个镜头可能全要返工，这才是命门",
+        "personas": {
+          "上班族": "摸鱼刷剧还得靠衣服认人，原来撞脸是算力省下的钱",
+          "业内人士": "做过抽卡就知道，同脸是省返工，但角色立不住，爆款也轮不到你",
+          "考研党": "背了一整天书想刷剧放松，结果十部剧同一张脸，更累了"
+        },
+        "tips": [
+          "先承认模型天生偏爱平均脸，把技术这口锅摆在桌面上",
+          "再算返工与一致性的账，说明复制模板脸是成本选择而非能力问题",
+          "最后追问一句：角色立不住，再像的脸也留不住人"
+        ]
+      },
+      "vote": {
+        "blue": "训练数据本就偏主流审美，模型天然向高概率脸收敛，这是技术必然而非态度问题",
+        "melon": "锅可以分，脸只有一张，刷十部剧像在追同一个演员的连续剧",
+        "orange": "有个性的脸明明能生成，是底模复用加通用提示词，怕返工才都长一样"
+      },
+      "quotes": [
+        "技术说它只能这样，老板说这样最省钱，观众说我不看了",
+        "分锅分得再细，观众脸盲这件事一点没变"
+      ],
+      "crosscheck": null,
+      "cross_platform": null
+    },
+    {
+      "rank": 7,
+      "title": "22 岁女孩花 16.5 万做未备案磁波刀治抑郁离世，这类医疗乱象该如何监管？",
+      "question_url": "https://www.zhihu.com/question/2110820591582306560?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "consensus",
+      "claim_type": "",
+      "background": "2024年11月，一名22岁抑郁症女孩在上海国际医学中心接受孙伯民实施的磁波刀手术，家属支付16.5万元。术后女孩症状加重并出现视物异常，2025年3月自杀。事后查实该设备获批适应证仅为特发性震颤和震颤为主型帕金森病，抑郁症临床研究当时未备案。",
+      "focus": "核心问题不是技术新旧之争，而是未获批适应证为何能作为常规收费项目开展多年、行政处罚为何未能止住。",
+      "consensus": "站内基本不否认三点：磁波刀用于抑郁症属超适应证、术前宣称零风险与事实不符、手术属不可逆的脑组织毁损；争议只在监管追责与制度漏洞层面展开。",
+      "sides": [],
+      "gap": "孙伯民被行政处罚的完整决定书及上海国际医学中心2026年4月后仍违规开展的现场笔录全文，可向浦东新区卫健委申请政府信息公开或查中国裁判文书网一审裁定书。",
+      "reading": [
+        {
+          "reason": "厘清磁波刀与前额叶切除的精度差异，避免技术污名化误判",
+          "title": "不开颅的磁波刀能治抑郁症?——精神疾病“根治手术”的前世今生 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2111746406121788762?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "梳理超适应证、无精神科资质、虚假宣传四条合规问题链",
+          "title": "《患者把生命交给医院,谁来监督医院?》 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2108573036450535192?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-pc.webp",
+        "line": "核心问题不是技术新旧之争，而是未获批适应证为何能作为常规收费项目开展多年、行政…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null
+    },
+    {
+      "rank": 8,
+      "title": "钟南山不认同未来医生会失业，称AI无法替代医生沟通与共情能力，有道理吗？AI时代医生的核心价值是什么？",
+      "question_url": "https://www.zhihu.com/question/2112589924520290297?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "consensus",
+      "claim_type": "",
+      "background": "2026年12月5日，钟南山在2026大湾区（官洲）医学人工智能大会上表示，不认同“未来医生会失业”，认为AI只能提供客观数据，患者情绪、共情与沟通需医生完成；同日他还提到自己声音形象被AI伪造用于带货。",
+      "focus": "AI已能承担部分数据与流程工作，医生不可替代的定位究竟是“共情沟通”还是“判断与担责”，这决定核心价值答案。",
+      "consensus": "站内一致认同AI是辅助工具、不能替代医生；医生需学AI、用AI，并结合患者情况综合判断，这一结论无对立声音。",
+      "sides": [],
+      "gap": "多家医疗AI产品隐私政策或用户协议中对“诊断责任归属”的条款，可从各AI医疗企业官网、应用商店隐私政策页及国家药监局医疗器械注册信息中查找。",
+      "reading": [
+        {
+          "reason": "一线骨科医生以“责任”切入，补足被忽略的判断与担责维度。",
+          "title": " 多位院士达成行业共识:AI打杂干活,临床决定权在医生 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2063658711764169262?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-hi.webp",
+        "line": "AI已能承担部分数据与流程工作，医生不可替代的定位究竟是“共情沟通”还是“判断…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null
+    },
+    {
+      "rank": 9,
+      "title": "张雪宣布新厂将开工，投资超 9 亿元，年产能 50 万台，这对机车行业来说意味着什么？",
+      "question_url": "https://www.zhihu.com/question/2111131872831062199?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "dispute",
+      "claim_type": "inference",
+      "background": "2026年12月5日，张雪机车在重庆两江新区开工建设研发生产基地，占地186亩，总投资约9亿元，规划年产能50万辆，预计2028年初投产。公司2025年销量约2.5万辆、亏损超2000万元，2026年1—11月产值20亿元。",
+      "focus": "50万辆年产能究竟是规模跃迁的底座，还是远超赛车级摩托车市场容量的豪赌，双方都无公开需求数据可裁决。",
+      "consensus": "双方均认可新厂2028年初才投产、50万辆是规划上限而非当期产量，也认可张雪机车近两年产能爬坡和销量增长确实很快。",
+      "sides": [
+        {
+          "claim": "摩托车消费市场正快速扩容，多家国产品牌同步扩产，张雪有凯越创业履历和赛事热度支撑，50万辆产能是顺势扩张而非画饼。",
+          "evidence": [
+            {
+              "excerpt": "这意味着中国摩托车行业，从摩托车大国向摩托车强国转变！ 张雪机车新工厂选址两江新区，总投资约7.5亿元，用地约186…",
+              "title": "张雪宣布新厂将开工,投资超 9 亿元,年产能 50 万台,这对机车行业来说意味着什么? - 知乎",
+              "url": "https://www.zhihu.com/question/2111131872831062199/answer/2112730268259848672?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "填量乐观派"
+        },
+        {
+          "claim": "赛车级摩托车全国年销量都不足50万辆，品牌号召力撑不起这个量，年销5万台已近封顶，回本需转型电摩。",
+          "evidence": [
+            {
+              "excerpt": "近日，张雪在社交平台官宣，重庆两江新区的新工厂将于12月5日正式开工。",
+              "title": "张雪新工厂将开工,网友评论想去做保洁月薪2800,张雪回应:保洁应该也有四五千吧 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2111545394060604453?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "容量质疑派"
+        }
+      ],
+      "gap": "重庆市发改委立项文件与两江新区经信部门关于年产50万辆项目的备案产能、投资核定口径，可向重庆市发改委官网或两江新区管委会公开文件查询。",
+      "reading": [
+        {
+          "reason": "逐条拆解投资额7.5亿与9亿口径差异及产能爬坡数据",
+          "title": "定了!占地186亩、投资9亿,张雪机车自建工厂即将启动→ - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2111477115623364600?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "从交付周期和品控角度判断扩产对消费者的实际影响",
+          "title": "张雪宣布新厂将开工,投资超 9 亿元,年产能 50 万台,这对机车行业来说意味着什么? - 知乎",
+          "url": "https://www.zhihu.com/question/2111131872831062199/answer/2111191486305980439?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": "产能账好算，需求账没人摊开，赌的是2028年的市场",
+      "kanshan": {
+        "gif": "assets/ks-ball.webp",
+        "line": "50万辆年产能究竟是规模跃迁的底座，还是远超赛车级摩托车市场容量的豪赌，双方都…"
+      },
+      "lou": {
+        "angle": "别争50万台够不够卖，先看这50万台按什么口径备案——规划产能和核定产能差的可能是另一个数",
+        "personas": {
+          "上班族": "公司刚扭亏就上大项目，打工人只想问：奖金先发还是先等2028",
+          "业内人士": "配套、人才、通道重庆都有，真正的坎在订单能不能跟上产线节拍",
+          "考研党": "像极了报志愿时把目标院校填高两档，上岸前谁也不知道分数线"
+        },
+        "tips": [
+          "从练车场到工厂，十三年等来一块地，但这块地要装的是50万台的野心",
+          "拆开看：50万台是规划上限、2028年才投产，喊多喊少都没到验证时刻",
+          "两边的分歧其实卡在同一处——谁也拿不出一份能站住的需求数据，备案口径正好能补"
+        ]
+      },
+      "vote": {
+        "blue": "订单暴增、老厂不够用，扩产是被交付逼出来的，50万台先备着不算错",
+        "melon": "投产要等2028年，现在吵赢吵输都不影响厂房打地基",
+        "orange": "赛车级一年卖不出50万台，先证明能卖5万台再谈回本"
+      },
+      "quotes": [
+        "2028年才见真章，现在谁嗓门大谁有理",
+        "先把销量干到5万台，再聊50万台的事"
+      ],
+      "crosscheck": null,
+      "cross_platform": null
+    },
+    {
+      "rank": 10,
+      "title": "小林制药保健品致数百人死亡、上千人肾损伤，暴露出哪些问题？跨境消费者被排除出赔偿名单，还能成功维权吗？",
+      "question_url": "https://www.zhihu.com/question/2112275417541501345?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "type": "verify",
+      "claim_type": "",
+      "background": "小林制药含红曲成分保健品因原料被青霉菌污染、检出软毛青霉酸，自2024年3月曝光后致多人肾损伤并出现死亡病例。截至2026年11月29日就医超3400人，公司仅认定520人为赔偿对象，跨境及代购购买者被排除在外。",
+      "focus": "跨境购买者被排除在赔偿名单之外，其能否、以及通过何种路径向小林制药或销售渠道主张人身损害赔偿。",
+      "consensus": "站内对事件事实与伤害后果无争议：软毛青霉酸致肾小管损伤、就医超3400人、赔偿资格由企业单方裁定且仅覆盖日本本土约520人。",
+      "sides": [],
+      "gap": "小林制药2026年赔偿认定标准与截至2026年11月29日的完整赔偿名单，出处：小林制药官网公告或其面向受害者的赔偿说明页。",
+      "reading": [
+        {
+          "reason": "补充赔偿人数、咨询与死亡关联调查的细项数据，便于核对赔偿口…",
+          "title": "小林制药的赔偿难题:当公司也是判断者,消费者还能相信什么? - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2112573521314443897?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-idle.webp",
+        "line": "跨境购买者被排除在赔偿名单之外，其能否、以及通过何种路径向小林制药或销售渠道主…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null
+    }
+  ]
+}

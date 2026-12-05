@@ -1,19 +1,68 @@
 {
   "dates": [
+    "2026-12-06",
+    "2026-12-05",
     "2026-12-04",
     "2026-12-02",
     "2026-12-01",
-    "2026-11-30",
-    "2026-11-29",
-    "2026-11-28"
+    "2026-11-30"
   ],
   "days_count": 6,
   "type_counts": {
-    "dispute": 18,
-    "consensus": 15,
-    "verify": 27
+    "dispute": 19,
+    "consensus": 13,
+    "verify": 28
   },
   "top_disputes": [
+    {
+      "date": "2026-12-06",
+      "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万，已经拿下 12 月票房冠军？",
+      "focus": "6000万预售到底证明漫威号召力仍在，还是只反映12月档期缺少对手、票价上涨带来的虚高？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112271493606536661?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-06",
+      "title": "为啥 AI 剧里的人脸长得都很像？是训练素材或模型局限只能生成这样的，还是工作人员偷懒只生成这样的？",
+      "focus": "撞脸到底该归咎于模型与训练数据的固有倾向，还是制作方为省成本主动套用模板脸？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2110839680786874920?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-06",
+      "title": "张雪宣布新厂将开工，投资超 9 亿元，年产能 50 万台，这对机车行业来说意味着什么？",
+      "focus": "50万辆年产能究竟是规模跃迁的底座，还是远超赛车级摩托车市场容量的豪赌，双方都无公开需求数据可裁决。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2111131872831062199?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-05",
+      "title": "如何评价巴菲特的婚姻生活？",
+      "focus": "分居27年不离婚、原配引入照护者同住，该如何评价：是理性分工与体面成全，还是对婚姻责任的规避？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/59392396?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-05",
+      "title": "国产抗日 FPS《烽火十四》发布全新实机演示，去掉后退键的设计有意思吗？",
+      "focus": "「去掉后退键」是合理的玩法/符号设计，还是用历史悲壮绑架玩法批评？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2112140130655942400?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-05",
+      "title": "在目前手机横行的时代，出门旅游带单反相机，并挂一个70-200这样的粗大镜头，是否显得可笑呢？",
+      "focus": "争议核心在于用效率与便携衡量器材是否合理，还是以拍摄需求和成果衡量；这是价值取向差异。",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2109048497232146751?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-05",
+      "title": "如何评价原神7.3版本前瞻特别节目（看完后）？",
+      "focus": "前瞻PV给出的剧情信息，究竟是有效铺垫还是虚张声势，评价分歧集中在剧情质量判断上。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112288864341696836?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-04",
       "title": "存在「唱功好，但难听」的人吗？",
@@ -69,55 +118,6 @@
       "focus": "改掉刺耳旧称是进步，还是把民间记忆和地名里的历史一并抹去？",
       "claim_type": "value",
       "url": "https://www.zhihu.com/question/2110781875212109621?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-30",
-      "title": "肯德基为什么总想下架吮指原味鸡？",
-      "focus": "「想下架」到底是因为产品效率低、利润薄，还是品牌借稀缺制造话题的营销套路？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/40153529?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-30",
-      "title": "2627赛季英超第12轮，阿森纳 2:2 曼城，如何评价这场比赛？",
-      "focus": "补时哲凯赖什手球该不该判点、廷贝尔进球是否手球或干扰门将，VAR的认定标准是否站得住。",
-      "claim_type": "fact",
-      "url": "https://www.zhihu.com/question/2110531655135924385?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-30",
-      "title": "国内影视行业持续面临「影视寒冬」，主要原因是什么？",
-      "focus": "寒冬根源之争：主要怪外部娱乐形式分流与资本撤退，还是怪行业内部烂片、外行投机与圈子文化自毁？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2087908973966116312?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-30",
-      "title": "为什么可复用火箭领域几乎只有中美在进取？",
-      "focus": "中美之外无人进取，是技术差距、经济账算不过来，还是根本没需求？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2107099854426187463?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-29",
-      "title": "如何看待省文科状元石松称同窗年薪百万，自己月光，普通人参加文科高考的出路是什么?",
-      "focus": "他的困境该归因于文科/学历回报下降，还是个人赛道选择与心态问题；状元个案能否推导出文科高考的出路。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2109360222162764060?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-29",
-      "title": "老版《西游记》里车迟国一战，为什么孙悟空会不认得三清雕像？",
-      "focus": "悟空「不认得三清」是叙事漏洞，还是故意装傻以羞辱道派、激怒三国师。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/483257090?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-11-29",
-      "title": "厌蠢症这个词为啥让我生理不适？",
-      "focus": "争议核心：反感的是“拒绝接收信息、转嫁成本”的行为，还是“厌蠢”标签把人整体贬低为蠢的越界羞辱。",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/578797959?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }
