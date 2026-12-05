@@ -97,6 +97,19 @@ function validateHtml(raw) {
   }
 }
 
+function parseJson(raw, label) {
+  let data = null;
+  try {
+    data = JSON.parse(Buffer.from(raw).toString("utf8"));
+  } catch (error) {
+    throw new Error(`${label} 不是合法 JSON`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error(`${label} 的内容不是对象`);
+  }
+  return data;
+}
+
 async function fetchBuffer(base, route, fetchImpl = fetch, withMetadata = false) {
   const url = new URL(route, `${String(base).replace(/\/+$/, "")}/`);
   url.searchParams.set("_mirror_sync", `${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -167,11 +180,42 @@ async function downloadSnapshot(originBase, stageDir, fetchImpl = fetch) {
     throw new Error("所有归档数据完全相同，疑似抓取错误");
   }
 
+  // 深读时间轴同步：空时间轴（topic_count=0）是合法状态，必须通过。
+  const deepReadTimelineJsRaw = await fetchBuffer(originBase, "/deep-read/timeline.js", fetchImpl);
+  const deepReadTimelineJs = parseJs(deepReadTimelineJsRaw, "DEEP_READ_TIMELINE_DATA");
+  const deepReadTimelineJsonRaw = await fetchBuffer(originBase, "/deep-read/timeline.json", fetchImpl);
+  const deepReadTimelineJson = parseJson(deepReadTimelineJsonRaw, "deep-read/timeline.json");
+  if (deepReadTimelineJson.topic_count !== deepReadTimelineJs.topic_count) {
+    throw new Error("deep-read 时间轴两种导出 topic_count 不一致");
+  }
+  const deepReadTopics = Array.isArray(deepReadTimelineJs.topics) ? deepReadTimelineJs.topics : [];
+  if (deepReadTimelineJs.topic_count !== deepReadTopics.length) {
+    throw new Error("deep-read 时间轴 topic_count 与 topics 不一致");
+  }
+  await writeSnapshotFile(stageDir, "deep-read/timeline.js", deepReadTimelineJsRaw);
+  await writeSnapshotFile(stageDir, "deep-read/timeline.json", deepReadTimelineJsonRaw);
+  const deepReadTopicKeys = [];
+  for (const topic of deepReadTopics) {
+    const topicKey = String((topic && topic.topic_key) || "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(topicKey)) {
+      throw new Error(`deep-read topic_key 不合法：${topicKey}`);
+    }
+    const raw = await fetchBuffer(originBase, `/deep-read/${topicKey}.json`, fetchImpl);
+    const payload = parseJson(raw, `deep-read/${topicKey}.json`);
+    const review = payload.provenance && payload.provenance.final_review;
+    if (!review || review.decision !== "pass") {
+      throw new Error(`deep-read ${topicKey} 未通过终审，拒绝镜像`);
+    }
+    await writeSnapshotFile(stageDir, `deep-read/${topicKey}.json`, raw);
+    deepReadTopicKeys.push(topicKey);
+  }
+
   return {
     date: brief.date,
     generatedAt: brief.generated_at || "",
     dates,
-    files: rootPaths.length + dates.length * 3,
+    deepReadTopics: deepReadTopicKeys,
+    files: rootPaths.length + dates.length * 3 + 2 + deepReadTopicKeys.length,
     dataMd5: digest(root["data.js"]),
   };
 }
@@ -252,11 +296,19 @@ async function publishSnapshot(stageDir, envId) {
   };
 }
 
-async function verifyPublished(mirrorBase, stageDir, dates, fetchImpl = fetch) {
+async function verifyPublished(mirrorBase, stageDir, dates, fetchImpl = fetch, deepReadTopics = []) {
   const selected = new Set(dates);
   const archiveDates = [...selected];
   const samples = archiveDates.length > 1 ? [archiveDates[0], archiveDates[archiveDates.length - 1]] : archiveDates;
-  const paths = ["index.html", "data.js", "timeline.js", "weekly/data.js", ...samples.map((date) => `archive/${date}/data.js`)];
+  const deepReadSamples = deepReadTopics.length > 1
+    ? [deepReadTopics[0], deepReadTopics[deepReadTopics.length - 1]]
+    : deepReadTopics;
+  const paths = [
+    "index.html", "data.js", "timeline.js", "weekly/data.js",
+    "deep-read/timeline.js", "deep-read/timeline.json",
+    ...samples.map((date) => `archive/${date}/data.js`),
+    ...deepReadSamples.map((topicKey) => `deep-read/${topicKey}.json`),
+  ];
   const checkedFiles = [];
   for (const relativePath of paths) {
     const expected = await fs.readFile(path.join(stageDir, ...relativePath.split("/")));
@@ -327,7 +379,7 @@ exports.main = async (event = {}) => {
     stageDir = await makeStaging(os.tmpdir(), "product-mirror");
     summary = await downloadSnapshot(originBase, stageDir);
     published = await publishSnapshot(stageDir, envId);
-    const verified = await verifyPublished(mirrorBase, stageDir, summary.dates);
+    const verified = await verifyPublished(mirrorBase, stageDir, summary.dates, fetch, summary.deepReadTopics);
     const state = await reportMirrorState({
       status: "verified", briefDate: summary.date, generatedAt: summary.generatedAt,
       dataMd5: summary.dataMd5, targetUrl: mirrorBase, triggerSource, scheduledFor,

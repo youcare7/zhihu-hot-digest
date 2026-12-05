@@ -39,9 +39,13 @@ class TestGapLink(AppStateTestCase):
         app.QUOTA_GUARD_DISABLED = True
         app._log = lambda m: None
         self._orig_search = app.api_search
+        # GAP_LINK_MAX 现默认 0（试点前关闭）；本文件用例需要显式开启后验证行为。
+        self._old_max = app.GAP_LINK_MAX
+        app.GAP_LINK_MAX = 10
 
     def tearDown(self):
         app.api_search = self._orig_search
+        app.GAP_LINK_MAX = self._old_max
         super().tearDown()
 
     def test_sanitize_gap_query(self):
@@ -76,7 +80,7 @@ class TestGapLink(AppStateTestCase):
 
     def test_pass_searches_and_records(self):
         calls = []
-        app.api_search = lambda q, count=10: calls.append(q) or [TOPIC_ONLY, HIT]
+        app.api_search = lambda q, count=10, **kw: calls.append(q) or [TOPIC_ONLY, HIT]
         items = [item(), item(rank=2, gap=app.EMPTY_GAP), item(rank=3, gap="目前无公开可核验材料"),
                  item(rank=4, gap_link={"url": "https://www.zhihu.com/p/1", "title": "t"})]
         app._run_gap_link_pass(items)
@@ -86,7 +90,7 @@ class TestGapLink(AppStateTestCase):
 
     def test_recheck_cooldown(self):
         calls = []
-        app.api_search = lambda q, count=10: calls.append(q) or [TOPIC_ONLY]
+        app.api_search = lambda q, count=10, **kw: calls.append(q) or [TOPIC_ONLY]
         it = item()
         app._run_gap_link_pass([it])
         app._run_gap_link_pass([it])
@@ -97,13 +101,13 @@ class TestGapLink(AppStateTestCase):
         app.GAP_LINK_MAX, old = 2, app.GAP_LINK_MAX
         try:
             calls = []
-            app.api_search = lambda q, count=10: calls.append(q) or []
+            app.api_search = lambda q, count=10, **kw: calls.append(q) or []
             app._run_gap_link_pass([item(rank=i) for i in range(1, 6)])
             self.assertEqual(len(calls), 2)
         finally:
             app.GAP_LINK_MAX = old
 
-        def boom(q, count=10):
+        def boom(q, count=10, **kw):
             raise app.UpstreamError("搜索接口当日配额已达上限（配额守卫）")
         app.api_search = boom
         items = [item(rank=i) for i in range(1, 4)]

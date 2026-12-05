@@ -1,6 +1,7 @@
 """Assemble evidence-bound deep-read JSON without changing legacy timeline contracts."""
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import re
@@ -10,7 +11,7 @@ from typing import Any
 from storage.store import atomic_write_json
 
 from .cloudbase_state import CloudBaseSqlTransport, render_sql
-from .topic_archive import http_url
+from .topic_archive import http_url, parse_source_time, viewpoint_key_for
 
 
 def _json_object(value: Any) -> dict:
@@ -99,7 +100,8 @@ class DeepReadService:
         )
         viewpoint_rows = self._query(
             "SELECT id,viewpoint_key,label,claim,stance,sort_order,ai_provenance "
-            "FROM digest.viewpoints WHERE topic_id=%s ORDER BY sort_order,id",
+            "FROM digest.viewpoints WHERE topic_id=%s AND is_current=TRUE "
+            "ORDER BY sort_order,id",
             (topic_id,),
         )
         viewpoint_sources = self._query(
@@ -191,6 +193,93 @@ class DeepReadService:
                 "search_ingests": list(ingests.values()),
             },
         }
+
+    def merge_analysis_candidate(self, context: dict, analysis: dict,
+                                 provenance: dict) -> dict:
+        """在内存中把已校验的分析合成最终候选，不写库。
+
+        终审通过后才由 apply_ai_analysis 落主表；revise/reject 的分析
+        不会污染主表，也不会在下次重审时作为旧上下文喂回模型。
+        """
+        candidate = copy.deepcopy(context)
+        topic_key = _text(candidate["topic"]["topic_key"])
+        candidate["summary"] = _text(analysis.get("summary"))
+        candidate["main_claim"] = _text(analysis.get("main_claim"))
+        candidate["secondary_claim"] = _text(analysis.get("secondary_claim"))
+        discussion = analysis.get("discussion") if isinstance(analysis.get("discussion"), dict) else {}
+        candidate["discussion"] = {
+            "prompt": _text(discussion.get("prompt")),
+            "url": http_url(discussion.get("url")),
+        }
+        source_lookup = {
+            source["raw_item_id"]: source
+            for event in candidate["events"]
+            for source in event.get("sources", [])
+            if isinstance(source.get("raw_item_id"), int)
+        }
+        touched_events = {}
+        for event_update in analysis.get("events") or []:
+            if not isinstance(event_update, dict):
+                raise ValueError("analysis events must contain objects")
+            key = _text(event_update.get("event_key"))
+            target = next(
+                (event for event in candidate["events"] if event["event_key"] == key),
+                None,
+            )
+            if target is None:
+                raise ValueError("analysis event_key does not belong to the topic")
+            title = _text(event_update.get("title"))
+            if title:
+                target["title"] = title  # 空 AI 标题不允许抹掉来源标题
+            target["summary"] = _text(event_update.get("summary"))
+            if "occurred_at" in event_update or "occurred_on" in event_update:
+                parsed = parse_source_time(
+                    event_update.get("occurred_at") or event_update.get("occurred_on"))
+                if parsed["precision"] == "unknown":
+                    raise ValueError("a supplied occurrence time must be valid")
+                target["occurred_at"] = parsed["at"]
+                target["occurred_on"] = parsed["on"]
+                target["time_precision"] = parsed["precision"]
+            touched_events[key] = provenance
+        viewpoints = []
+        viewpoint_provenance = {}
+        for viewpoint in analysis.get("viewpoints") or []:
+            if not isinstance(viewpoint, dict) or not _text(viewpoint.get("label")) \
+                    or not _text(viewpoint.get("claim")):
+                raise ValueError("each viewpoint requires a label and claim")
+            label = _text(viewpoint["label"])
+            claim = _text(viewpoint["claim"])
+            stance = viewpoint.get("stance") or "other"
+            if stance not in ("main", "secondary", "a", "b", "other"):
+                raise ValueError("invalid viewpoint stance")
+            source_ids = viewpoint.get("source_item_ids") or []
+            if not isinstance(source_ids, list):
+                raise ValueError("source_item_ids must be an array")
+            sources = []
+            for raw_id in source_ids:
+                if isinstance(raw_id, bool) or not isinstance(raw_id, int):
+                    raise ValueError("source_item_ids must be integers")
+                source = source_lookup.get(raw_id)
+                if source is None:
+                    raise ValueError("viewpoint evidence must belong to the same topic")
+                entry = copy.deepcopy(source)
+                entry.pop("evidence_note", None)
+                entry["excerpt"] = _text(viewpoint.get("excerpt"))
+                sources.append(entry)
+            viewpoint_key = viewpoint_key_for(topic_key, label, claim)
+            viewpoints.append({
+                "viewpoint_key": viewpoint_key,
+                "label": label,
+                "claim": claim,
+                "stance": stance,
+                "sources": sources,
+            })
+            viewpoint_provenance[viewpoint_key] = provenance
+        candidate["viewpoints"] = viewpoints
+        candidate["provenance"]["topic_ai"] = provenance
+        candidate["provenance"]["event_ai"].update(touched_events)
+        candidate["provenance"]["viewpoint_ai"] = viewpoint_provenance
+        return candidate
 
     def export(self, topic_key: str, directory: str | Path, *,
                public_only: bool = True) -> Path:

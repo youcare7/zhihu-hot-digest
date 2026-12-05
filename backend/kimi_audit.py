@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from typing import Any, Callable
 
@@ -141,13 +143,37 @@ def validate_review(review: dict, candidate: dict) -> dict:
 class KimiAuditClient:
     def __init__(self, api_key: str | None = None, *,
                  base_url: str | None = None,
-                 model: str | None = None, timeout: float = 60.0,
-                 opener: Callable | None = None) -> None:
+                 model: str | None = None, timeout: float | None = None,
+                 opener: Callable | None = None,
+                 quota=None, max_attempts: int | None = None) -> None:
         self.api_key = api_key if api_key is not None else os.environ.get("MOONSHOT_API_KEY", "")
         self.base_url = (base_url or os.environ.get("MOONSHOT_BASE_URL", DEFAULT_KIMI_BASE_URL)).rstrip("/")
         self.model = model or os.environ.get("MOONSHOT_MODEL", DEFAULT_KIMI_MODEL)
+        if timeout is None:
+            try:
+                timeout = float(os.environ.get("MOONSHOT_TIMEOUT", "180"))
+            except (TypeError, ValueError):
+                timeout = 180.0
         self.timeout = float(timeout)
+        if max_attempts is None:
+            try:
+                max_attempts = int(os.environ.get("MOONSHOT_MAX_ATTEMPTS", "2"))
+            except (TypeError, ValueError):
+                max_attempts = 2
+        self.max_attempts = max(1, min(5, int(max_attempts)))
+        self.quota = quota
         self._opener = opener or urllib.request.urlopen
+
+    @staticmethod
+    def _transient(exc: Exception) -> bool:
+        """可重试的瞬时故障：HTTP 429/5xx、网络层 URLError、读超时。"""
+        if isinstance(exc, urllib.error.HTTPError):
+            return exc.code == 429 or exc.code >= 500
+        if isinstance(exc, urllib.error.URLError):
+            return True
+        if isinstance(exc, TimeoutError):
+            return True
+        return False
 
     def _request(self, system_prompt: str, context: dict, label: str) -> dict:
         if not self.api_key.strip():
@@ -168,11 +194,24 @@ class KimiAuditClient:
             },
             method="POST",
         )
-        try:
-            with self._opener(request, timeout=self.timeout) as response:
-                return json.loads(response.read().decode("utf-8"))
-        except Exception as exc:
-            raise KimiAuditError(f"Kimi {label} request failed: {type(exc).__name__}: {exc}") from exc
+        last_error: Exception | None = None
+        for attempt in range(1, self.max_attempts + 1):
+            # 配额守卫：每次 HTTP 尝试前计数；日限额耗尽则 fail-closed，
+            # 防止补跑/重试连带超支（计数故障保持 fail-open，与全仓一致）。
+            if self.quota is not None and not self.quota.attempt():
+                raise KimiAuditError(
+                    f"Kimi {label} request blocked: daily quota exhausted")
+            try:
+                with self._opener(request, timeout=self.timeout) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except Exception as exc:
+                last_error = exc
+                if not self._transient(exc) or attempt >= self.max_attempts:
+                    break
+                time.sleep(min(30.0, 5.0 * attempt))
+        raise KimiAuditError(
+            f"Kimi {label} request failed: {type(last_error).__name__}: {last_error}"
+        ) from last_error
 
     @staticmethod
     def _content(payload: dict) -> str:
@@ -208,6 +247,11 @@ class KimiAuditClient:
         analysis, provenance = self.audit(context)
         archive.apply_ai_analysis(topic_key, analysis, provenance=provenance)
         return analysis
+
+    def persist_analysis(self, archive: Any, topic_key: str,
+                         analysis: dict, provenance: dict) -> None:
+        """终审通过后才允许写主表：深读流水线的"先审后写"写端。"""
+        archive.apply_ai_analysis(topic_key, analysis, provenance=provenance)
 
     def review(self, candidate: dict) -> tuple[dict, dict]:
         """Review the exact final candidate; never edit it or auto-publish here."""

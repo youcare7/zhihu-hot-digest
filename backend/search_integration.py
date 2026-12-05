@@ -38,20 +38,25 @@ def install_from_env(app: Any, *, environ=None, transport=None, embedder=None) -
                 "DIGEST_SEARCH_ARCHIVE_ENABLED=1 但未配置 DIGEST_DATABASE_URL 或服务端 CLOUDBASE_APIKEY"
             )
     if embedder is None and _enabled(env, "DIGEST_SEARCH_EMBEDDING_ENABLED"):
+        from .model_quota import QuotaCounterAdapter
         from .tokenhub_embedding import TokenHubEmbeddingClient
 
-        embedder = TokenHubEmbeddingClient()
+        guard = getattr(app, "_QUOTA", None)
+        quota = QuotaCounterAdapter(guard, "embedding") if guard is not None else None
+        embedder = TokenHubEmbeddingClient(quota=quota)
     from .topic_archive import ZhihuTopicArchive
 
     archive = ZhihuTopicArchive(transport, embedder=embedder, logger=app._log)
     return install(app, archive)
 
 
-def capture_safely(app: Any, payload: dict, *, query: str, count: int) -> None:
+def capture_safely(app: Any, payload: dict, *, query: str, count: int,
+                   anchor_question_id: str | None = None) -> None:
     archive = getattr(app, "_SEARCH_ARCHIVE", None)
     if archive is None:
         return
     try:
-        archive.capture(payload, query=query, count=count)
+        archive.capture(payload, query=query, count=count,
+                        anchor_question_id=anchor_question_id)
     except Exception as exc:
         app._log(f"搜索归档失败（不影响现有生成链路）：{type(exc).__name__}: {exc}"[:500])

@@ -27,9 +27,20 @@ class Reviewer:
         self.decision = decision
         self.audits = 0
         self.reviews = 0
+        self.persisted = 0
 
-    def audit_and_store(self, archive, topic_key, context):
+    def audit(self, context):
         self.audits += 1
+        return {
+            "summary": "总结", "main_claim": "", "secondary_claim": "",
+            "events": [], "viewpoints": [], "discussion": {},
+        }, {
+            "provider": "unit-test", "model": "none", "prompt_version": "test",
+            "input_sha256": "a" * 64, "usage": {},
+        }
+
+    def persist_analysis(self, archive, topic_key, analysis, provenance):
+        self.persisted += 1
 
     def review(self, candidate):
         self.reviews += 1
@@ -47,7 +58,7 @@ class Store:
         self.records = []
         self.timeline_value = {"topic_count": 0}
 
-    def pending_topics(self, service, limit):
+    def pending_topics(self, service, limit, revise_retries=1):
         return [("topic-a", copy.deepcopy(CONTEXT))] if self.pending else []
 
     def record_review(self, topic_key, candidate, review, provenance):
@@ -72,7 +83,10 @@ class DeepReadPipelineTests(unittest.TestCase):
         reviewer = Reviewer(decision)
         pipeline = DeepReadPipeline(type("Archive", (), {"transport": object()})(), directory=directory, reviewer=reviewer)
         pipeline.store = Store(reviewer, pending)
-        pipeline.service = type("Service", (), {"build": lambda self, key, public_only=True: copy.deepcopy(CONTEXT)})()
+        pipeline.service = type("Service", (), {
+            "build": lambda self, key, public_only=True: copy.deepcopy(CONTEXT),
+            "merge_analysis_candidate": lambda self, context, analysis, provenance: copy.deepcopy(context),
+        })()
         return pipeline, reviewer
 
     def test_two_independent_calls_pass_then_write(self):
@@ -80,6 +94,7 @@ class DeepReadPipelineTests(unittest.TestCase):
             pipeline, reviewer = self.make_pipeline(directory)
             result = pipeline.run()
             self.assertEqual((reviewer.audits, reviewer.reviews), (1, 1))
+            self.assertEqual(reviewer.persisted, 1)
             self.assertEqual((result["audited"], result["published"], result["failed"]), (1, 1, 0))
             saved = json.loads((Path(directory) / "topic-a.json").read_text(encoding="utf-8"))
             self.assertTrue(public_deep_read(saved))
@@ -89,6 +104,7 @@ class DeepReadPipelineTests(unittest.TestCase):
             pipeline, reviewer = self.make_pipeline(directory, "reject")
             result = pipeline.run()
             self.assertEqual((result["published"], result["rejected"]), (0, 1))
+            self.assertEqual(reviewer.persisted, 0)
             self.assertFalse((Path(directory) / "topic-a.json").exists())
             self.assertEqual(pipeline.store.records[0]["decision"], "reject")
 

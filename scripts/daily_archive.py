@@ -18,10 +18,7 @@ sys.path.insert(0, str(ROOT))
 import app
 
 
-FIELDS = (
-    "rank", "title", "question_url", "type", "claim_type", "background",
-    "focus", "consensus", "sides", "gap", "reading", "web_evidence",
-)
+FIELDS = app.ARCHIVE_FIELDS
 
 
 def has_healthy_background(item) -> bool:

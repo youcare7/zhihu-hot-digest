@@ -12,18 +12,19 @@ class SearchArchiveIntegrationTests(AppStateTestCase):
         calls = []
 
         class Archive:
-            def capture(self, payload, *, query, count):
-                calls.append((payload, query, count))
+            def capture(self, payload, *, query, count, anchor_question_id=None):
+                calls.append((payload, query, count, anchor_question_id))
 
         app._SEARCH_ARCHIVE = Archive()
         app.zhihu_get = lambda path, params=None: {"Items": [{"Title": "候选"}, "bad"]}
         self.assertEqual(app.api_search("关键词", 3), [{"Title": "候选"}])
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0][1:], ("关键词", 3))
+        self.assertEqual(calls[0][1:3], ("关键词", 3))
+        self.assertIsNone(calls[0][3])
 
     def test_archive_failure_does_not_break_search(self):
         class Archive:
-            def capture(self, payload, *, query, count):
+            def capture(self, payload, *, query, count, anchor_question_id=None):
                 raise RuntimeError("synthetic database outage")
 
         logs = []

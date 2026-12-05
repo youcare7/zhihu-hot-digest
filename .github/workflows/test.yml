@@ -80,6 +80,17 @@ jobs:
             exit 1
           fi
 
+      # Phase 1/2 数据库影子写入的契约测试（离线桩，不连真实库）
+      - name: Phase 1/2 数据库测试
+        shell: bash
+        run: |
+          set -uo pipefail
+          for f in database-phase1/tests/test_phase1.py database-phase2/tests/test_phase2.py; do
+            echo "::group::${f}"
+            timeout 300 python "$f"
+            echo "::endgroup::"
+          done
+
       # 测试不应改动仓库里已跟踪的文件（例如把缓存/条目池写进 data/）。
       # 先只告警不失败，确认首轮干净后可改成 exit 1。
       - name: 检查测试是否污染工作区
@@ -105,6 +116,11 @@ jobs:
       # package.json 没有依赖，无需 npm install
       - name: 运行前端测试
         run: npm run test:frontend
+
+      - name: 云函数测试
+        run: |
+          node cloudfunctions/zhihu-digest-sync/test.js
+          node cloudfunctions/zhihu-digest-mirror-sync/test.js
 
   docker:
     name: 镜像构建与启动冒烟
@@ -137,6 +153,10 @@ jobs:
 
           curl -fsS http://127.0.0.1:5000/timeline.js | grep -q '^window.TIMELINE_DATA = '
           curl -fsS http://127.0.0.1:5000/weekly/data.js | grep -q '^window.WEEKLY_DATA = '
+
+          # 深读时间轴：空时间轴也是合法状态，路由必须存在且变量名正确
+          curl -fsS http://127.0.0.1:5000/deep-read/timeline.js | grep -q '^window.DEEP_READ_TIMELINE_DATA = '
+          curl -fsS http://127.0.0.1:5000/deep-read/timeline.json | grep -q '"schema_version": "deep_read_timeline.v1"'
 
           # 功能示例页：人工整理快照必须带「功能示例」标记，与首页数据分开
           curl -fsS http://127.0.0.1:5000/showcase/ | grep -q '<script src="data.js'

@@ -70,7 +70,7 @@ class TestColdStartLatency(AppStateTestCase):
             enrich_json = json.dumps({
                 "punch": "锐评",
                 "lou": {"angle": "角度", "tips": ["一", "二", "三"],
-                        "personas": {"考研党": "a", "上班族": "b", "业内人士": "c"}},
+                        "personas": {"学生": "a", "上班族": "b", "业内人士": "c"}},
             }, ensure_ascii=False)
 
             flaky_n = {"n": 0}

@@ -121,6 +121,9 @@ def normalize_item(item: dict, position: int) -> dict[str, Any]:
         answer_id = answer_id or (ANSWER_RE.search(url).group(1) if ANSWER_RE.search(url) else "")
     payload_hash = sha256_json(item)
     canonical = identity_url(url)
+    # 存储规范化 URL（剥离 utm_* 等跟踪参数）：同一链接不同参数不再产生无法匹配的碎片，
+    # 原始 URL 完整保留在 raw_payload 中。
+    url = canonical or url
     if answer_id:
         item_key = "answer:" + answer_id
     elif question_id:
@@ -160,6 +163,29 @@ def vector_sql_value(vector: list[float] | None) -> str | None:
     if len(vector) != 1024 or any(not math.isfinite(float(value)) for value in vector):
         raise ValueError("a finite 1024-dimensional vector is required")
     return "[" + ",".join(format(float(value), ".17g") for value in vector) + "]"
+
+
+def viewpoint_key_for(topic_key: str, label: str, claim: str) -> str:
+    """viewpoint 键的唯一计算入口：持久化与候选合成必须复用同一实现。"""
+    return "view-" + hashlib.sha256(canonical_bytes({
+        "topic_key": topic_key, "label": label, "claim": claim,
+    })).hexdigest()[:24]
+
+
+def _topic_identity(item: dict) -> str:
+    """话题归属键：与单条素材键（item_key）分离，决定归并粒度。
+
+    同一问题的所有回答共享 question 归属，不再逐回答裂变成孤立 topic；
+    专栏等无 question_id 的按规范化 URL 归并；两者都缺时按载荷哈希归并。
+    """
+    if item["question_id"]:
+        return "question:" + item["question_id"]
+    if item["answer_id"]:
+        return "answer:" + item["answer_id"]
+    canonical = identity_url(item["url"])
+    if canonical:
+        return "url:" + canonical
+    return "payload:" + item["raw_payload_sha256"]
 
 
 class ZhihuTopicArchive:
@@ -209,13 +235,18 @@ class ZhihuTopicArchive:
             methods.append("exact_payload")
         for method in methods:
             condition, field = self._find_template(method)
-            value = identity_url(item["url"]) if method == "exact_url" else item[field]
-            # The URL stored in raw_search_items may contain a query string; match
-            # both its original form and its identity form without normalizing away evidence.
-            values = [value]
             if method == "exact_url":
-                condition = "ri.url=%s"
-                values = [item["url"]]
+                # 规范化匹配：新数据存 identity_url（去参数）；同时兼容迁移前
+                # 残留的带 utm_* 参数原始 URL，同链接不再因参数差异无法归并。
+                canonical = identity_url(item["url"])
+                values = [canonical] if canonical else []
+                if item["url"] and item["url"] != canonical:
+                    values.append(item["url"])
+                if not values:
+                    continue
+                condition = "ri.url IN (" + ",".join(["%s"] * len(values)) + ")"
+            else:
+                values = [item[field]]
             rows = self._query(
                 "SELECT e.identity_key,t.topic_key FROM digest.topic_events e "
                 "JOIN digest.event_sources es ON es.event_id=e.id "
@@ -230,7 +261,8 @@ class ZhihuTopicArchive:
 
     def capture(self, payload: dict, *, query: str, count: int,
                 ingest_key: str | None = None, captured_at: str | None = None,
-                acceptance_only: bool = False, details: dict | None = None) -> dict:
+                acceptance_only: bool = False, details: dict | None = None,
+                anchor_question_id: str | None = None) -> dict:
         if not isinstance(payload, dict):
             raise ValueError("search Data payload must be an object")
         query = clean_text(query)
@@ -273,6 +305,10 @@ class ZhihuTopicArchive:
 
         metadata = copy.deepcopy(details) or {}
         metadata["ignored_non_object_items"] = len(source_items) - len(items)
+        anchor = clean_text(anchor_question_id) or None
+        if anchor:
+            # Phase 1 热榜锚点：记录本次检索服务的原问题，供跨阶段关联查询。
+            metadata["anchor_question_id"] = anchor
         vectors: list[list[float] | None] = [None] * len(items)
         if self.embedder is not None and items:
             try:
@@ -285,19 +321,40 @@ class ZhihuTopicArchive:
                 self.log("搜索归档：向量生成失败，原始结果仍入库且向量保持 NULL")
 
         assignments: list[tuple[dict, str, str, str]] = []
+        # 批内映射：本批数据提交前数据库还看不到，必须先按「话题归属键」在内存里
+        # 归并，否则同一问题的多条回答会各自用 answer:<id> 裂变成孤立 topic。
+        batch_identities: dict[str, tuple[str, str]] = {}   # identity -> (topic_key, event_key)
+        batch_questions: dict[str, str] = {}                # question_id -> identity
+        batch_urls: dict[str, str] = {}                     # canonical url -> identity
         for item in items:
-            found = self._existing_event(item)
-            if found:
-                identity, topic_key, method = found
+            identity = _topic_identity(item)
+            default_method = (
+                "exact_question" if item["question_id"] else
+                "exact_answer" if item["answer_id"] else
+                "exact_url" if item["url"] else "exact_payload"
+            )
+            question_id = item["question_id"]
+            canonical_url = identity_url(item["url"])
+            if question_id and question_id in batch_questions:
+                identity = batch_questions[question_id]
+            elif canonical_url and canonical_url in batch_urls:
+                identity = batch_urls[canonical_url]
+            if identity in batch_identities:
+                topic_key, event_key = batch_identities[identity]
+                method = default_method
             else:
-                identity = item["item_key"]
-                topic_key = "topic-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
-                method = (
-                    "exact_question" if item["question_id"] else
-                    "exact_answer" if item["answer_id"] else
-                    "exact_url" if item["url"] else "exact_payload"
-                )
-            event_key = "event-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+                found = self._existing_event(item)
+                if found:
+                    identity, topic_key, method = found
+                else:
+                    topic_key = "topic-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+                    method = default_method
+                event_key = "event-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+                batch_identities[identity] = (topic_key, event_key)
+            if question_id:
+                batch_questions.setdefault(question_id, identity)
+            if canonical_url:
+                batch_urls.setdefault(canonical_url, identity)
             assignments.append((item, topic_key, event_key, method))
 
         statements = [render_sql(
@@ -472,6 +529,13 @@ class ZhihuTopicArchive:
             (topic_id,),
         )
         allowed_sources = {int(row["id"]) for row in allowed_source_rows}
+        # 观点版本化：新一轮分析入库前，把同话题旧观点统一置为非当前，
+        # 避免措辞微调导致新旧观点叠加导出（DDL 有默认值，历史行均为当前版本）。
+        statements.append(render_sql(
+            "UPDATE digest.viewpoints SET is_current=FALSE,updated_at=now() "
+            "WHERE topic_id=%s AND is_current=TRUE",
+            (topic_id,),
+        ))
         for index, viewpoint in enumerate(viewpoints, 1):
             if not isinstance(viewpoint, dict) or not clean_text(viewpoint.get("label")) or not clean_text(viewpoint.get("claim")):
                 raise ValueError("each viewpoint requires a label and claim")
@@ -481,18 +545,16 @@ class ZhihuTopicArchive:
             source_ids = [int(value) for value in source_ids]
             if not set(source_ids).issubset(allowed_sources):
                 raise ValueError("viewpoint evidence must belong to the same topic")
-            viewpoint_key = "view-" + hashlib.sha256(canonical_bytes({
-                "topic_key": topic_key, "label": viewpoint["label"], "claim": viewpoint["claim"],
-            })).hexdigest()[:24]
+            viewpoint_key = viewpoint_key_for(topic_key, viewpoint["label"], viewpoint["claim"])
             stance = viewpoint.get("stance") or "other"
             if stance not in ("main", "secondary", "a", "b", "other"):
                 raise ValueError("invalid viewpoint stance")
             statements.append(render_sql(
                 "INSERT INTO digest.viewpoints (topic_id,viewpoint_key,label,claim,stance,"
-                "sort_order,ai_provenance) VALUES (%s,%s,%s,%s,%s,%s,%s) "
+                "sort_order,ai_provenance,is_current) VALUES (%s,%s,%s,%s,%s,%s,%s,TRUE) "
                 "ON CONFLICT (topic_id,viewpoint_key) DO UPDATE SET label=EXCLUDED.label,"
                 "claim=EXCLUDED.claim,stance=EXCLUDED.stance,sort_order=EXCLUDED.sort_order,"
-                "ai_provenance=EXCLUDED.ai_provenance,updated_at=now()",
+                "ai_provenance=EXCLUDED.ai_provenance,is_current=TRUE,updated_at=now()",
                 [topic_id, viewpoint_key, clean_text(viewpoint["label"]),
                  clean_text(viewpoint["claim"]), stance, index, provenance],
             ))

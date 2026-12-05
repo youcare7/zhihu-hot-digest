@@ -37,7 +37,7 @@ ENRICH_OUT = {
     "lou": {
         "angle": "没人提过的切入角度",
         "tips": ["开篇金句", "提纲二", "提纲三"],
-        "personas": {"考研党": "视角一", "上班族": "视角二", "业内人士": "视角三"},
+        "personas": {"学生": "视角一", "上班族": "视角二", "业内人士": "视角三"},
     },
 }
 
@@ -178,7 +178,7 @@ class TestEnrichmentPass(AppStateTestCase):
             "vote": "不是对象",
             "quotes": ["只有一条"],
             "lou": {"angle": "角度", "tips": "不是列表",
-                    "personas": {"考研党": "只有一个人"}},
+                    "personas": {"学生": "只有一个人"}},
         }
         out = app._sanitize_enrichment(raw, dispute_item())
         self.assertEqual(out, {})

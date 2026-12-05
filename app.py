@@ -341,20 +341,81 @@ def api_hot_list() -> list:
     data = zhihu_get("/api/v1/content/hot_list", {"Limit": HOT_LIST_LIMIT})
     items = [x for x in _items_of(data) if isinstance(x, dict)]
     _log(f"热榜接口返回 {len(items)} 条")
+    _record_hot_list_crawl(data, items)
     return items[:HOT_LIST_LIMIT]
+
+
+_HOT_ITEM_FIELDS = ("Title", "Url", "Hot")
+
+# 归档字段白名单：scripts/daily_archive.py 的 FIELDS 与定时任务归档共用同一常量，
+# 扩字段（如锐评/楼中楼/交叉验证）只需改这一处。
+ARCHIVE_FIELDS = (
+    "rank", "title", "question_url", "type", "claim_type", "background",
+    "focus", "consensus", "sides", "gap", "reading", "web_evidence",
+    "punch", "kanshan", "lou", "vote", "quotes", "crosscheck", "cross_platform",
+)
+
+
+def _record_hot_list_crawl(data: dict, items: list) -> None:
+    """热榜原始响应影子归档（Phase 1 crawl_runs/raw_hot_items 表）。
+
+    保留完整原始响应与逐条热度值，question_id 从 Url 提取；影子写入
+    失败只记日志，绝不影响热榜主链路。
+    """
+    try:
+        state = _RUN_STATE
+        if not getattr(state, "enabled", False):
+            return
+        records = []
+        for position, item in enumerate(items, 1):
+            url = str(item.get("Url") or "").strip()
+            match = _QID_RE.search(url)
+            missing = [key for key in _HOT_ITEM_FIELDS if key not in item]
+            records.append({
+                "position": position,
+                "rank": position,
+                "rank_source": "position",
+                "title": str(item.get("Title") or "").strip(),
+                "question_url": url or None,
+                "question_id": match.group(1) if match else None,
+                "payload_kind": "hot_item",
+                "payload": item,
+                "payload_sha256": sha256_json(item),
+                "missing_fields": missing,
+            })
+        state.record_crawl({
+            "brief_date": today_str(),
+            "source": "live",
+            "status": "success",
+            "captured_at": utc_now(),
+            "capture_time_precision": "second",
+            "payload_kind": "hot_list_response",
+            "raw_payload": data,
+            "raw_payload_sha256": sha256_json(data),
+            "request_id": new_run_id(),
+            "items": records,
+        })
+    except Exception as exc:
+        _log(f"热榜归档影子写入失败（不影响生成链路）：{type(exc).__name__}: {exc}"[:400])
 
 
 _SEARCH_ARCHIVE = None  # 可选服务端归档；默认关闭，生产传输需显式注入。
 
 
-def api_search(query: str, count: int = SEARCH_COUNT) -> list:
-    """FR-02：站内搜索该热点的回答素材；Data 为 null 时返回空列表，不崩溃。"""
+def api_search(query: str, count: int = SEARCH_COUNT, *,
+               archive: bool = True, anchor_question_id: str | None = None) -> list:
+    """FR-02：站内搜索该热点的回答素材；Data 为 null 时返回空列表，不崩溃。
+
+    archive=False 用于缺口站内搜索等链路外探索：结果只作为线索展示，
+    不进入搜索归档，避免把「为缺口补搜的弱相关讨论」沉淀为深读证据。
+    """
     if not _QUOTA.attempt("search"):
         raise UpstreamError("搜索接口当日配额已达上限（配额守卫）")
     data = zhihu_get("/api/v1/content/zhihu_search", {"Query": query, "Count": count})
-    if _SEARCH_ARCHIVE is not None:
+    if archive and _SEARCH_ARCHIVE is not None:
         from backend.search_integration import capture_safely
-        capture_safely(sys.modules[__name__], data, query=query, count=count)
+        capture_safely(sys.modules[__name__], data, query=query, count=count,
+                       anchor_question_id=anchor_question_id)
     return [x for x in _items_of(data) if isinstance(x, dict)]
 
 
@@ -508,6 +569,9 @@ QUOTA_LIMITS = {
     "model_alt": _env_int("QUOTA_MODEL_ALT_DAILY", 500, minimum=0),
     # 全网搜索试点前保持 0 = 完全禁用；试点时按需调大并配合试点规范上线
     "web_search": _env_int("QUOTA_WEB_SEARCH_DAILY", 0, minimum=0),
+    # 深读终审/分析与可选 Embedding 的按日尝试计数：补跑/重试不再连带超支
+    "kimi": _env_int("QUOTA_KIMI_DAILY", 60, minimum=0),
+    "embedding": _env_int("QUOTA_EMBEDDING_DAILY", 60, minimum=0),
 }
 QUOTA_STATE_PATH = DATA_DIR / "quota_counters.json"
 QUOTA_GUARD_DISABLED = os.environ.get("QUOTA_GUARD_DISABLED", "0") == "1"
@@ -1460,7 +1524,7 @@ QUOTE_MAX = 30
 LOU_ANGLE_MAX = 60
 LOU_TIP_MAX = 50
 LOU_PERSONA_MAX = 50
-LOU_PERSONAS = ("考研党", "上班族", "业内人士")
+LOU_PERSONAS = ("学生", "上班族", "业内人士")
 
 
 def _build_enrich_prompt(item: dict, want_vote: bool) -> str:
@@ -1502,7 +1566,7 @@ def _build_enrich_prompt(item: dict, want_vote: bool) -> str:
     fields.append(
         '"lou":{"angle":"≤60 字：给一个大家都在表层争吵、但还没人提过的切入角度",'
         '"tips":["恰好 3 条写作提纲（每条 ≤50 字），第一条必须是可直接引用的开篇金句"],'
-        '"personas":{"考研党":"≤50 字代入视角","上班族":"≤50 字代入视角","业内人士":"≤50 字代入视角"}}'
+        '"personas":{"学生":"≤50 字代入视角","上班族":"≤50 字代入视角","业内人士":"≤50 字代入视角"}}'
     )
     lines.append("{" + ",".join(fields) + "}")
     return "\n".join(lines)
@@ -1980,7 +2044,7 @@ def _run_crosscheck_pass_inner(items: list) -> None:
 # 展示为「站内相关讨论」。全程不调用大模型；程序不判断它是否真的补上了缺口，
 # 页面也如实这样写。人工抽测 5 条缺口中 4 条能在站内找到讨论该材料的回答。
 # ---------------------------------------------------------------------------
-GAP_LINK_MAX = _env_int("GAP_LINK_MAX", 10, minimum=0)                 # 每份简报最多搜索次数
+GAP_LINK_MAX = _env_int("GAP_LINK_MAX", 0, minimum=0)                   # 每份简报最多搜索次数（默认关闭，试点时再调大）
 GAP_LINK_RECHECK_SECONDS = _env_int("GAP_LINK_RECHECK_SECONDS", 10800, minimum=0)  # 没找到时多久后再试
 GAP_QUERY_MAX = 24
 GAP_LINK_TITLE_MAX = 40
@@ -2148,7 +2212,7 @@ def _run_gap_link_pass(items: list) -> None:
         if not query:
             continue
         try:
-            results = api_search(query, SEARCH_COUNT)
+            results = api_search(query, SEARCH_COUNT, archive=False)
         except UpstreamError as exc:
             if "配额" in str(exc):
                 _log("缺口站内搜索：站内搜索配额不足，提前结束")
@@ -2168,6 +2232,54 @@ def _run_gap_link_pass(items: list) -> None:
         _log(f"缺口站内搜索完成：搜索 {searched} 次，{found} 条找到站内相关讨论")
 
 
+_LABEL_RULES = (
+    ("电影", "FILM"), ("票房", "FILM"), ("剧集", "FILM"), ("影", "FILM"),
+    ("卫星", "ORBIT"), ("轨道", "ORBIT"), ("火箭", "ORBIT"), ("航天", "ORBIT"),
+    ("人工智能", "TECH"), ("大模型", "TECH"), ("AI", "TECH"), ("芯片", "TECH"),
+    ("央行", "FINANCE"), ("基金", "FINANCE"), ("股", "FINANCE"), ("税", "FINANCE"),
+    ("疫情", "HEALTH"), ("疫苗", "HEALTH"), ("医", "HEALTH"),
+    ("高考", "EDU"), ("考研", "EDU"), ("大学", "EDU"), ("教育", "EDU"),
+    ("奥运", "SPORT"), ("足球", "SPORT"), ("篮球", "SPORT"), ("体育", "SPORT"),
+    ("电竞", "GAME"), ("游戏", "GAME"),
+    ("新能源", "AUTO"), ("车", "AUTO"),
+    ("楼市", "HOUSING"), ("房", "HOUSING"),
+)
+
+
+def _item_label(item: dict) -> str:
+    """确定性规则映射的分类标签，零模型；命中首个关键词，默认 TOP。"""
+    text = str(item.get("title") or "")
+    for keyword, label in _LABEL_RULES:
+        if keyword in text:
+            return label
+    return "TOP"
+
+
+def _item_highlights(item: dict) -> list:
+    """从 punch/consensus/gap/title 确定性抽取 1–2 个短语，零模型。"""
+    highlights = []
+    for field in ("punch", "consensus", "gap", "title"):
+        text = str(item.get(field) or "").strip()
+        if not text:
+            continue
+        for part in re.split(r"[，。；、！？：\s,;!?：]+", text):
+            part = part.strip()
+            if 6 <= len(part) <= 30 and part not in highlights:
+                highlights.append(part)
+                break
+        if len(highlights) >= 2:
+            break
+    return highlights[:2]
+
+
+def _ensure_label_highlights(item: dict) -> None:
+    """补齐条目的确定性 label 与 highlights；已有值优先，绝不覆盖。"""
+    if not isinstance(item.get("label"), str) or not item["label"].strip():
+        item["label"] = _item_label(item)
+    if not isinstance(item.get("highlights"), list) or not item["highlights"]:
+        item["highlights"] = _item_highlights(item)
+
+
 def build_digest(items: list) -> dict:
     """
     今日洞察：全部由后端确定性计算，不调用大模型。
@@ -2181,7 +2293,8 @@ def build_digest(items: list) -> dict:
         if not isinstance(_it, dict):
             # 缓存直写/旧版残留的脏条目：按「待验证」占位，保持 total 与
             # 三态之和自洽，绝不让 dict(None) 抛异常使整批生成被丢弃。
-            _cleaned.append({"type": TYPE_VERIFY, "claim_type": "", "gap": "", "rank": 0})
+            _cleaned.append({"type": TYPE_VERIFY, "claim_type": "", "gap": "",
+                             "rank": 0, "label": "TOP", "highlights": []})
             continue
         _it = dict(_it)
         if _it.get("type") not in VALID_TYPES:
@@ -2191,6 +2304,7 @@ def build_digest(items: list) -> dict:
             _it["type"] = TYPE_VERIFY
         if _it.get("type") != TYPE_DISPUTE:
             _it["claim_type"] = ""
+        _ensure_label_highlights(_it)
         _cleaned.append(_it)
     items = _cleaned
 
@@ -2656,7 +2770,7 @@ def _set_refresh_cooldown() -> None:
 
 
 from backend.run_state import (
-    RefreshOutcome, build_state_store, new_run_id, sha256_json,
+    RefreshOutcome, build_state_store, new_run_id, sha256_json, utc_now,
 )
 
 # 默认关闭；仅 DIGEST_STATE_ENABLED=1 且配置服务端连接串时才创建 PostgreSQL 适配器。
@@ -2738,6 +2852,45 @@ def _offline_enrichment() -> dict:
                 "fields_added": 0, "written_back": False}
 
 
+def _build_job_archive(brief: dict) -> dict | None:
+    """简报定稿后生成当日归档对象：ARCHIVE_FIELDS 白名单 + 健康校验 + 来源标注。
+
+    归档写入本地 data/archive 并随离线任务产物上传共享存储
+    （digest/archive/{date}.json），容器重建后归档、周报与时间线仍可从共享
+    JSON 补齐，跨存储不再断链。健康校验未过时保留旧归档，绝不覆盖。
+    """
+    date = str(brief.get("date") or "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return None
+    from scripts.daily_archive import has_healthy_background
+    items = brief.get("items") if isinstance(brief.get("items"), list) else []
+    healthy = sum(1 for item in items if has_healthy_background(item))
+    if healthy < 5:
+        _log(f"归档健康校验未过：有效解读仅 {healthy} 条，保留旧归档")
+        return None
+    archived_items = [
+        {field: item.get(field) for field in ARCHIVE_FIELDS}
+        for item in items if isinstance(item, dict)
+    ]
+    archived = {
+        "date": date,
+        "source": brief.get("source"),
+        "archived_at": datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M"),
+        "items": archived_items,
+    }
+    # 人工整理快照归档后也要保留来源标注，合订本与复核脚本据此区分管线产物
+    annotated = annotate_provenance({"items": archived_items,
+                                     "provenance": brief.get("provenance")})
+    if annotated.get("provenance") == "curated":
+        archived["provenance"] = "curated"
+        archived["offsite_links"] = annotated.get("offsite_links", 0)
+    try:
+        atomic_write_json(DATA_DIR / "archive" / f"{date}.json", archived)
+    except Exception as exc:
+        _log(f"归档本地写入失败（不影响上传产物）：{exc}")
+    return archived
+
+
 def _scheduled_digest_job(
         enrich_only: bool = False, *, trigger_source: str = "unknown",
         scheduled_for: str | None = None) -> None:
@@ -2778,9 +2931,10 @@ def _scheduled_digest_job(
                 _record_run_candidate(run_id, outcome, "full")
                 candidate_recorded = True
         brief = load_today_cache() or {}
-        if enrich_only and not brief:
-            # 新版本冷启动没有本地缓存，但共享对象存储可能已有今日简报；
-            # 与只读 Web 使用同一恢复路径，避免仅富化任务误判为无缓存。
+        if not brief:
+            # 新容器冷启动没有本地缓存时，无论 daily 还是 enrichOnly 都先从共享
+            # 对象存储恢复当日简报：daily 任务需要复用早间条目与富化字段，
+            # 否则 _build_reuse_index 为空会白烧配额，甚至触发预留保护整批拒绝。
             brief = _load_remote_today_brief() or {}
         if not _valid_remote_brief(brief, today_str()):
             raise RuntimeError("离线任务没有可复用的有效当日简报")
@@ -2806,11 +2960,23 @@ def _scheduled_digest_job(
             if outcome is None:
                 outcome = final_outcome
 
+        archive = _build_job_archive(brief)
         from jobs.weekly_digest import build_weekly_digest
         weekly = build_weekly_digest()
-        weekly_path = DATA_DIR / "weekly_latest.json"
-        if isinstance(weekly, dict) and isinstance(weekly.get("dates"), list):
-            atomic_write_json(weekly_path, weekly)
+        if isinstance(weekly, dict) and isinstance(weekly.get("dates"), list) and weekly["dates"]:
+            atomic_write_json(DATA_DIR / "weekly_latest.json", weekly)
+        else:
+            # 窗口为空不覆盖旧周报：镜像函数要求 dates 非空，空窗口上传会把镜像打挂。
+            weekly = None
+        timeline = None
+        try:
+            from scripts.build_timeline import build_timeline
+            candidate_timeline = build_timeline(2)
+            if isinstance(candidate_timeline, dict) and candidate_timeline.get("archive_files"):
+                atomic_write_json(DATA_DIR / "topic_timeline.json", candidate_timeline)
+                timeline = candidate_timeline
+        except Exception as exc:
+            _log(f"时间线重建失败（不影响简报发布）：{type(exc).__name__}: {exc}"[:300])
         from backend.deep_read_pipeline import run_safely
         from backend.deep_read_artifacts import artifacts
         deep_read = run_safely(sys.modules[__name__])
@@ -2835,7 +3001,8 @@ def _scheduled_digest_job(
         })
         _set_job_state(
             running=False, ok=True, error="", date=brief.get("date", ""), run_id=run_id,
-            brief=brief, weekly=weekly, enrichment=enrichment, generation=generation,
+            brief=brief, weekly=weekly, archive=archive, timeline=timeline,
+            enrichment=enrichment, generation=generation,
             deep_read=deep_read, quota=quota_after, finished_at=finished,
         )
         _log(f"离线简报任务完成（{mode}）：{brief.get('date')}，成功 { _count_ok(brief) } 条，"

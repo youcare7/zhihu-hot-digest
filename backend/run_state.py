@@ -404,7 +404,12 @@ class InMemoryStateStore:
 
 
 class PostgresStateStore:
-    """Small psycopg 3 adapter. Construction never imports the driver or connects."""
+    """Small psycopg 3 adapter. Construction never imports the driver or connects.
+
+    与 cloudrun_sql.CloudRunSqlTransport 一致：惰性、有界连接池 + 连接/语句/锁超时，
+    避免长时间运行进程持有失效连接且避免慢查询拖垮定时任务。连接上下文在干净退出
+    时提交、异常时回滚，保持原有的多语句原子性。
+    """
 
     enabled = True
     backend_name = "postgresql"
@@ -412,10 +417,29 @@ class PostgresStateStore:
     def __init__(self, database_url: str, connect_timeout: int = 5):
         self.database_url = database_url
         self.connect_timeout = max(1, int(connect_timeout))
+        self._pool = None
+        self._pool_lock = threading.Lock()
+
+    def _get_pool(self):
+        if self._pool is None:
+            with self._pool_lock:
+                if self._pool is None:
+                    from psycopg_pool import ConnectionPool
+                    self._pool = ConnectionPool(
+                        self.database_url,
+                        min_size=0,
+                        max_size=2,
+                        timeout=self.connect_timeout,
+                        kwargs={
+                            "connect_timeout": self.connect_timeout,
+                            "application_name": "zhihu-hot-digest-state",
+                            "options": "-c statement_timeout=10000 -c lock_timeout=3000",
+                        },
+                    )
+        return self._pool
 
     def _connect(self):
-        import psycopg
-        return psycopg.connect(self.database_url, connect_timeout=self.connect_timeout)
+        return self._get_pool().connection()
 
     @staticmethod
     def _json(value):
@@ -459,6 +483,37 @@ class PostgresStateStore:
                 return
             values.append(run_id)
             cur.execute(f"UPDATE digest.pipeline_runs SET {','.join(assignments)} WHERE request_id=%s", values)
+
+    def record_crawl(self, payload: dict) -> dict:
+        items = payload.get("items") or []
+        columns = [
+            "brief_date", "source", "status", "captured_at", "capture_time_precision",
+            "payload_kind", "raw_payload", "raw_payload_sha256", "request_id",
+        ]
+        values = [payload.get(name) for name in columns]
+        values[columns.index("request_id")] = payload.get("request_id") or uuid.uuid4().hex
+        values[columns.index("raw_payload")] = self._json(payload.get("raw_payload") or {})
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                f"INSERT INTO digest.crawl_runs ({','.join(columns)}) "
+                "VALUES (" + ",".join(["%s"] * len(columns)) + ") RETURNING id",
+                values,
+            )
+            crawl_run_id = int(cur.fetchone()[0])
+            for item in items:
+                cur.execute(
+                    "INSERT INTO digest.raw_hot_items "
+                    "(crawl_run_id,position,rank,rank_source,title,question_url,question_id,"
+                    "payload_kind,payload,payload_sha256,missing_fields) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    [crawl_run_id, item["position"], item.get("rank"),
+                     item.get("rank_source") or "position", item["title"],
+                     item.get("question_url"), item.get("question_id"),
+                     item.get("payload_kind") or "hot_item",
+                     self._json(item.get("payload") or {}), item["payload_sha256"],
+                     self._json(item.get("missing_fields") or [])],
+                )
+        return {"crawl_run_id": crawl_run_id, "items": len(items)}
 
     def record_candidate(self, run_id: str, record: dict) -> int:
         columns = [
@@ -723,6 +778,9 @@ class ShadowStateStore:
     def record_candidate(self, run_id: str, record: dict) -> int | None:
         return self._call("record_candidate", run_id, record)
 
+    def record_crawl(self, payload: dict):
+        return self._call("record_crawl", payload)
+
     def record_publication(self, report: dict) -> dict:
         return self._call("record_publication", report)
 
@@ -756,4 +814,6 @@ def build_state_store(environ=None, log=None, cloudbase_transport=None) -> Shado
         backend = PostgresStateStore(database_url, timeout)
     elif enabled and log:
         log("DIGEST_STATE_ENABLED=1 但未配置可用的数据库传输，数据库影子写入保持关闭")
-    return ShadowStateStore(backend, log=log, secret=database_url)
+    # 脱敏密钥：PostgreSQL 连接串或 CloudBase API Key 都可能出现在错误消息里。
+    secret = database_url or str(env.get("CLOUDBASE_APIKEY", "")).strip()
+    return ShadowStateStore(backend, log=log, secret=secret)

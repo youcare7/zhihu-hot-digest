@@ -99,10 +99,18 @@ class DeepReadPublicationStore:
             return {}
         return parsed if isinstance(parsed, dict) else {}
 
-    def pending_topics(self, service, limit: int = 5) -> list[tuple[str, dict]]:
-        """Inspect bounded recent topics; only unreviewed evidence consumes AI calls."""
+    def pending_topics(self, service, limit: int = 5,
+                       revise_retries: int = 1) -> list[tuple[str, dict]]:
+        """两段筛选：SQL 预筛候选话题，仅对入选话题构建上下文并按证据指纹二次校验。
+
+        - 从未审核过、或终审后有新证据（latest_capture > evidence_changed_at）的话题入选；
+        - 同证据已 pass/reject 的话题是终态，不再消耗 AI 调用；
+        - 同证据 revise 的话题允许有限重试，超过 revise_retries 次则放弃。
+        """
         limit = max(1, min(20, int(limit)))
+        revise_retries = max(0, int(revise_retries))
         rows = self._query(
+            "WITH latest_evidence AS ("
             "SELECT t.topic_key,MAX(si.captured_at) AS latest_capture FROM digest.topics t "
             "JOIN digest.topic_events e ON e.topic_id=t.id "
             "JOIN digest.event_sources es ON es.event_id=e.id "
@@ -110,6 +118,16 @@ class DeepReadPublicationStore:
             "JOIN digest.search_ingests si ON si.id=ri.search_ingest_id "
             "WHERE si.acceptance_only=FALSE AND si.status='processed' "
             "GROUP BY t.id,t.topic_key ORDER BY latest_capture DESC LIMIT 100"
+            "),latest_pub AS ("
+            "SELECT DISTINCT ON (topic_key) topic_key,review_status,evidence_changed_at "
+            "FROM digest.deep_read_publications ORDER BY topic_key,reviewed_at DESC"
+            ") "
+            "SELECT le.topic_key FROM latest_evidence le "
+            "LEFT JOIN latest_pub lp ON lp.topic_key=le.topic_key "
+            "WHERE lp.topic_key IS NULL "
+            "OR le.latest_capture>lp.evidence_changed_at "
+            "OR lp.review_status='revise' "
+            "ORDER BY le.latest_capture DESC"
         )
         pending = []
         for row in rows:
@@ -117,14 +135,18 @@ class DeepReadPublicationStore:
             context = service.build(topic_key, public_only=True)
             fingerprint, _ = evidence_fingerprint(context)
             reviewed = self._query(
-                "SELECT id FROM digest.deep_read_publications "
-                "WHERE topic_key=%s AND evidence_sha256=%s LIMIT 1",
+                "SELECT review_status FROM digest.deep_read_publications "
+                "WHERE topic_key=%s AND evidence_sha256=%s",
                 (topic_key, fingerprint),
             )
-            if not reviewed:
-                pending.append((topic_key, context))
-                if len(pending) >= limit:
-                    break
+            statuses = [str(item["review_status"]) for item in reviewed]
+            if "pass" in statuses or "reject" in statuses:
+                continue
+            if statuses.count("revise") > revise_retries:
+                continue
+            pending.append((topic_key, context))
+            if len(pending) >= limit:
+                break
         return pending
 
     def record_review(self, topic_key: str, candidate: dict, review: dict,

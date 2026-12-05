@@ -31,11 +31,13 @@ class TokenHubEmbeddingClient:
         model: str | None = None,
         timeout: float = 30.0,
         opener: Callable | None = None,
+        quota=None,
     ) -> None:
         self.api_key = api_key if api_key is not None else os.environ.get("TOKENHUB_API_KEY", "")
         self.base_url = (base_url or os.environ.get("TOKENHUB_BASE_URL", DEFAULT_BASE_URL)).rstrip("/")
         self.model = model or os.environ.get("TOKENHUB_EMBEDDING_MODEL", DEFAULT_MODEL)
         self.timeout = float(timeout)
+        self.quota = quota
         self._opener = opener or urllib.request.urlopen
 
     @staticmethod
@@ -88,6 +90,9 @@ class TokenHubEmbeddingClient:
         self._validate_texts(texts)
         if not self.api_key.strip():
             raise EmbeddingError("TOKENHUB_API_KEY is not configured")
+        # 配额守卫：日限额耗尽 fail-closed 停止调用，计数故障保持 fail-open。
+        if self.quota is not None and not self.quota.attempt():
+            raise EmbeddingError("TokenHub embedding blocked: daily quota exhausted")
         request = urllib.request.Request(
             self.base_url + "/embeddings",
             data=json.dumps(

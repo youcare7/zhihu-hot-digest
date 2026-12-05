@@ -5,6 +5,7 @@ const jobToken = process.env.DIGEST_JOB_TOKEN || "";
 const envId = process.env.CLOUDBASE_ENV_ID || "";
 const storageKey = process.env.CLOUDBASE_STORAGE_KEY || "";
 const bucketId = process.env.DIGEST_BUCKET || "zhihu-digest-data";
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const JOB_TIMEOUT_MS = 14 * 60 * 1000;
 const POLL_INTERVAL_MS = 5000;
 const POLL_TIMEOUT_MS = 13 * 60 * 1000;
@@ -191,8 +192,18 @@ exports.main = async (event) => {
     [`digest/brief_${brief.date}.json`, brief],
     ["digest/current.json", brief],
   ];
-  if (weekly && Array.isArray(weekly.dates)) {
+  if (weekly && Array.isArray(weekly.dates) && weekly.dates.length > 0) {
     files.push(["digest/weekly_latest.json", weekly]);
+  }
+  // 当日归档与重建后的时间线：补齐跨存储断链，容器重建后仍可从共享 JSON 恢复。
+  // 键是白名单固定格式，date 校验杜绝路径注入；归档缺失（健康校验未过）跳过即可。
+  const archive = job.archive;
+  if (archive && typeof archive === "object" && DATE_PATTERN.test(archive.date || "")) {
+    files.push([`digest/archive/${archive.date}.json`, archive]);
+  }
+  const timeline = job.timeline;
+  if (timeline && typeof timeline === "object" && Number.isInteger(timeline.archive_files)) {
+    files.push(["digest/timeline.json", timeline]);
   }
   // 配额状态（直答/搜索当日计数 + 账本快照）：容器重建后据此恢复计数，防止超额。
   const quota = job.quota;

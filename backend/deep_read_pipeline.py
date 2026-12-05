@@ -19,13 +19,14 @@ def enabled(env) -> bool:
 
 class DeepReadPipeline:
     def __init__(self, archive: Any, *, directory: str | Path, reviewer=None,
-                 max_topics: int = 3) -> None:
+                 max_topics: int = 3, revise_retries: int = 1) -> None:
         self.archive = archive
         self.service = DeepReadService(archive.transport)
         self.store = DeepReadPublicationStore(archive.transport)
         self.directory = Path(directory)
         self.reviewer = reviewer or KimiAuditClient()
         self.max_topics = max(1, min(10, int(max_topics)))
+        self.revise_retries = max(0, min(5, int(revise_retries)))
 
     def _error(self, exc: Exception) -> str:
         message = str(exc)
@@ -40,21 +41,27 @@ class DeepReadPipeline:
             "rejected": 0, "failed": 0, "errors": [],
             "max_topics": self.max_topics, "topics": [],
         }
-        pending = self.store.pending_topics(self.service, limit=self.max_topics)
+        pending = self.store.pending_topics(
+            self.service, limit=self.max_topics, revise_retries=self.revise_retries)
         result["candidates"] = len(pending)
         for topic_key, context in pending:
             try:
-                # Input analysis and output review are deliberately independent.
-                self.reviewer.audit_and_store(self.archive, topic_key, context)
+                # 输入分析与终审相互独立；分析先在内存中合成候选，
+                # 终审通过后才写回主表——revise/reject 不在主表留脏数据。
+                analysis, analysis_provenance = self.reviewer.audit(copy.deepcopy(context))
                 result["audited"] += 1
-                candidate = self.service.build(topic_key, public_only=True)
-                review, provenance = self.reviewer.review(copy.deepcopy(candidate))
+                candidate = self.service.merge_analysis_candidate(
+                    context, analysis, analysis_provenance)
+                review, review_provenance = self.reviewer.review(copy.deepcopy(candidate))
                 validate_review(review, candidate)
-                saved = self.store.record_review(topic_key, candidate, review, provenance)
+                saved = self.store.record_review(topic_key, candidate, review, review_provenance)
                 if saved["published"]:
                     payload = saved["payload"]
                     if not public_deep_read(payload):
                         raise ValueError("passed publication failed the public contract")
+                    # 先审后写：只有 pass 的分析才允许进入主表（单事务 + 观点版本化）。
+                    self.reviewer.persist_analysis(
+                        self.archive, topic_key, analysis, analysis_provenance)
                     atomic_write_json(self.directory / f"{topic_key}.json", payload)
                     result["published"] += 1
                     result["topics"].append({"topic_key": topic_key, "decision": "pass"})
@@ -86,7 +93,18 @@ def install_from_env(app: Any, *, environ=None):
         max_topics = int(env.get("DIGEST_DEEP_READ_MAX_TOPICS", "3"))
     except (TypeError, ValueError):
         max_topics = 3
-    return DeepReadPipeline(archive, directory=app.DATA_DIR / "deep_read", max_topics=max_topics)
+    try:
+        revise_retries = int(env.get("DIGEST_DEEP_READ_REVISE_RETRIES", "1"))
+    except (TypeError, ValueError):
+        revise_retries = 1
+    # 模型客户端接入配额守卫：日限额耗尽时 fail-closed 停止调用，防止补跑/重试连带超支。
+    from .model_quota import QuotaCounterAdapter
+    guard = getattr(app, "_QUOTA", None)
+    quota = QuotaCounterAdapter(guard, "kimi") if guard is not None else None
+    reviewer = KimiAuditClient(quota=quota)
+    return DeepReadPipeline(
+        archive, directory=app.DATA_DIR / "deep_read", reviewer=reviewer,
+        max_topics=max_topics, revise_retries=revise_retries)
 
 
 def run_safely(app: Any) -> dict:

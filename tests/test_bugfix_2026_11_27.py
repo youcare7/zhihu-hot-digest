@@ -25,7 +25,7 @@ from tests._app_state import AppStateTestCase  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 LOU = {"angle": "没人提过的角度", "tips": ["开篇金句", "提纲二", "提纲三"],
-       "personas": {"考研党": "视角一", "上班族": "视角二", "业内人士": "视角三"}}
+       "personas": {"学生": "视角一", "上班族": "视角二", "业内人士": "视角三"}}
 CROSSCHECK_OUT = {"weibo": "微博情绪", "zhihu": "站内切面", "fact": "事实核验",
                   "sources": [{"name": "站外信源", "index": 1}]}
 

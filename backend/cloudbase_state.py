@@ -106,6 +106,40 @@ class CloudBaseStateStore:
             "ON CONFLICT DO NOTHING", values,
         )])
 
+    def record_crawl(self, payload: dict) -> dict:
+        """热榜原始响应归档：crawl_runs 头 + raw_hot_items 明细，一次事务写入。"""
+        items = payload.get("items") or []
+        request_id = str(payload.get("request_id") or uuid.uuid4())
+        statements = [render_sql(
+            "INSERT INTO digest.crawl_runs "
+            "(brief_date,source,status,captured_at,capture_time_precision,"
+            "payload_kind,raw_payload,raw_payload_sha256,request_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            [payload.get("brief_date"), payload.get("source") or "live",
+             payload.get("status") or "success", payload.get("captured_at"),
+             payload.get("capture_time_precision") or "unknown",
+             payload.get("payload_kind") or "hot_list_response",
+             payload.get("raw_payload") or {}, payload["raw_payload_sha256"],
+             request_id],
+        )]
+        for item in items:
+            statements.append(render_sql(
+                "INSERT INTO digest.raw_hot_items "
+                "(crawl_run_id,position,rank,rank_source,title,question_url,question_id,"
+                "payload_kind,payload,payload_sha256,missing_fields) "
+                "SELECT id,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s FROM digest.crawl_runs "
+                "WHERE request_id=%s",
+                [item["position"], item.get("rank"), item.get("rank_source") or "position",
+                 item["title"], item.get("question_url"), item.get("question_id"),
+                 item.get("payload_kind") or "hot_item", item.get("payload") or {},
+                 item["payload_sha256"], item.get("missing_fields") or [], request_id],
+            ))
+        self._write(statements)
+        row = self._one(self._query(
+            "SELECT id FROM digest.crawl_runs WHERE request_id=%s", (request_id,),
+        ))
+        return {"crawl_run_id": int(row["id"]) if row else None, "items": len(items)}
+
     def finish_run(self, run_id: str, updates: dict) -> None:
         allowed = (
             "status", "final_outcome", "finished_at", "job_finished_at_raw",
@@ -246,12 +280,18 @@ class CloudBaseStateStore:
         ))
         if status in ("uploaded", "failed"):
             statements.append(render_sql(
-                "UPDATE digest.pipeline_runs SET status='succeeded',final_outcome=%s,"
-                "skip_reason_code=%s,skip_reason_detail=%s,error=%s,finished_at=now(),"
+                "UPDATE digest.pipeline_runs SET status='succeeded',"
+                "final_outcome=CASE WHEN %s='failed' THEN 'failed' "
+                "WHEN COALESCE(skip_reason_code,'')<>'' THEN 'reused' "
+                "ELSE 'published' END,"
+                "skip_reason_code=CASE WHEN %s='failed' THEN 'upload_failed' "
+                "ELSE skip_reason_code END,"
+                "skip_reason_detail=CASE WHEN %s='failed' THEN %s "
+                "ELSE skip_reason_detail END,"
+                "error=%s,finished_at=now(),"
                 "details=COALESCE(details,'{}'::jsonb)||%s WHERE id=%s",
-                ["published" if status == "uploaded" else "failed",
-                 None if status == "uploaded" else "upload_failed", error or None,
-                 error or None, {"publication": {"status": status, "uploaded": uploaded}}, pipeline_id],
+                [status, status, status, error or None, error or None,
+                 {"publication": {"status": status, "uploaded": uploaded}}, pipeline_id],
             ))
         self._write(statements)
         snapshot = self._one(self.transport.query(snapshot_sql))

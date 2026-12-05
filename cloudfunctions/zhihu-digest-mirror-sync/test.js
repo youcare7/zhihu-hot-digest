@@ -14,12 +14,19 @@ const html = '<html><body><div id="brief-date"></div><script src="data.js"></scr
 const dates = ["2026-12-01", "2026-12-02"];
 const timeline = { archive_files: 2, topics: [{ nodes: dates.map((date) => ({ date })) }] };
 const weekly = { dates: [...dates].reverse() };
+const deepReadTopicKey = "topic-a";
+const deepReadTopic = { provenance: { final_review: { decision: "pass" } } };
 
 function js(variable, value) {
   return `window.${variable} = ${JSON.stringify(value)};`;
 }
 
-async function fixtureServer({ failArchive = "" } = {}) {
+function deepReadTimeline(topics) {
+  return { topic_count: topics.length, topics };
+}
+
+async function fixtureServer({ failArchive = "", deepReadTopics = [deepReadTopicKey] } = {}) {
+  const drTimeline = deepReadTimeline(deepReadTopics.map((topicKey) => ({ topic_key: topicKey })));
   const server = http.createServer((request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (route === "/" || route === "/index.html" || /^\/archive\/\d{4}-\d{2}-\d{2}\/$/.test(route)) {
@@ -36,6 +43,18 @@ async function fixtureServer({ failArchive = "" } = {}) {
     }
     if (route === "/weekly/data.js") {
       response.end(js("WEEKLY_DATA", weekly));
+      return;
+    }
+    if (route === "/deep-read/timeline.js") {
+      response.end(js("DEEP_READ_TIMELINE_DATA", drTimeline));
+      return;
+    }
+    if (route === "/deep-read/timeline.json") {
+      response.end(JSON.stringify(drTimeline));
+      return;
+    }
+    if (/^\/deep-read\/[A-Za-z0-9_-]+\.json$/.test(route)) {
+      response.end(JSON.stringify(deepReadTopic));
       return;
     }
     if (route === "/survey/") {
@@ -77,11 +96,26 @@ test("syncLocal 完整重建镜像且归档数据不同", async (t) => {
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
   const summary = await syncLocal({ originBase: origin, outputDir: output });
-  assert.equal(summary.files, 10);
+  // 4 个根文件 + 两个归档各 3 个文件 + 2 个 deep-read 时间轴 + 1 个 deep-read 主题
+  assert.equal(summary.files, 13);
   assert.deepEqual(summary.dates, dates);
+  assert.deepEqual(summary.deepReadTopics, [deepReadTopicKey]);
   const first = await fs.readFile(path.join(output, "archive", dates[0], "data.js"), "utf8");
   const second = await fs.readFile(path.join(output, "archive", dates[1], "data.js"), "utf8");
   assert.notEqual(first, second);
+  const topic = JSON.parse(await fs.readFile(path.join(output, "deep-read", `${deepReadTopicKey}.json`), "utf8"));
+  assert.equal(topic.provenance.final_review.decision, "pass");
+});
+
+test("空的 deep-read 时间轴是合法状态且可通过同步", async (t) => {
+  const { server, origin } = await fixtureServer({ deepReadTopics: [] });
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "mirror-empty-dr-test-"));
+  t.after(() => fs.rm(temp, { recursive: true, force: true }));
+  const output = path.join(temp, "site-mirror");
+  const summary = await syncLocal({ originBase: origin, outputDir: output });
+  assert.equal(summary.files, 12);
+  assert.deepEqual(summary.deepReadTopics, []);
 });
 
 test("抓取失败时保留原有镜像，不发布半成品", async (t) => {
@@ -104,10 +138,10 @@ test("镜像字节不变也产出逐文件验证证据", async (t) => {
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
   await syncLocal({ originBase: origin, outputDir: output });
-  const first = await verifyPublished(origin, output, dates);
-  const second = await verifyPublished(origin, output, dates);
-  assert.equal(first.count, 6);
-  assert.equal(first.files.length, 7); // 六个字节校验 + survey 可用性校验
+  const first = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey]);
+  const second = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey]);
+  assert.equal(first.count, 9);
+  assert.equal(first.files.length, 10); // 九个字节校验 + survey 可用性校验
   const dataFile = first.files.find((item) => item.path === "data.js");
   assert.equal(dataFile.status, "verified");
   assert.equal(dataFile.http_status, 200);
@@ -115,5 +149,6 @@ test("镜像字节不变也产出逐文件验证证据", async (t) => {
   assert.equal(dataFile.expected_sha256, dataFile.actual_sha256);
   assert.match(dataFile.actual_sha256, /^[0-9a-f]{64}$/);
   assert.equal(first.files.find((item) => item.path === "survey/").status, "verified");
+  assert.equal(first.files.find((item) => item.path === "deep-read/timeline.json").status, "verified");
   assert.deepEqual(second.files, first.files); // 相同字节仍能独立执行并通过第二次验证
 });
