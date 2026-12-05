@@ -4,13 +4,14 @@
     "2026-12-02",
     "2026-12-01",
     "2026-11-30",
-    "2026-11-29"
+    "2026-11-29",
+    "2026-11-28"
   ],
-  "days_count": 5,
+  "days_count": 6,
   "type_counts": {
-    "dispute": 15,
-    "consensus": 12,
-    "verify": 23
+    "dispute": 18,
+    "consensus": 15,
+    "verify": 27
   },
   "top_disputes": [
     {

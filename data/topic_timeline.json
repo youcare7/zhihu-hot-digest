@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-04 00:27",
-  "archive_files": 11,
-  "tracked_days": 14,
+  "generated_at": "2026-12-05 05:52",
+  "archive_files": 12,
+  "tracked_days": 15,
   "missing_dates": [
     "2026-11-22",
     "2026-11-23",
@@ -104,33 +104,140 @@
           "ext_ref": []
         }
       ],
-      "question_url": "https://www.zhihu.com/question/2108601916930225865",
-      "related_past": [
+      "question_url": "https://www.zhihu.com/question/2108601916930225865"
+    },
+    {
+      "topic_id": "entity:m4",
+      "origin": "auto_archive",
+      "title": "如何评价minimax M4登顶国模sota，前端能力比肩opus5.5，算是有力反驳了蒸馏论吗？",
+      "question_id": "2111840738552047329",
+      "question_ids": [
+        "2111840738552047329",
+        "2112081389369806955"
+      ],
+      "days": 2,
+      "appearances": 2,
+      "dates": [
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "state_changes": 0,
+      "has_state_change": false,
+      "state_label": "待验证",
+      "latest_state_label": "待验证",
+      "status_flow": [
+        "verify",
+        "verify"
+      ],
+      "entities": [
+        "m4",
+        "minimax"
+      ],
+      "key_answer": {
+        "title": "如何评价Minimax 发布的模型 M4? - 知乎",
+        "url": "https://www.zhihu.com/question/2111840738552047329/answer/2111932050160759446?utm_medium=openapi_platform&utm_source=b38f6831b176"
+      },
+      "ext_ref": [],
+      "nodes": [
         {
-          "title": "英伟达曾称没有让黄仁勋复职的打算,仅6天过去又请黄仁勋出山,推动黄仁勋复职的最大因素是什么? - 知乎",
-          "url": "https://www.zhihu.com/question/2108322413100520012/answer/2108865855673188954?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "question_id": "2108322413100520012",
-          "edit_time": 1795572800,
-          "edit_date": "2026-11-25"
+          "date": "2026-12-04",
+          "date_label": "12月4日",
+          "rank": 5,
+          "title": "如何评价Minimax 发布的模型 M4？",
+          "question_id": "2111840738552047329",
+          "state": "verify",
+          "status": "verify",
+          "state_label": "待验证",
+          "hook": "官方发布、内测demo与第三方跑分相互混杂，M4",
+          "key_answer": {
+            "title": "如何评价minimax m4的性能? - 知乎",
+            "url": "https://www.zhihu.com/question/2111846919198728279/answer/2111965277512545856?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          "ext_ref": []
         },
         {
-          "title": "黄仁勋回归后首场全员大会:向员工致歉,承诺接受评估,再谈接班计划 - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/2108852873417249340?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "question_id": "",
-          "edit_time": 1795569756,
-          "edit_date": "2026-11-25"
-        },
-        {
-          "title": "特朗普再提议英伟达重聘黄仁勋,为何特朗普多次公开力挺黄仁勋?如何理解他所说的黄仁勋复职对美国是最优选? - 知乎",
-          "url": "https://www.zhihu.com/question/2108179333441217871/answer/2108620847611172506?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "question_id": "2108179333441217871",
-          "edit_time": 1795514386,
-          "edit_date": "2026-11-24"
+          "date": "2026-12-05",
+          "date_label": "12月5日",
+          "rank": 9,
+          "title": "如何评价minimax M4登顶国模sota，前端能力比肩opus5.5，算是有力反驳了蒸馏论吗？",
+          "question_id": "2112081389369806955",
+          "state": "verify",
+          "status": "verify",
+          "state_label": "待验证",
+          "hook": "「比肩Opus 5.5」依据的是极细分项盲评还是",
+          "key_answer": {
+            "title": "如何评价Minimax 发布的模型 M4? - 知乎",
+            "url": "https://www.zhihu.com/question/2111840738552047329/answer/2111932050160759446?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          "ext_ref": []
         }
-      ]
+      ],
+      "question_url": "https://www.zhihu.com/question/2111840738552047329"
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-05",
+      "date_label": "12月5日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 4,
+        "consensus": 2,
+        "verify": 4
+      },
+      "items": [
+        {
+          "title": "俄罗斯一处核中心发生「严重意外」，造成 5 名工作人员死亡，具体情况如何？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112217130133409806?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "大衣怎么就突然卖不动了，你认为人们不买大衣的原因是什么？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2111215123067048395?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何评价巴菲特的婚姻生活？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/59392396?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "金正恩逛天津拎走特产麻花、参观乳品公司现场喝牛奶，他首次对华国事访问为何去了天津？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2111901218402591505?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "山西一饭店「天价包子」单个售价 198 元，老板称有东阿驴肉、泰州蟹黄等顶级食材，撑得起这个定价吗？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2111483068796105152?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "国产抗日 FPS《烽火十四》发布全新实机演示，去掉后退键的设计有意思吗？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112140130655942400?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "在目前手机横行的时代，出门旅游带单反相机，并挂一个70-200这样的粗大镜头，是否显得可笑呢？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2109048497232146751?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "金正恩结束访华乘专列离开天津，此次访华对朝鲜有哪些重要意义？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112118375400988763?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何评价minimax M4登顶国模sota，前端能力比肩opus5.5，算是有力反驳了蒸馏论吗？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112081389369806955?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何评价原神7.3版本前瞻特别节目（看完后）？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112288864341696836?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-04",
       "date_label": "12月4日",

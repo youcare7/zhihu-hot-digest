@@ -1,548 +1,682 @@
 {
-  "date": "2026-12-04",
-  "source": "fallback",
-  "generated_at": "2026-12-04 00:27",
-  "notice": "当前展示的是 2026-12-04 由程序生成的简报快照，今日简报生成后自动切换。AI 内容仅供参考。",
+  "date": "2026-12-05",
   "digest": {
-    "total": 10,
-    "dispute": 3,
-    "consensus": 2,
-    "verify": 5,
     "claim_counts": {
       "fact": 0,
+      "impression": 0,
       "inference": 1,
-      "impression": 1,
-      "value": 1
+      "value": 3
     },
-    "headline": "本次 10 条热榜的检索样本中，模型判为真分歧 3 条、已形成共识 2 条、待验证 5 条。",
+    "consensus": 2,
+    "dispute": 4,
+    "guard_summary": "今日拦截：延伸阅读编号越界 3 次、两派依据绑定失败 1 次、核验信源编号非法 1 次，共 5 处未达标内容未进入简报。",
+    "headline": "本次 10 条热榜的检索样本中，模型判为真分歧 4 条、已形成共识 2 条、待验证 4 条。",
     "insights": [
-      "3 条真分歧均被标为非事实类分歧，涉及推测对推测、观感对观感、价值判断；这类判断需要结合具体主张与价值观差异理解。",
-      "5 条待验证：可能缺一手材料、问题前提需纠正，或生成与结构校验未通过；请结合原问题、共识与缺口逐项判断。",
+      "4 条真分歧均被标为非事实类分歧，涉及推测对推测、价值判断；这类判断需要结合具体主张与价值观差异理解。",
+      "4 条待验证：可能缺一手材料、问题前提需纠正，或生成与结构校验未通过；请结合原问题、共识与缺口逐项判断。",
       "2 条已形成共识——仅指本次检索样本中未见清晰对立，不代表全站民调。"
     ],
-    "guard_summary": "今日拦截：延伸阅读编号越界 2 次、两派依据绑定失败 3 次，共 5 处未达标内容未进入简报。"
+    "total": 10,
+    "verify": 4
   },
+  "generated_at": "2026-12-05 02:29",
   "items": [
     {
+      "background": "2026年12月3日晚，俄罗斯下诺夫哥罗德州萨罗夫市全俄实验物理科学研究所（隶属俄国家原子能公司）一处常规弹药生产设施发生火药装药爆炸并引发火灾，造成5名员工死亡。官方称事发为非核厂区，辐射水平正常，与无人机袭击无关。",
+      "claim_type": "",
+      "consensus": "事发于非核生产厂区、与核燃料循环无关、未波及裂变材料设施、当地辐射水平正常、5名员工死亡，这些为多方通报一致确认的部分。",
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "上游新闻",
+            "excerpt": "当地时间12月4日,俄罗斯萨罗夫联邦核中心(全俄罗斯实验物理科学研究所)新闻处称,当地时间3日傍晚,俄罗斯下诺夫哥罗德州萨罗夫市核中心生产区域在进行计划内作业…",
+            "platform": "主流媒体",
+            "published_at": "",
+            "role": "官方通报转述",
+            "tier": 2,
+            "url": "https://www.thepaper.cn/newsDetail_forward_34624998"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 主流媒体 单平台命中 · 无跨平台温差"
+        ]
+      },
+      "crosscheck": {
+        "fact": "多方通报可核实：12月3日晚萨罗夫核中心一处非核生产厂区在计划内作业中发生爆炸起火，5名工作人员死亡，裂变材料设施未受波及，辐射水平正常。",
+        "sources": [
+          {
+            "name": "中国新闻网",
+            "role": "官方通报转述",
+            "url": "https://www.thepaper.cn/newsDetail_forward_34624998"
+          }
+        ],
+        "verdict": "各平台报道的是同一事件，官方口径一致；分歧在于厂区具体性质的说法，需等待事故调查结果才能统一讨论层面。"
+      },
+      "focus": "官方把事故定性为常规弹药车间火药爆炸，但核心厂区不透明，读者需要核实的是：事故原因与遇难者身份是否有独立信源。",
+      "gap": "下诺夫哥罗德州紧急情况部与俄国家原子能公司联合调查结论，以及5名遇难者名单的官方公布（俄联邦核中心或俄国家原子能公司通报）。",
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "萨罗夫 事故调查结论 遇难者名单",
+      "item_generated_at": "2026-12-05 02:24",
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "官方把事故定性为常规弹药车间火药爆炸，但核心厂区不透明，读者需要核实的是：事故…"
+      },
+      "question_url": "https://www.zhihu.com/question/2112217130133409806?utm_medium=openapi_platform&utm_source=b38f6831b176",
       "rank": 1,
-      "title": "张水华破个人纪录夺冠后辞职专心跑步，一个多月奖金超 26 万，普通人效仿可行吗？",
-      "question_url": "https://www.zhihu.com/question/2107849582583600911?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "consensus",
-      "claim_type": "",
-      "background": "张水华原为福建医科大学附属第一医院护士，2025年哈马赛后因调休言论引发争议并被医院处分，2026年1月辞职转为职业跑者。此后密集参赛，六至七周内拿下多站冠军，奖金累计超26万元，引发「普通人能否效仿」讨论。",
-      "focus": "争议不在「她行不行」，而在「26万奖金是不是可复制的收入样本」，即账面奖金与职业化真实成本、门槛之间的落差。",
-      "consensus": "站内基本不否认：张水华是具备国际健将水准的顶尖跑者，其成绩与连续作战能力远超普通爱好者，简单效仿不可行。",
-      "sides": [],
-      "gap": "其收入结构的一手凭证：品牌签约与代言合同、赛事出场费标准，可查世界田联精英标名单、中国田协赛事奖金办法及各赛事组委会公示。",
       "reading": [
         {
-          "title": "张水华破个人纪录夺冠后辞职专心跑步,一个多月奖金超 26 万,普通人效仿可行吗? - 知乎",
-          "url": "https://www.zhihu.com/question/2107849582583600911/answer/2111824695964320039?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "把奖金逐场拆开，并点出伤病与退赛的隐性成本"
+          "reason": "梳理官方多轮通报口径变化与事故基本情况",
+          "title": "BBC俄语频道:萨罗夫核中心发生“非正常情况”,五名员工死亡。目前已知情况 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2112308478513517257?utm_medium=openapi_platform&utm_source=b38f6831b176"
         },
         {
-          "title": "前护士张水华 2026 南昌马拉松夺冠,赛后称「感冒了跑下来有点吃力」,如何评价她的表现? - 知乎",
-          "url": "https://www.zhihu.com/question/2105304033397362885/answer/2108854888214040642?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "拆解职业跑者四类收入来源，附圈内收入对照案例"
+          "reason": "解释非核厂区工序风险及与2019年事故的对照",
+          "title": "普特会谈前夕,俄:试射核导弹!乌袭击核电站,局势存失控风险 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/1939044197010244828?utm_medium=openapi_platform&utm_source=b38f6831b176"
         }
       ],
+      "sides": [],
+      "title": "俄罗斯一处核中心发生「严重意外」，造成 5 名工作人员死亡，具体情况如何？",
+      "type": "verify",
       "viewpoints": {
-        "support": "站内暂无明确该立场声音",
         "oppose": "站内暂无明确该立场声音",
+        "support": "站内暂无明确该立场声音",
         "undecided": "站内暂无明确该立场声音"
       },
-      "gap_query": "世界田联 精英标 中国田协 奖金办法",
-      "kanshan": {
-        "gif": "assets/ks-pc.webp",
-        "line": "争议不在「她行不行」，而在「26万奖金是不是可复制的收入样本」，即账面奖金与职…"
-      },
-      "item_generated_at": "2026-12-04 00:22",
-      "punch": "26万不是跑出来的月薪，是九年训练加制度定价的结算单",
-      "lou": {
-        "angle": "别吵该不该辞职，先看奖金从哪来：中国田协办法规定非标牌A类赛全马冠军封顶1万、半马5000元，26万靠的是场次密度把上…",
-        "tips": [
-          "她真正的本钱不是辞职后这一个多月，是辞职前没人转发的九年",
-          "同样是腿，在病房里是排班表上的麻烦，在赛道上才是可交割的成绩",
-          "普通人先问自己：有没有一个量级的成绩，再谈辞不辞职"
-        ],
-        "personas": {
-          "考研党": "你缺的不是勇气，是那个量级的天赋；先跑出成绩，再谈换赛道",
-          "上班族": "别把别人的九年当自己的一个月，热爱可以留，饭碗先端稳",
-          "业内人士": "奖金是制度定价不是市场竞价，复制样本前先看她能不能再赢一次"
-        }
-      },
-      "gap_link_checked": 1796315239.8680124,
-      "gap_link": {
-        "title": "每次马拉松比赛,为什么很多外国人参加?他们还容易拿比赛奖金? - 知乎",
-        "url": "https://www.zhihu.com/question/630791305/answer/3372162760?utm_medium=openapi_platform&utm_source=b38f6831b176",
-        "author": "特步跑步",
-        "excerpt": "这里科普一下世界田联标牌路跑赛事的相关知识吧，特别是针对精英运动员的参赛要求及最低奖金标准知识。",
-        "votes": 10,
-        "matched": [
-          "世界田联",
-          "精英标",
-          "中国田协"
-        ]
+      "web_evidence": {
+        "checked_at": "2026-12-05 02:24",
+        "published_at": "2026-12-04",
+        "query": "俄罗斯一处核中心发生 严重意外 造成 5 名工作人员死亡 具体情况如何 下诺夫哥罗德州紧急情况部与俄国家原子能公司联合调查结论 以及5名遇难者名单的官方公布…",
+        "source": "news.qq.com",
+        "status": "found",
+        "title": "俄罗斯最神秘核武器研发城市出事了:核心研究院爆炸起火,5人死亡_腾讯新闻",
+        "url": "https://news.qq.com/rain/a/20261204A0E27K00"
       }
     },
     {
+      "background": "入冬后大衣销量不及往年，知乎上不少用户从自身购买经历出发讨论原因，涉及天气偏暖、性价比考量、实用性下降和款式老化等。",
+      "claim_type": "",
+      "consensus": "站内基本认同大衣销量走弱是多因素叠加：天气偏暖推迟购买、消费更看重性价比、大衣出镜率低且款式基础，并非单一原因。",
+      "focus": "人们不买大衣究竟是因为短期天气推迟了购买，还是这一品类本身的长期需求在收缩。",
+      "gap": "全国重点零售企业服装类月度零售数据及主要电商平台冬装品类销售统计（国家统计局、中国服装协会或平台行业报告），用于区分天气造成的延迟与品类长期下滑。",
+      "gap_link": {
+        "author": "第一财经商业数据中心",
+        "excerpt": "现代人过冬，早已告别了“风度和温度不可兼得”的两难抉择。\n曾几何时，羽绒服成为冬季穿搭的“妥协之选”：追求温度就要接受…",
+        "matched": [
+          "冬装",
+          "中国服装协会",
+          "国服装协会"
+        ],
+        "title": "从保暖单品到科技服饰,六维标准重塑鹅绒服行业价值生态 | CBNData报告…",
+        "url": "https://zhuanlan.zhihu.com/p/1953503214470169834?utm_medium=openapi_platform&utm_source=b38f6831b176",
+        "votes": 0
+      },
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "服装零售 冬装 销售数据 中国服装协会",
+      "item_generated_at": "2026-12-05 02:24",
+      "kanshan": {
+        "gif": "assets/ks-hi.webp",
+        "line": "人们不买大衣究竟是因为短期天气推迟了购买，还是这一品类本身的长期需求在收缩。"
+      },
+      "question_url": "https://www.zhihu.com/question/2111215123067048395?utm_medium=openapi_platform&utm_source=b38f6831b176",
       "rank": 2,
-      "title": "怎么看亚马逊、Anthropic、苹果、谷歌、微软、OpenAI 呼吁迁移到NIST后量子密码标准？",
-      "question_url": "https://www.zhihu.com/question/2111808670300364928?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "verify",
-      "claim_type": "",
-      "background": "11月30日Anthropic发布四篇格密码学论文，称未发布模型找到更快求解部分格问题的理论量子算法；随后社交平台传出\"AI攻破RSA-2048\"，12月2日亚马逊、Anthropic、苹果、Cloudflare、谷歌、微软、OpenAI、甲骨文联合声明支持尽快迁移至NIST后量子密码标准，同日N…",
-      "focus": "AI论文与传言究竟是否意味着现有加密被攻破，联合声明催迁移的真正依据是什么。",
-      "consensus": "Anthropic研究与各大密码机构评估一致：理论进展需尚不存在的量子计算机，未对已部署的ML-KEM、ML-DSA构成现实威胁。",
-      "sides": [],
-      "gap": "美国政府12月2日联合声明所提\"AI公司披露的、影响部分现用密码系统\"的发现，其具体算法与可复现技术细节。",
       "reading": [
         {
-          "title": "怎么看亚马逊、Anthropic、苹果、谷歌、微软、OpenAI 呼吁迁移到NIST后量子密码标准? - 知乎",
-          "url": "https://www.zhihu.com/question/2111808670300364928/answer/2111854426164049277?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "讲清传言反转与理论威胁的真实边界"
+          "reason": "从天气与购买时机切入，给出可检验的短期解释",
+          "title": "大衣怎么就突然卖不动了,你认为人们不买大衣的原因是什么? - 知乎",
+          "url": "https://www.zhihu.com/question/2111215123067048395/answer/2112304924881072517?utm_medium=openapi_platform&utm_source=b38f6831b176"
         },
         {
-          "title": "八大科技巨头罕见联合声明:从后量子密码到BTC 闪崩,这里面到底发生了什么 - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/2111974051350630419?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "区分公开论文、政府通报与未披露信息"
+          "reason": "从性价比与消费心态解释需求收缩，代表主流声音",
+          "title": "大衣怎么就突然卖不动了,你认为人们不买大衣的原因是什么? - 知乎",
+          "url": "https://www.zhihu.com/question/2111215123067048395/answer/2112326248332645881?utm_medium=openapi_platform&utm_source=b38f6831b176"
         }
       ],
-      "viewpoints": {
-        "support": "站内暂无明确该立场声音",
-        "oppose": "站内暂无明确该立场声音",
-        "undecided": "站内暂无明确该立场声音"
-      },
-      "gap_query": "CIRG 评估声明 NSA 后量子迁移公告",
-      "web_evidence": {
-        "query": "怎么看亚马逊 Anthropic 苹果 谷歌 微软 OpenAI 呼吁迁移到… 美国政府12月2日联合声明所提 AI公司披露的 影响部分现用密码系统 的发现…",
-        "checked_at": "2026-12-04 00:22",
-        "status": "skipped"
-      },
-      "kanshan": {
-        "gif": "assets/ks-idle.webp",
-        "line": "AI论文与传言究竟是否意味着现有加密被攻破，联合声明催迁移的真正依据是什么。"
-      },
-      "item_generated_at": "2026-12-04 00:22",
-      "gap_link_checked": 1796315239.8680124
-    },
-    {
-      "rank": 3,
-      "title": "男子称因拒二房东年租从两千暴涨至两万，遭其泼粪围车，这种涨租幅度合理吗？二房东会面临哪些法律处罚？",
-      "question_url": "https://www.zhihu.com/question/2111509353458917391?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "sides": [],
+      "title": "大衣怎么就突然卖不动了，你认为人们不买大衣的原因是什么？",
       "type": "consensus",
-      "claim_type": "",
-      "background": "2026年12月1日，山东威海世昌大道343号门前公共停车区，一名二房东因租客龙先生拒绝将8平方米小屋年租从3000元涨至2万元、不再续租，向其三辆营运车泼粪围堵。龙先生报警并拒绝调解，田和派出所仍在办理。",
-      "focus": "涨租本身是否合法，以及泼粪围车这一行为应如何定性、面临哪些治安与民事责任。",
-      "consensus": "合同到期后二房东重新报价属市场议价自由，谈不拢租客可不续租；但泼粪围堵公共车位上的营运车已越过民事纠纷边界，站内一致认为应受治安处罚并承担民事赔偿，最终定性待…",
-      "sides": [],
-      "gap": "田和派出所对涉事二房东的行政处罚决定书，以及车辆清洗费用与停运损失的认定材料，出处为威海公安机关或属地派出所的官方通报。",
-      "reading": [
-        {
-          "title": "男子称因拒二房东年租从两千暴涨至两万,遭其泼粪围车,这种涨租幅度合理吗?二房东会面临哪些法律处罚? - 知乎",
-          "url": "https://www.zhihu.com/question/2111509353458917391/answer/2111534419026634010?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "完整拆解涨价合法性与泼粪的治安、刑事责任边界"
-        },
-        {
-          "title": "住房租赁条例公布,租户,房东,中介谁最慌? - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/1931288173364897096?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "区分寻衅滋事与故意毁坏财物，说明拒绝调解的后果"
-        }
-      ],
       "viewpoints": {
-        "support": "站内暂无明确该立场声音",
         "oppose": "站内暂无明确该立场声音",
-        "undecided": "站内暂无明确该立场声音"
-      },
-      "gap_query": "威海 田和派出所 泼粪 处罚通报",
-      "kanshan": {
-        "gif": "assets/ks-pc.webp",
-        "line": "涨租本身是否合法，以及泼粪围车这一行为应如何定性、面临哪些治安与民事责任。"
-      },
-      "item_generated_at": "2026-12-04 00:22",
-      "punch": "报价离谱不违法，泼粪围车才违法——涨价可以谈，违法没得谈。",
-      "lou": {
-        "angle": "都盯着六倍涨幅骂黑心，没人算清：二房东真正输掉的不是那17000元差价，而是自己给自己设的违法成本。",
-        "tips": [
-          "涨租六倍是市场自由，泼一圈粪是法律越界，两件事别混为一谈。",
-          "绕车泼而非砸车，避开定损门槛的算计，恰恰说明这不是一时冲动。",
-          "拒绝调解不是赌气，是把定性权交给警方，等警方那份决定书。"
-        ],
-        "personas": {
-          "考研党": "背过一堆法条才明白：契约到期谈崩叫市场，提粪桶上街叫违法。",
-          "上班族": "房租谈不拢搬走就完了，把气撒在别人吃饭的家伙上，赔钱拘留全自己扛。",
-          "业内人士": "二房东转租本就夹在上游成本与下游租客之间，议价空间有限，但情绪泄愤是最贵的解约方式。"
-        }
-      },
-      "gap_link_checked": 1796315239.8680124
-    },
-    {
-      "rank": 4,
-      "title": "如何看待两支华人社区队伍通过AI和公众协作尝试证明哥德巴赫猜想，几乎同时攻克了全体偶数「1+2」?",
-      "question_url": "https://www.zhihu.com/question/2111218798225253899?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "verify",
-      "claim_type": "",
-      "background": "2026年11月23日知乎AI4S社群发起「哥德巴赫研究台」，把陈景润1966年「1+2」中「充分大偶数」的前提推向全体偶数；11月26至28日，四川大学本科生千早爱音与英国留学生团队Our Proof先后在广义黎曼猜想前提下交出候选证明。",
-      "focus": "「攻克全体偶数1+2」这个说法是否成立：它究竟是严格证明、GENI下形式化候选成果，还是被标题夸大的阶段性进展？",
-      "consensus": "两支队伍均借助广义黎曼猜想（GRH）推进显式化，尚未完成严格数学证明，也未经同行评审，更远未触及「1+1」；Lean核验也不等于数学界公认。",
-      "sides": [],
-      "gap": "Our Proof在Zenodo的预印本及其Lean代码核验说明，以及goldbach.tech平台的引理核验记录与千早爱音排除1的修订版构建结果，可从Zenodo、GitHub与goldbach…",
-      "reading": [
-        {
-          "title": "股神巴菲特去世,享年 96 岁;英国演员迈克尔凯恩去世,享年 93 岁;知乎答主发起「一起来证明哥德巴赫猜想」社区活动,完成全体偶数「1+2」证明|早报 20261203 - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/2111520515659780590?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "系统拆解「充分大」门槛与两队实际进度，最能校准标题"
-        },
-        {
-          "title": "2026年12月03日 热点速览|微博抖音双榜 TOP10 - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/2111792589900981110?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "逐条对比两队Lean核验范围与待补解析估计，材料最实"
-        }
-      ],
-      "viewpoints": {
         "support": "站内暂无明确该立场声音",
-        "oppose": "站内暂无明确该立场声音",
         "undecided": "站内暂无明确该立场声音"
-      },
-      "gap_query": "Our Proof Zenodo 预印本 Lea",
-      "web_evidence": {
-        "query": "如何看待两支华人社区队伍通过AI和公众协作尝试证明哥德巴赫猜想 几乎同时攻克… Our Proof在Zenodo的预印本及其Lean代码核验说明 以及gold…",
-        "checked_at": "2026-12-04 00:23",
-        "status": "skipped"
-      },
-      "kanshan": {
-        "gif": "assets/ks-idle.webp",
-        "line": "「攻克全体偶数1+2」这个说法是否成立：它究竟是严格证明、GENI下形式化候选…"
-      },
-      "item_generated_at": "2026-12-04 00:23",
-      "gap_link_checked": 1796315239.8680124,
-      "gap_link": {
-        "title": "如何看待两支华人社区队伍通过AI和公众协作尝试证明哥德巴赫猜想,几乎同时攻克了…",
-        "url": "https://www.zhihu.com/question/2111218798225253899/answer/2111803336999581560?utm_medium=openapi_platform&utm_source=b38f6831b176",
-        "author": "伽利不略",
-        "excerpt": "后来真有人去算了。2015 年一位日本学者给过一个显式下界，2022 年起澳大利亚的几位数论学者又系统重做了一遍，无条…",
-        "votes": 25,
-        "matched": [
-          "Our",
-          "Proof",
-          "Zenodo"
-        ]
       }
     },
     {
-      "rank": 5,
-      "title": "如何评价Minimax 发布的模型 M4？",
-      "question_url": "https://www.zhihu.com/question/2111840738552047329?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "verify",
-      "claim_type": "",
-      "background": "12月3日MiniMax上线旗舰模型M4（3T总参数、1M上下文）；此前内测demo已在X平台流传，带动公司港股盘中涨超20%。站内讨论集中在规格口径、benchmark归属与实测成色。",
-      "focus": "官方发布、内测demo与第三方跑分相互混杂，M4的真实能力与规格边界尚未被独立核实。",
-      "consensus": "M4已上线MiniMax Code与API，官方口径为3T总参数、1M上下文、主打长程编码；内测3D demo反馈整体偏正面。",
-      "sides": [],
-      "gap": "MiniMax官方模型卡、技术报告与评测报告全文，以及Artificial Analysis等第三方评测的M4跑分，可在官网文档页与arena类评测平台查证。",
-      "reading": [
-        {
-          "title": "如何评价minimax m4的性能? - 知乎",
-          "url": "https://www.zhihu.com/question/2111846919198728279/answer/2111965277512545856?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "含多场景实测与短板，非只复述参数"
-        }
-      ],
-      "viewpoints": {
-        "support": "站内暂无明确该立场声音",
-        "oppose": "站内暂无明确该立场声音",
-        "undecided": "站内暂无明确该立场声音"
-      },
-      "gap_query": "MiniMax M4 模型卡 技术报告",
-      "web_evidence": {
-        "query": "如何评价Minimax 发布的模型 M4 MiniMax官方模型卡 技术报告与评测报告全文 以及Artificial Analysis等第三方评测的M4跑分…",
-        "checked_at": "2026-12-04 00:23",
-        "status": "skipped"
-      },
-      "kanshan": {
-        "gif": "assets/ks-sleepy.webp",
-        "line": "官方发布、内测demo与第三方跑分相互混杂，M4的真实能力与规格边界尚未被独立…"
-      },
-      "item_generated_at": "2026-12-04 00:23",
-      "gap_link_checked": 1796315239.8680124
-    },
-    {
-      "rank": 6,
-      "title": "存在「唱功好，但难听」的人吗？",
-      "question_url": "https://www.zhihu.com/question/2101721417427563447?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "dispute",
-      "claim_type": "impression",
-      "background": "这是知乎上的一则提问，讨论唱功与「好听」是否能分离。回答者多从技术控制与审美感受两个维度拆解，有人举林志炫、张杰、华晨宇等例子，也有人认为唱功好必然不难听。",
-      "focus": "「唱功」若指音准、气息等技术控制，它和「好听」是否本就是两把尺子，前者过硬能否被听众的审美否定？",
-      "consensus": "双方都承认「唱功」和「好听」不是同一个概念，也都认为音色、审美偏好会影响听众判断。",
-      "sides": [
-        {
-          "label": "两把尺子派",
-          "claim": "唱功是可拆解的技术指标，好听是主观审美反应，两者可以背离；音色错配或技术过剩都会让人「唱得准却不想再听」。",
-          "evidence": [
-            {
-              "title": "存在「唱功好,但难听」的人吗? - 知乎",
-              "url": "https://www.zhihu.com/question/2101721417427563447/answer/2111889503065580983?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "唱功解决的是一个人对自己声音的控制问题。 想让声音大一点，能不能大一点；想让声音轻一点，能不能轻一点。"
-            },
-            {
-              "title": "存在「唱功好,但难听」的人吗? - 知乎",
-              "url": "https://www.zhihu.com/question/2101721417427563447/answer/2111858107601138936?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "唱功顶级、状态极佳、但听起来依然难听的歌手，这根本就不可能。"
-            }
-          ]
-        },
-        {
-          "label": "驾驭决定派",
-          "claim": "唱功好却难听多是没驾驭能力却硬唱，真正唱功过硬者不会难听；所谓难听常是音色偏好或唱法不喜欢，而非技术不行。",
-          "evidence": [
-            {
-              "title": "为什么总有人说某某唱功不好,难道唱功真的是唱歌是否好听的唯一判断标准吗? - 知乎",
-              "url": "https://www.zhihu.com/question/638781241/answer/3360267074?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "如果一个人炒菜很好吃，那么一般来说我们会认为他厨艺很好。 当然，许多大厨，除了厨艺以外，可能还有对做菜的热情、对某道菜…"
-            }
-          ]
-        }
-      ],
-      "gap": "目前无公开可核验材料",
-      "reading": [
-        {
-          "title": "存在「唱功好,但难听」的人吗? - 知乎",
-          "url": "https://www.zhihu.com/question/2101721417427563447/answer/2111889503065580983?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "用播音与厨艺类比，把控制与喜好的分离讲得最清楚"
-        },
-        {
-          "title": "为什么总有人说某某唱功不好,难道唱功真的是唱歌是否好听的唯一判断标准吗? - 知乎",
-          "url": "https://www.zhihu.com/question/638781241/answer/3360267074?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "代表反方，强调驾驭能力而非技术指标决定听感"
-        }
-      ],
-      "viewpoints": {
-        "support": "唱功是可拆解的技术指标，好听是主观审美反应，两者可以背离；音色错配或技术过剩都会让人「唱得准却不想再听」。",
-        "oppose": "唱功好却难听多是没驾驭能力却硬唱，真正唱功过硬者不会难听；所谓难听常是音色偏好或唱法不喜欢，而非技术不行。",
-        "undecided": "双方都承认「唱功」和「好听」不是同一个概念，也都认为音色、审美偏好会影响听众判断。"
-      },
-      "kanshan": {
-        "gif": "assets/ks-stroll.webp",
-        "line": "「唱功」若指音准、气息等技术控制，它和「好听」是否本就是两把尺子，前者过硬能否…"
-      },
-      "item_generated_at": "2026-12-04 00:23"
-    },
-    {
-      "rank": 7,
-      "title": "巴菲特身家千亿却几十年住在奥马哈的老房子里，他为什么对消费毫无兴趣？",
-      "question_url": "https://www.zhihu.com/question/2111377648815548354?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "verify",
-      "claim_type": "",
-      "background": "2026年12月1日巴菲特去世后，其居住奥马哈老宅数十年的生活方式再度引发讨论。1958年他以约3.15万美元购入该房并住到去世，老宅为五卧室中上阶层住宅，并非网传破屋。",
-      "focus": "对巴菲特简约生活的讨论并非站内立场对立，真正卡住的是前提失真：老宅是否简陋、节俭是真实习性还是人设，均需一手材料澄清。",
-      "consensus": "站内无争议的事实包括：1958年以约3.15万美元购入奥马哈住宅并居住六十余年；1996年年薪十万、日常以汉堡可乐为常；已承诺捐出99%以上财富。",
-      "sides": [],
-      "gap": "巴菲特唯一授权传记《滚雪球》（作者艾丽斯·施罗德）中关于其童年与大萧条家庭经历的章节，以及伯克希尔1989年、2010年致股东信原文；可在伯克希尔官网或各中文版传记中查证。",
-      "reading": [
-        {
-          "title": "为什么只有巴菲特囤积海量现金,别的富豪却一个都没有? - 知乎",
-          "url": "https://www.zhihu.com/question/2054636998313431813/answer/2111540834797630325?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "梳理老宅、年薪、捐赠等可核事实，便于纠偏"
-        }
-      ],
-      "viewpoints": {
-        "support": "站内暂无明确该立场声音",
-        "oppose": "站内暂无明确该立场声音",
-        "undecided": "站内暂无明确该立场声音"
-      },
-      "gap_query": "滚雪球 施罗德 致股东信 1989 2010 道",
-      "web_evidence": {
-        "query": "巴菲特身家千亿却几十年住在奥马哈的老房子里 他为什么对消费毫无兴趣 巴菲特唯一授权传记 滚雪球 作者艾丽斯 施罗德 中关于其童年与大萧条家庭经历的章节 以及伯…",
-        "checked_at": "2026-12-04 00:24",
-        "status": "skipped"
-      },
-      "kanshan": {
-        "gif": "assets/ks-sleepy.webp",
-        "line": "对巴菲特简约生活的讨论并非站内立场对立，真正卡住的是前提失真：老宅是否简陋、节…"
-      },
-      "item_generated_at": "2026-12-04 00:24",
-      "gap_link_checked": 1796315239.8680124,
+      "background": "2026年12月1日伯克希尔公告巴菲特去世后，其婚姻往事被重提：1952年与苏珊结婚，1977年苏珊移居旧金山，两人分居未离婚，阿斯特丽德1978年入住巴菲特家，2004年苏珊去世，2006年巴菲特与阿斯特丽德结婚。",
+      "claim_type": "value",
+      "consensus": "三人长期相安、圣诞卡共同署名、苏珊去世后巴菲特再婚，这些基本事实各方认可；当事人始终未公开解释动机，属事后解读。",
+      "focus": "分居27年不离婚、原配引入照护者同住，该如何评价：是理性分工与体面成全，还是对婚姻责任的规避？",
+      "gap": "苏珊本人关于不离婚原因的自述，见其2004年查理·罗斯访谈原始记录及《滚雪球》相关章节，可查访谈节目存档或传记原文。",
       "gap_link": {
-        "title": "投资人物|沃伦巴菲特:把赚钱的生意和赚到的钱一起管好 - 知乎",
-        "url": "https://zhuanlan.zhihu.com/p/2111539460932384065?utm_medium=openapi_platform&utm_source=b38f6831b176",
-        "author": "老白码农在奋斗",
-        "excerpt": "巴菲特和 GLIDE 的两位创办人塞西尔·威廉斯、珍妮丝·米里基塔尼。照片见于 eBay 的第 18 届午餐拍卖预告。",
-        "votes": 0,
+        "author": "爱化简的沈老师",
+        "excerpt": "等工人找的是自家老板，事情又该怎么处理？2021 年年底，伯克希尔旗下的特种金属工厂罢工，参议员伯尼·桑德斯写信请巴菲…",
         "matched": [
           "《滚雪球》",
-          "施罗德",
-          "1989"
-        ]
+          "苏珊"
+        ],
+        "title": "巴菲特的最后一笔账——从送报少年到奥马哈先知 - 知乎",
+        "url": "https://zhuanlan.zhihu.com/p/2111578524985323722?utm_medium=openapi_platform&utm_source=b38f6831b176",
+        "votes": 1
+      },
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "苏珊 查理·罗斯访谈 滚雪球",
+      "item_generated_at": "2026-12-05 02:24",
+      "kanshan": {
+        "gif": "assets/ks-ball.webp",
+        "line": "分居27年不离婚、原配引入照护者同住，该如何评价：是理性分工与体面成全，还是对…"
+      },
+      "question_url": "https://www.zhihu.com/question/59392396?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 3,
+      "reading": [
+        {
+          "reason": "把三人关系拆成名分、照料、资产三条线，便于判断",
+          "title": "世间再无巴菲特 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2111569261101700138?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "sides": [
+        {
+          "claim": "这是知情协商后的制度分工：苏珊保留名分换自由，阿斯特丽德提供日常照料，巴菲特获得稳定的后方，损耗极低。",
+          "evidence": [
+            {
+              "excerpt": "整个内布拉斯加最具国际知名度的IP，也就巴菲特了 巴菲特一生绝大多数时间都待在这座小县城，偶尔离开，也都是投资考察、商…",
+              "title": "世间再无巴菲特 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2111569261101700138?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "巴菲特：娶对人比任何投资都重要 想婚姻长久就找一个期望值低的人 12月3日，据港媒，很多富豪的绯闻，本质上是高杠杆操作…",
+              "title": "巴菲特:娶对人比任何投资都重要 想婚姻长久就找一个期望值低的人 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2111834685680661636?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "理性分工派"
+        },
+        {
+          "claim": "巴菲特把婚姻当稳定器、把关系当合伙架构，苏珊被长期忽视；评价其婚姻不能只算账，还要算情感代价与责任。",
+          "evidence": [
+            {
+              "excerpt": "这些习惯表面上看与投资毫无关系，却共同筑起了他长达半个多世纪的稳定状态。",
+              "title": "96岁巴菲特去世!赚1万亿却花不到1%?住老房开旧车,越有钱活得越简单 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2111496079158014744?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "情感代价派"
+        }
+      ],
+      "title": "如何评价巴菲特的婚姻生活？",
+      "type": "dispute",
+      "viewpoints": {
+        "oppose": "巴菲特把婚姻当稳定器、把关系当合伙架构，苏珊被长期忽视；评价其婚姻不能只算账，还要算情感代价与责任。",
+        "support": "这是知情协商后的制度分工：苏珊保留名分换自由，阿斯特丽德提供日常照料，巴菲特获得稳定的后方，损耗极低。",
+        "undecided": "三人长期相安、圣诞卡共同署名、苏珊去世后巴菲特再婚，这些基本事实各方认可；当事人始终未公开解释动机，属事后解读。"
       }
     },
     {
-      "rank": 8,
-      "title": "AI打破了教授的知识垄断，让大学教授丧失了大部分价值，大学教授这个职业会不会没落？",
-      "question_url": "https://www.zhihu.com/question/2072279665423673173?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "dispute",
-      "claim_type": "inference",
-      "background": "2026年12月，知乎热榜讨论AI大幅降低知识检索门槛后，大学教授是否因丧失知识垄断而走向没落。回答普遍承认讲课环节受冲击，但在职业前景上明显分裂。",
-      "focus": "AI削平的是知识检索与复读，但教授的判断、资源组织与认证权是否仍构成职业护城河。",
-      "consensus": "双方都承认AI已显著削弱以讲授可检索知识为核心的那部分教学价值，单纯照本宣科式的课堂正在贬值。",
-      "sides": [
-        {
-          "label": "替代派",
-          "claim": "公共知识被AI抹平后，只会讲课、靠信息差吃饭的教授正快速丧失价值，职业将明显萎缩或没落。",
-          "evidence": [
-            {
-              "title": "AI打破了教授的知识垄断,让大学教授丧失了大部分价值,大学教授这个职业会不会没落? - 知乎",
-              "url": "https://www.zhihu.com/question/2072279665423673173/answer/2111940170454918712?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "会没落，所以一定要趁现在抓住最后一波窗口机会，尽快入职警察学院，手快有手慢无！"
-            }
-          ]
-        },
-        {
-          "label": "不可替代派",
-          "claim": "教授的核心是审核认证权、经费平台组织与学术判断，AI替代不了，职业不会没落而会分化。",
-          "evidence": [
-            {
-              "title": "AI打破了教授的知识垄断,让大学教授丧失了大部分价值,大学教授这个职业会不会没落? - 知乎",
-              "url": "https://www.zhihu.com/question/2072279665423673173/answer/2111840699800893150?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "说难听点，很多老师的讲课能力真的连培训机构刚入职的小伙子都比不过。 那为什么没有下岗呢？"
-            },
-            {
-              "title": "AI有没有可能在十年内完全替代教师这个行业? - 知乎",
-              "url": "https://www.zhihu.com/question/6947040839/answer/2094473790457757955?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "很多人觉得大模型啥都会，老师迟早得失业，这是没搞懂教书这行当是怎么演变的。"
-            }
-          ]
-        }
-      ],
-      "gap": "缺近三年高校专任教师岗位与招聘规模的官方统计，可查教育部《全国教育事业发展统计公报》、各校年度就业质量与招聘公告。",
-      "reading": [
-        {
-          "title": "AI有没有可能在十年内完全替代教师这个行业? - 知乎",
-          "url": "https://www.zhihu.com/question/6947040839/answer/2094473790457757955?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "用MOOC完成率和随机对照实验数据直接质疑题干前提，论据最…"
-        },
-        {
-          "title": "AI打破了教授的知识垄断,让大学教授丧失了大部分价值,大学教授这个职业会不会没落? - 知乎",
-          "url": "https://www.zhihu.com/question/2072279665423673173/answer/2111840699800893150?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "从经费、算力与发表背书的角度说明导师为何难以被AI替代。"
-        }
-      ],
-      "viewpoints": {
-        "support": "公共知识被AI抹平后，只会讲课、靠信息差吃饭的教授正快速丧失价值，职业将明显萎缩或没落。",
-        "oppose": "教授的核心是审核认证权、经费平台组织与学术判断，AI替代不了，职业不会没落而会分化。",
-        "undecided": "双方都承认AI已显著削弱以讲授可检索知识为核心的那部分教学价值，单纯照本宣科式的课堂正在贬值。"
-      },
-      "gap_query": "教育部 教育统计公报 高校教师招聘",
-      "kanshan": {
-        "gif": "assets/ks-stroll.webp",
-        "line": "AI削平的是知识检索与复读，但教授的判断、资源组织与认证权是否仍构成职业护城河。"
-      },
-      "item_generated_at": "2026-12-04 00:24",
-      "gap_link_checked": 1796315239.8680124
-    },
-    {
-      "rank": 9,
-      "title": "RTX5070Ti 跌破万元大关，这个价位是否值得入手？",
-      "question_url": "https://www.zhihu.com/question/2111252385414882359?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "verify",
+      "background": "2026年12月1日起，金正恩以国事访问规格访华，在北京会谈、参访中央党校后，12月2日至3日在王沪宁陪同下赴天津，考察规划展览馆、天津港、古文化街及海河乳业等企业。",
       "claim_type": "",
-      "background": "2026年12月1日至2日，显卡日报记录的RTX 5070 Ti最低价报至9999元，刚刚跌破万元线。此前该卡因显存涨价、矿工扫货与渠道囤货从七千余元一路涨至万元以上，双十二前后回落。",
-      "focus": "跌破万元的9999元是哪个版本、哪种到手口径，与日常可成交价差多少，值不值得以这个数字为锚下单。",
-      "consensus": "跌破万元属事实，但仅为入门款叠加券与补贴后的最低到手价；5070 Ti国行首发6299元，万元线仍是首发价约1.6倍，主流报价与旗舰款之间价差约一两千至三千元。",
-      "sides": [],
-      "gap": "12月各平台5070 Ti入门款的真实成交价与库存清单，出处为京东/拼多多自营及第三方店铺结算页实付记录，或显卡日报12月上旬逐日价格表及其券后口径脚注。",
+      "consensus": "天津行程由央视、中新社等官方通报确认：考察规划展览馆、天津港、古文化街和有关企业，了解基础设施、城市规划、公共文化、民生产业经验。",
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "loner",
+            "excerpt": "先把能核对的时间线摆上。金正恩12月1日乘专列到北京，这是他执政以来第七次访华，也是第一次被称作「国事访问」。以前几次，中方口径是工作访问。",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "时间线锚点",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2111901218402591505/answer/2112119020271019777?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "大肥鱼",
+            "excerpt": "从安排上看，天津这个选择挺有讲究。\n它是北方港口城市，离北京近但不是政治中心，参观的是企业和民生产业，不是什么仪式性场合——这种行程安排本身就是信号：这趟是来…",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "深度归因",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2111901218402591505/answer/2112139731710615700?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 知乎 单平台命中 · 无跨平台温差"
+        ]
+      },
+      "crosscheck": {
+        "fact": "材料仅能核实到金正恩12月1日乘专列抵京、此次首次称国事访问、12月2日仍在京、其后赴天津参观企业与民生产业。",
+        "sources": [
+          {
+            "name": "知乎·loner",
+            "role": "时间线锚点",
+            "url": "https://www.zhihu.com/question/2111901218402591505/answer/2112119020271019777?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "知乎·大肥鱼",
+            "role": "深度归因",
+            "url": "https://www.zhihu.com/question/2111901218402591505/answer/2112139731710615700?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "verdict": "各材料聚焦同一行程事件，但多为个人推断与归因，缺少官方口径与行程细节的权威核实，需补齐中方或朝中社通稿才能对齐讨论层面。",
+        "zhihu": "讨论集中于天津行程安排的信号意义与朝鲜地方发展政策的关联"
+      },
+      "focus": "「为何是天津」的解读普遍缺少一手口径，且标题所问前提本身有误，需先校正事实再谈动因。",
+      "gap": "金正恩此前的访华规格认定，可查外交部历次访问通稿及新华社2018年3月、2019年1月相关报道。",
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "外交部 金正恩 访华 国事访问 通稿",
+      "item_generated_at": "2026-12-05 02:25",
+      "kanshan": {
+        "gif": "assets/ks-idle.webp",
+        "line": "「为何是天津」的解读普遍缺少一手口径，且标题所问前提本身有误，需先校正事实再谈…"
+      },
+      "question_url": "https://www.zhihu.com/question/2111901218402591505?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 4,
       "reading": [
         {
-          "title": "86xx买5070游戏本|笔电日报10月16日 - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/2094477242118190201?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "拆清万元内是哪些丐版、与旗舰差多少"
-        },
-        {
-          "title": "GTA6首日卖出2458万份,PC版明年见?想玩爽认准RTX5070 Ti游戏本 - 知乎",
-          "url": "https://zhuanlan.zhihu.com/p/2107501780271621003?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "揭示日报最低价与结算页实付的四种口径差"
+          "reason": "核对现场细节与官方口径出入，方法最扎实",
+          "title": "为什么是天津?结束北京会晤后,金正恩来到了这里,目的很明确! - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2112184412192489488?utm_medium=openapi_platform&utm_source=b38f6831b176"
         }
       ],
+      "sides": [],
+      "title": "金正恩逛天津拎走特产麻花、参观乳品公司现场喝牛奶，他首次对华国事访问为何去了天津？",
+      "type": "verify",
       "viewpoints": {
-        "support": "站内暂无明确该立场声音",
         "oppose": "站内暂无明确该立场声音",
+        "support": "站内暂无明确该立场声音",
         "undecided": "站内暂无明确该立场声音"
       },
-      "gap_query": "显卡日报 5070Ti 到手价 京东自营",
       "web_evidence": {
-        "query": "RTX5070Ti 跌破万元大关 这个价位是否值得入手 12月各平台5070 Ti入门款的真实成交价与库存清单 出处为京东/拼多多自营及第三方店铺结算页实付记…",
-        "checked_at": "2026-12-04 00:24",
-        "status": "skipped"
-      },
-      "kanshan": {
-        "gif": "assets/ks-sleepy.webp",
-        "line": "跌破万元的9999元是哪个版本、哪种到手口径，与日常可成交价差多少，值不值得以…"
-      },
-      "item_generated_at": "2026-12-04 00:24",
-      "gap_link_checked": 1796315239.8680124
+        "checked_at": "2026-12-05 02:25",
+        "query": "金正恩逛天津拎走特产麻花 参观乳品公司现场喝牛奶 他首次对华国事访问为何去了… 金正恩此前的访华规格认定 可查外交部历次访问通稿及新华社2018年3月 201…",
+        "status": "error"
+      }
     },
     {
-      "rank": 10,
-      "title": "12306 新增「请不要为我分配静音车厢」选项，此举能减少乘客因乘车环境不同产生的矛盾吗？",
-      "question_url": "https://www.zhihu.com/question/2111750607044474652?utm_medium=openapi_platform&utm_source=b38f6831b176",
-      "type": "dispute",
-      "claim_type": "value",
-      "background": "12月1日，12306购票页在原有「优先分配静音车厢」外新增「请不要为我分配静音车厢」选项，不额外收费；此前不少带娃、需通话的旅客被随机分入静音车厢而陷入被动。",
-      "focus": "双向勾选把矛盾从事后劝阻前移到购票分流，但静音车厢「静不下来」靠分流能否解决。",
-      "consensus": "双方都不否认：新增选项不否定静音车厢价值，只是把选择权双向化，且任何车厢都须守住公共文明底线。",
-      "sides": [
-        {
-          "label": "分流派",
-          "claim": "矛盾源于规则未经同意就落到头上，带娃、需通话者被随机分入静音车厢才产生摩擦；提前勾选分流，能把冲突前移到购票页，几乎不增加治理成本。",
-          "evidence": [
-            {
-              "title": "有人高铁上开免提打 1 小时电话,前排乘客发声制止却被反问「和你有什么关系」,这种情况怎样处理最有效? - 知乎",
-              "url": "https://www.zhihu.com/question/2093618455018562817/answer/2093657336317584835?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "《治安管理处罚法》第二十三条第一款第（三）项：扰乱公共汽车、电车、火车、船舶、航空器或者其他公共交通工具上的秩序的，处…"
-            }
-          ]
-        },
-        {
-          "label": "治本派",
-          "claim": "多一个勾选框只解决错配入口，不触及供给端：静音约定靠自觉、劝阻无强制力、客服口径不一，违约几无代价，安静仍难兑现。",
-          "evidence": [
-            {
-              "title": "乘客在高铁静音车厢连打二十分钟电话,乘务员举牌多次劝阻均被忽视,静音车厢的柔性劝阻该升级为硬性管理吗? - 知乎",
-              "url": "https://www.zhihu.com/question/2040800838864593443/answer/2042263314978312387?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "也别说什么硬性管理了，即便是小惩大戒的《治安管理处罚法》，那也不至于为了一个噪音扰民就把乘客给抓去拘留，铁路公安也没那…"
-            },
-            {
-              "title": "12306 新增「请不要为我分配静音车厢」选项,此举能减少乘客因乘车环境不同产生的矛盾吗? - 知乎",
-              "url": "https://www.zhihu.com/question/2111750607044474652/answer/2111754946014193134?utm_medium=openapi_platform&utm_source=b38f6831b176",
-              "excerpt": "说实话，静音车厢有当然可以，但是也不要过分强调。 噪音能减少，但减少的不是吵不吵，而是不少人根本不知道自己进了一个有额…"
-            }
-          ]
-        }
-      ],
-      "gap": "国铁集团就G1666次静音车厢打牌事件的内部核查处理结果及静音车厢统一执行标尺，出处为国铁集团或12306官方通报。",
+      "background": "近日山西长治一家饭店驴肉蟹黄包子标价198元，老板田先生称蟹黄来自泰州、驴肉来自东阿，辅料为台湾酱油、俄罗斯食盐、新疆面粉，否认引流，称半年仅售出30多个但未提供销售记录，普通包子5元至10元。",
+      "claim_type": "",
+      "consensus": "站内普遍认可：明码标价、消费者自愿是底线，高价本身不必然违规；争议核心是食材是否名副其实、是否存在虚假宣传。",
+      "focus": "商家“顶级食材”的单方说辞能否支撑198元定价，读者需要的是成本与食材真伪的可核验证据。",
+      "gap": "当地市场监管部门对涉事饭店食材来源、明码标价的调查通报，或店家公开的蟹黄、驴肉采购凭证与销售流水；可查长治市市场监督管理局官方发布。",
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "长治 市场监管 包子 调查",
+      "item_generated_at": "2026-12-05 02:25",
+      "kanshan": {
+        "gif": "assets/ks-pc.webp",
+        "line": "商家“顶级食材”的单方说辞能否支撑198元定价，读者需要的是成本与食材真伪的可…"
+      },
+      "question_url": "https://www.zhihu.com/question/2111483068796105152?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 5,
       "reading": [
         {
-          "title": "乘客在高铁静音车厢连打二十分钟电话,乘务员举牌多次劝阻均被忽视,静音车厢的柔性劝阻该升级为硬性管理吗? - 知乎",
-          "url": "https://www.zhihu.com/question/2040800838864593443/answer/2042263314978312387?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "系统梳理静音难静的规则与执行缺口"
-        },
-        {
-          "title": "有人高铁上开免提打 1 小时电话,前排乘客发声制止却被反问「和你有什么关系」,这种情况怎样处理最有效? - 知乎",
-          "url": "https://www.zhihu.com/question/2093618455018562817/answer/2093657336317584835?utm_medium=openapi_platform&utm_source=b38f6831b176",
-          "reason": "把新选项解释为契约前置的清晰逻辑"
+          "reason": "按老板自报数据逐项算成本，给出溢价倍数，是最直接的算账范本。",
+          "title": "有哪些并不是非常出名,但实际上很好吃的食物? - 知乎",
+          "url": "https://www.zhihu.com/question/57294572/answer/3451854684?utm_medium=openapi_platform&utm_source=b38f6831b176"
         }
       ],
+      "sides": [],
+      "title": "山西一饭店「天价包子」单个售价 198 元，老板称有东阿驴肉、泰州蟹黄等顶级食材，撑得起这个定价吗？",
+      "type": "consensus",
       "viewpoints": {
-        "support": "矛盾源于规则未经同意就落到头上，带娃、需通话者被随机分入静音车厢才产生摩擦；提前勾选分流，能把冲突前移到购票页，几乎不增加治理成本。",
-        "oppose": "多一个勾选框只解决错配入口，不触及供给端：静音约定靠自觉、劝阻无强制力、客服口径不一，违约几无代价，安静仍难兑现。",
-        "undecided": "双方都不否认：新增选项不否定静音车厢价值，只是把选择权双向化，且任何车厢都须守住公共文明底线。"
-      },
-      "gap_query": "国铁集团 静音车厢 内部核查 执行标尺",
+        "oppose": "站内暂无明确该立场声音",
+        "support": "站内暂无明确该立场声音",
+        "undecided": "站内暂无明确该立场声音"
+      }
+    },
+    {
+      "background": "2025年12月首曝的国产抗日FPS《烽火十四》由烽火工作室开发，2026年12月4日发布12分钟实机演示，片尾仅展示W、A、D三键，被解读为呼应社区「决不后退」的「去掉后退键」设计。",
+      "claim_type": "value",
+      "consensus": "双方都认可制作组敢做沉寂已久的抗战FPS题材，也认同「不后退」是向先辈致敬的表达；分歧在于能否据此限制玩家操作并压制玩法质疑。",
+      "focus": "「去掉后退键」是合理的玩法/符号设计，还是用历史悲壮绑架玩法批评？",
+      "gap": "《烽火十四》官方对「WAD展示」是否即为正式玩法限制的说明（制作人知乎发言或Steam页面更新）",
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "烽火十四 制作人 知乎 WAD Steam",
+      "item_generated_at": "2026-12-05 02:25",
       "kanshan": {
         "gif": "assets/ks-stroll.webp",
-        "line": "双向勾选把矛盾从事后劝阻前移到购票分流，但静音车厢「静不下来」靠分流能否解决。"
+        "line": "「去掉后退键」是合理的玩法/符号设计，还是用历史悲壮绑架玩法批评？"
       },
-      "item_generated_at": "2026-12-04 00:25",
-      "gap_link_checked": 1796315239.8680124
+      "question_url": "https://www.zhihu.com/question/2112140130655942400?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 6,
+      "reading": [
+        {
+          "reason": "清楚划出玩法批评与历史敬畏的边界",
+          "title": "抗战题材 FPS 游戏《烽火十四》公开全新实机演示,你看好这类红色题材游戏的表现吗? - 知乎",
+          "url": "https://www.zhihu.com/question/2112107211967222507/answer/2112229906377711675?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "代表符号化设计一方的完整论证",
+          "title": "国产抗日 FPS《烽火十四》发布全新实机演示,去掉后退键的设计有意思吗? - 知乎",
+          "url": "https://www.zhihu.com/question/2112140130655942400/answer/2112199785713357034?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "sides": [
+        {
+          "claim": "没有后退键是符号化表达，让玩家体会先烈退无可退的处境，属合理设计，不应被扣上民族主义或噱头帽子。",
+          "evidence": [
+            {
+              "excerpt": "怎么就叫不是模仿着COD来了呢？ 还是说你们只玩过COD里的一款而已？ 总不至于连一款都没玩过就出来指点江山了吧？",
+              "title": "国产抗日 FPS《烽火十四》发布全新实机演示,去掉后退键的设计有意思吗? - 知乎",
+              "url": "https://www.zhihu.com/question/2112140130655942400/answer/2112199785713357034?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "怎么就叫不是模仿着COD来了呢？ 还是说你们只玩过COD里的一款而已？ 总不至于连一款都没玩过就出来指点江山了吧？",
+              "title": "抗战题材 FPS 游戏《烽火十四》公开全新实机演示,你看好这类红色题材游戏的表现吗? - 知乎",
+              "url": "https://www.zhihu.com/question/2112107211967222507/answer/2112202474027337564?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "符号表达派"
+        },
+        {
+          "claim": "能不能后退是单纯玩法问题，不能上纲上线绑历史来压制质疑；行动限制须合理，历史真实反而更该讲战术策略。",
+          "evidence": [
+            {
+              "excerpt": "看好，质感挺好的 就是评论区烂透了，一堆说ai和dlss5的，知道点名词就瞎用 莫名其妙全是唱衰的 哦，日本人发力了啊",
+              "title": "抗战题材 FPS 游戏《烽火十四》公开全新实机演示,你看好这类红色题材游戏的表现吗? - 知乎",
+              "url": "https://www.zhihu.com/question/2112107211967222507/answer/2112229906377711675?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "12月4日，韩国最大二次元盛会AGF 2026在京畿道高阳市KINTEX第一展览馆开幕。",
+              "title": "睡前游戏消息【2026-12-04】旅行青蛙打赢复活赛 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2112215629726077064?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "玩法自主派"
+        }
+      ],
+      "title": "国产抗日 FPS《烽火十四》发布全新实机演示，去掉后退键的设计有意思吗？",
+      "type": "dispute",
+      "viewpoints": {
+        "oppose": "能不能后退是单纯玩法问题，不能上纲上线绑历史来压制质疑；行动限制须合理，历史真实反而更该讲战术策略。",
+        "support": "没有后退键是符号化表达，让玩家体会先烈退无可退的处境，属合理设计，不应被扣上民族主义或噱头帽子。",
+        "undecided": "双方都认可制作组敢做沉寂已久的抗战FPS题材，也认同「不后退」是向先辈致敬的表达；分歧在于能否据此限制玩家操作并压制玩法质疑。"
+      }
+    },
+    {
+      "background": "手机摄影普及后，旅游是否还值得背单反加70-200镜头引发讨论。站内回答围绕便携性、画质需求与拍摄场景展开，既有人强调体力与预算等个人条件，也有人主张按题材选器材。",
+      "claim_type": "value",
+      "consensus": "双方都不否认70-200更适合远距离人像等特定题材，也不否认手机在便捷和随手拍上占优。",
+      "focus": "争议核心在于用效率与便携衡量器材是否合理，还是以拍摄需求和成果衡量；这是价值取向差异。",
+      "gap": "目前无公开可核验材料",
+      "item_generated_at": "2026-12-05 02:26",
+      "kanshan": {
+        "gif": "assets/ks-ball.webp",
+        "line": "争议核心在于用效率与便携衡量器材是否合理，还是以拍摄需求和成果衡量。"
+      },
+      "question_url": "https://www.zhihu.com/question/2109048497232146751?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 7,
+      "reading": [
+        {
+          "reason": "按拍摄题材拆解70-200的真实用武之地",
+          "title": "在目前手机横行的时代,出门旅游带单反相机,并挂一个70-200这样的粗大镜头,是否显得可笑呢? - 知乎",
+          "url": "https://www.zhihu.com/question/2109048497232146751/answer/2111125771947356803?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "呈现手机替代相机的具体场景与边界",
+          "title": "国庆旅游大量拍照,还有必要带相机吗,旗舰手机能不能替代? - 知乎",
+          "url": "https://www.zhihu.com/question/2085123198379628431/answer/2089330747010180560?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "sides": [
+        {
+          "claim": "器材是否可笑取决于拍什么：70-200在远距离人像、局部提炼等场景有明显优势，能拍到才是关键。",
+          "evidence": [
+            {
+              "excerpt": "看你要拍啥？ 一般扫街或者5米内特写确实用不到70200，那是35焦距的活儿。",
+              "title": "在目前手机横行的时代,出门旅游带单反相机,并挂一个70-200这样的粗大镜头,是否显得可笑呢? - 知乎",
+              "url": "https://www.zhihu.com/question/2109048497232146751/answer/2111125771947356803?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "从实际拍摄体验看，70-200专注于局部、简化主题、发现小景的拍法也很有乐趣。",
+              "title": "都说广角镜头拍风光好,为啥出门清一色的70–200? - 知乎",
+              "url": "https://www.zhihu.com/question/420993409/answer/1969074524617147727?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "需求派"
+        },
+        {
+          "claim": "70-200并非常用旅游镜头，旅游应优先轻便并覆盖多焦段；手机已能满足多数随手记录需求，背大镜头得不偿失。",
+          "evidence": [
+            {
+              "excerpt": "70200本身就不是常用的旅游镜头，它更适合用于人像摄影。 毕竟你要明白，镜头焦距越长，视角越小，景深也越浅。",
+              "title": "在目前手机横行的时代,出门旅游带单反相机,并挂一个70-200这样的粗大镜头,是否显得可笑呢? - 知乎",
+              "url": "https://www.zhihu.com/question/2109048497232146751/answer/2111820257677533242?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "早就可以替代了,尤其一般人的技术也不行,构图都不会构,咱真的就是随手一卡. 带相机出去反而远不如用手机, WHY?",
+              "title": "国庆旅游大量拍照,还有必要带相机吗,旗舰手机能不能替代? - 知乎",
+              "url": "https://www.zhihu.com/question/2085123198379628431/answer/2089330747010180560?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "便携派"
+        }
+      ],
+      "title": "在目前手机横行的时代，出门旅游带单反相机，并挂一个70-200这样的粗大镜头，是否显得可笑呢？",
+      "type": "dispute",
+      "viewpoints": {
+        "oppose": "70-200并非常用旅游镜头，旅游应优先轻便并覆盖多焦段；手机已能满足多数随手记录需求，背大镜头得不偿失。",
+        "support": "器材是否可笑取决于拍什么：70-200在远距离人像、局部提炼等场景有明显优势，能拍到才是关键。",
+        "undecided": "双方都不否认70-200更适合远距离人像等特定题材，也不否认手机在便捷和随手拍上占优。"
+      }
+    },
+    {
+      "background": "金正恩结束访华行程，乘专列经天津离境。这是他执政以来第7次访华，也是朝鲜最高领导人时隔44年再次以“国事访问”名义来华。访华期间他参观天津乳品企业并带走麻花特产，天津行程被普遍视为考察经济与港口经验。",
+      "claim_type": "",
+      "consensus": "站内基本认同两点：此访规格高于以往（国事访问名义），天津行程带有考察经济与港口经验的意味。但“历史转折点”“核潜艇获谅解”等说法均无公开依据。",
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "王小板儿",
+            "excerpt": "以前都说他是“最强80后”，是因为当年\"80后\"还没有起来，还是70后、60后这帮老登的天下，现在别说80后了，00后都开始崭露头角了，但人家还是最强，和小萨…",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "民间体感",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2112118375400988763/answer/2112273973006309305?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "验证主义",
+            "excerpt": "这次访华对朝鲜的意义之一是 朝鲜的核潜艇的相关问题在与中国沟通后得到了 部分谅解\n本次访华 朝鲜方面 与 中方 沟通了核潜艇的 相关保障与监督安排",
+            "platform": "知乎",
+            "published_at": "",
+            "role": "个人推测",
+            "tier": 2,
+            "url": "https://www.zhihu.com/question/2112118375400988763/answer/2112158007454855781?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 知乎 单平台命中 · 无跨平台温差"
+        ]
+      },
+      "crosscheck": {
+        "fact": "材料仅能确认金正恩结束访华、乘专列离开天津并逛天津等行程层面信息；访华具体成果、协议内容及对朝意义均无权威信源支撑。",
+        "sources": [
+          {
+            "name": "知乎-王小板儿",
+            "role": "民间体感",
+            "url": "https://www.zhihu.com/question/2112118375400988763/answer/2112273973006309305?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "知乎-验证主义",
+            "role": "个人推测",
+            "url": "https://www.zhihu.com/question/2112118375400988763/answer/2112158007454855781?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "verdict": "各条讨论并不在同一层面：多为主观类比与个人猜测，缺乏可核实的官方信息，需权威通报才能把讨论拉回同一层面。",
+        "zhihu": "知乎讨论集中于访华意义类比、核潜艇沟通等个人推断，多为未经证实的观点表达。"
+      },
+      "focus": "此次访华对朝鲜的实际意义，目前多为主观推测，缺乏可核验的官方成果清单。",
+      "gap": "中朝双方联合公报或外交部、朝中社关于此访成果的正式通报（含是否签署协议）；以及朝鲜官方媒体对访华意义的定调报道。",
+      "gap_link": {
+        "author": "八刀",
+        "excerpt": "韩联社首尔12月17日电 据朝中社16日报道，朝鲜外务省副相朴明浩与中国外交部副部长孙卫东15日在北京举行磋商。",
+        "matched": [
+          "中朝",
+          "外交部",
+          "朝中社"
+        ],
+        "title": "【韩联社】朝中副外长在京举行外交磋商 - 知乎",
+        "url": "https://zhuanlan.zhihu.com/p/672716863?utm_medium=openapi_platform&utm_source=b38f6831b176",
+        "votes": 0
+      },
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "中朝 联合公报 外交部 朝中社 访华成果",
+      "item_generated_at": "2026-12-05 02:26",
+      "kanshan": {
+        "gif": "assets/ks-idle.webp",
+        "line": "此次访华对朝鲜的实际意义，目前多为主观推测，缺乏可核验的官方成果清单。"
+      },
+      "question_url": "https://www.zhihu.com/question/2112118375400988763?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 8,
+      "reading": [
+        {
+          "reason": "梳理访华次数与国事规格的时间线，有助判断此次特殊性",
+          "title": "金正恩第7次访华,朝鲜44年才等到一次国事规格,夫人8年来首次跟随 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2111210748059849253?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "列出历次领导人访津脉络，解释天津行程的考量",
+          "title": "金正恩逛天津拎走特产麻花、参观乳品公司现场喝牛奶,他首次对华国事访问为何去了天津? - 知乎",
+          "url": "https://www.zhihu.com/question/2111901218402591505/answer/2112219674675093774?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "sides": [],
+      "title": "金正恩结束访华乘专列离开天津，此次访华对朝鲜有哪些重要意义？",
+      "type": "verify",
+      "viewpoints": {
+        "oppose": "站内暂无明确该立场声音",
+        "support": "站内暂无明确该立场声音",
+        "undecided": "站内暂无明确该立场声音"
+      },
+      "web_evidence": {
+        "checked_at": "2026-12-05 02:26",
+        "query": "金正恩结束访华乘专列离开天津 此次访华对朝鲜有哪些重要意义 中朝双方联合公报或外交部 朝中社关于此访成果的正式通报 含是否签署协议 以及朝鲜官方媒体对访华意义…",
+        "status": "error"
+      }
+    },
+    {
+      "background": "2026年12月3日，MiniMax发布M4：总参数2.74万亿、激活660亿、支持百万上下文，主打昇腾950DT等国产芯片部署，并称部分基准登顶国产SOTA、前端能力看齐Opus 5.5。围绕这是否反驳了国模「蒸馏论」，站内展开讨论。",
+      "claim_type": "",
+      "consensus": "M4在3D及前端实测表现突出，且自身训练采用MOPD多教师蒸馏；权重尚未放出，跑分与吞吐多为官方口径，尚无第三方独立复现。",
+      "focus": "「比肩Opus 5.5」依据的是极细分项盲评还是主流总榜？M4自身使用蒸馏，能否反驳「只会蒸馏」？",
+      "gap": "M4权重放出后的许可证与下载链接、官方技术报告《Scaling Model Intelligence under Compute Constraints》全文，以及Design Arena、Code…",
+      "gap_link": {
+        "author": "AI探索家ZHQ",
+        "excerpt": "六、结论\n整件事里最值得记的不是 1589，也不是 2.74 万亿。",
+        "matched": [
+          "Scaling Model Intelligence",
+          "Compute Constraints",
+          "MiniMax"
+        ],
+        "title": "1589 除以 100 等于 16:MiniMax M4 那份 78 页报告里…",
+        "url": "https://zhuanlan.zhihu.com/p/2112161348775851959?utm_medium=openapi_platform&utm_source=b38f6831b176",
+        "votes": 1
+      },
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "MiniMax M4 权重 技术报告 Desig",
+      "item_generated_at": "2026-12-05 02:26",
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "「比肩Opus 5.5」依据的是极细分项盲评还是主流总榜？"
+      },
+      "question_url": "https://www.zhihu.com/question/2112081389369806955?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 9,
+      "reading": [
+        {
+          "reason": "点破「比肩」依据的细分盲评口径与过度思考问题",
+          "title": "如何评价Minimax 发布的模型 M4? - 知乎",
+          "url": "https://www.zhihu.com/question/2111840738552047329/answer/2111932050160759446?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "厘清蒸馏两层含义及权重未放出这一关键前提",
+          "title": "如何评价Minimax 发布的模型 M4? - 知乎",
+          "url": "https://www.zhihu.com/question/2111840738552047329/answer/2112168662778001364?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "sides": [],
+      "title": "如何评价minimax M4登顶国模sota，前端能力比肩opus5.5，算是有力反驳了蒸馏论吗？",
+      "type": "verify",
+      "viewpoints": {
+        "oppose": "站内暂无明确该立场声音",
+        "support": "站内暂无明确该立场声音",
+        "undecided": "站内暂无明确该立场声音"
+      },
+      "web_evidence": {
+        "checked_at": "2026-12-05 02:26",
+        "query": "如何评价minimax M4登顶国模sota 前端能力比肩opus5.5 算… M4权重放出后的许可证与下载链接 官方技术报告 Scaling Model I…",
+        "status": "error"
+      }
+    },
+    {
+      "background": "2026年12月4日，米哈游《原神》7.3版本「她所眷爱的世界」前瞻直播播出，PV披露女皇牺牲、神之心交摩拉克斯、反主回归、决战永恒超验统辖矩阵等情节。播出后社区集中解读PV信息与剧情走向，并争论前瞻信息量与创作方向。",
+      "claim_type": "inference",
+      "consensus": "双方都不否认PV抛出女皇牺牲、神之心交由摩拉克斯、反主回归、决战永恒超验统辖矩阵等关键剧情点，且都承认PV存在预告性剪辑。",
+      "focus": "前瞻PV给出的剧情信息，究竟是有效铺垫还是虚张声势，评价分歧集中在剧情质量判断上。",
+      "gap": "7.3版本正式上线后的完整剧情文本与任务对话，出处为12月16日游戏内实装内容及官方版本更新公告。",
+      "gap_link_checked": 1796408952.6114018,
+      "gap_query": "原神7.3 版本更新公告 剧情",
+      "item_generated_at": "2026-12-05 02:27",
+      "kanshan": {
+        "gif": "assets/ks-stroll.webp",
+        "line": "前瞻PV给出的剧情信息，究竟是有效铺垫还是虚张声势，评价分歧集中在剧情质量判断…"
+      },
+      "question_url": "https://www.zhihu.com/question/2112288864341696836?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "rank": 10,
+      "reading": [
+        {
+          "reason": "逐条拆解PV伏笔与女皇线逻辑，考据派代表",
+          "title": "如何评价2026年12月米哈游《原神》7.3版本前瞻直播【她所眷爱的世界】? - 知乎",
+          "url": "https://www.zhihu.com/question/2111949686353424731/answer/2112317686353078263?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "系统列出剧情质疑点，理解反方立场最直接",
+          "title": "2026 年的现在,你觉得《原神》提瓦特篇的真相与最终结局会是什么? - 知乎",
+          "url": "https://www.zhihu.com/question/2021284562819401575/answer/2112346588798531545?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "sides": [
+        {
+          "claim": "PV信息量巨大，女皇牺牲、钟离执掌神之心、双子重逢均是六年伏笔的回收，值得逐条考据并期待正片。",
+          "evidence": [
+            {
+              "excerpt": "而这是版本PV中透露的女皇，打算牺牲自己的计划，也与我在之前所预测的女皇可能以牺牲自己以牺牲自己为代价去对抗法涅斯是一…",
+              "title": "如何评价《原神》7.3版本「她所眷爱的世界」前瞻特别节目? - 知乎",
+              "url": "https://www.zhihu.com/question/2111429754339567015/answer/2112294193469118053?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "当然，也就一个大纳塔走向了，叠加点稻妻风味的反抗AI机器神明，而且鸡哥和小螺号也什么都没多说，基本上一个劲渲染勇者斗恶…",
+              "title": "如何评价2026年12月米哈游《原神》7.3版本前瞻直播【她所眷爱的世界】? - 知乎",
+              "url": "https://www.zhihu.com/question/2111949686353424731/answer/2112317686353078263?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "考据期待派"
+        },
+        {
+          "claim": "前瞻有效信息太少，编剧沉迷大场面决战，核心世界观谜题原地踏步，牺牲投票等桥段缺乏铺垫与逻辑。",
+          "evidence": [
+            {
+              "excerpt": "那高傲的龙却只如此回答: 「来自遥远世界的朋友啊，感谢你向我训示天外的事理」 「但在你眼中蒙昧的生灵，于我却是天地间全…",
+              "title": "2026 年的现在,你觉得《原神》提瓦特篇的真相与最终结局会是什么? - 知乎",
+              "url": "https://www.zhihu.com/question/2021284562819401575/answer/2112346588798531545?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "这次前瞻是核心主创人员出场，我姑且假设他们准确传达了自己的创作意图，而非配合PV欺诈放烟雾弹，来讨论一下最期待的冰神塑…",
+              "title": "如何评价《原神》7.3版本「她所眷爱的世界」前瞻特别节目? - 知乎",
+              "url": "https://www.zhihu.com/question/2111429754339567015/answer/2112314204795451054?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "剧情失望派"
+        }
+      ],
+      "title": "如何评价原神7.3版本前瞻特别节目（看完后）？",
+      "type": "dispute",
+      "viewpoints": {
+        "oppose": "前瞻有效信息太少，编剧沉迷大场面决战，核心世界观谜题原地踏步，牺牲投票等桥段缺乏铺垫与逻辑。",
+        "support": "PV信息量巨大，女皇牺牲、钟离执掌神之心、双子重逢均是六年伏笔的回收，值得逐条考据并期待正片。",
+        "undecided": "双方都不否认PV抛出女皇牺牲、神之心交由摩拉克斯、反主回归、决战永恒超验统辖矩阵等关键剧情点，且都承认PV存在预告性剪辑。"
+      }
     }
-  ]
+  ],
+  "notice": "当前展示的是 2026-12-05 由程序生成的简报快照，今日简报生成后自动切换。AI 内容仅供参考。",
+  "source": "fallback"
 }
