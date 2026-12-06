@@ -274,12 +274,13 @@ class IntegrationTests(unittest.TestCase):
             self.assertTrue(callable(app.get_brief))
             data = app.get_brief()          # 请求路径：不阻塞、不抛异常
             self.assertIsInstance(data, dict)
-            # CI 共享 runner 偶发调度抖动：后台线程完成首轮可能超过 2.5s，
-            # 放宽到 10s 窗口仍严格验证「非阻塞 + 最终触发」语义。
-            for _ in range(100):
-                if integ._last_report is not None:
-                    break
-                time.sleep(0.1)
+            # 确定性等待：join 真正的后台工作线程（enrichment-once），
+            # 而非固定墙钟轮询。CI 共享 runner 上首轮（含懒加载导入）可能
+            # 超过任意固定窗口，join 以实际完成为准，消除间歇性误报。
+            deadline = time.monotonic() + 60
+            for th in threading.enumerate():
+                if th.name == "enrichment-once":
+                    th.join(timeout=max(0.0, deadline - time.monotonic()))
             self.assertIsNotNone(integ._last_report)
         finally:
             integ.stop()
