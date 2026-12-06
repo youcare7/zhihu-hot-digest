@@ -57,6 +57,10 @@ async function fixtureServer({ failArchive = "", deepReadTopics = [deepReadTopic
       response.end(JSON.stringify(deepReadTopic));
       return;
     }
+    if (/^\/assets\/ks-[a-z]+\.webp$/.test(route)) {
+      response.end(Buffer.from("RIFF0000WEBPANIM" + route));
+      return;
+    }
     if (route === "/survey/") {
       response.end("<html><body>survey preserved</body></html>");
       return;
@@ -102,10 +106,13 @@ test("syncLocal 完整重建镜像且归档数据不同", async (t) => {
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
   const summary = await syncLocal({ originBase: origin, outputDir: output });
-  // 4 个根文件 + 两个归档各 3 个文件 + 2 个 deep-read 时间轴 + 1 个 deep-read 主题
-  assert.equal(summary.files, 13);
+  // 原有 13 个页面/数据文件 + 6 个看山动画素材
+  assert.equal(summary.files, 19);
   assert.deepEqual(summary.dates, dates);
   assert.deepEqual(summary.deepReadTopics, [deepReadTopicKey]);
+  assert.equal(summary.assets.length, 6);
+  const kanshan = await fs.readFile(path.join(output, "assets", "ks-idle.webp"));
+  assert.ok(kanshan.includes(Buffer.from("ANIM")));
   const first = await fs.readFile(path.join(output, "archive", dates[0], "data.js"), "utf8");
   const second = await fs.readFile(path.join(output, "archive", dates[1], "data.js"), "utf8");
   assert.notEqual(first, second);
@@ -120,7 +127,7 @@ test("空的 deep-read 时间轴是合法状态且可通过同步", async (t) =>
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
   const summary = await syncLocal({ originBase: origin, outputDir: output });
-  assert.equal(summary.files, 12);
+  assert.equal(summary.files, 18);
   assert.deepEqual(summary.deepReadTopics, []);
 });
 
@@ -143,11 +150,15 @@ test("镜像字节不变也产出逐文件验证证据", async (t) => {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), "mirror-evidence-test-"));
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
-  await syncLocal({ originBase: origin, outputDir: output });
-  const first = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey]);
-  const second = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey]);
-  assert.equal(first.count, 9);
-  assert.equal(first.files.length, 10); // 九个字节校验 + survey 可用性校验
+  const summary = await syncLocal({ originBase: origin, outputDir: output });
+  const first = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey], summary.assets);
+  const second = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey], summary.assets);
+  assert.equal(first.count, 15);
+  assert.equal(first.files.length, 16); // 十五个字节校验 + survey 可用性校验
+  const kanshanFile = first.files.find((item) => item.path === "assets/ks-idle.webp");
+  assert.equal(kanshanFile.status, "verified");
+  assert.equal(kanshanFile.expected_md5, kanshanFile.actual_md5);
+  assert.equal(kanshanFile.expected_sha256, kanshanFile.actual_sha256);
   const dataFile = first.files.find((item) => item.path === "data.js");
   assert.equal(dataFile.status, "verified");
   assert.equal(dataFile.http_status, 200);

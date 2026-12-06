@@ -10,6 +10,10 @@ const DEFAULT_MIRROR = "https://genuine-dove-d8gywlbm2e6dbc1b8-1533039364.tcloud
 const DEFAULT_ENV_ID = "genuine-dove-d8gywlbm2e6dbc1b8";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const KANSHAN_ASSETS = [
+  "assets/ks-idle.webp", "assets/ks-ball.webp", "assets/ks-stroll.webp",
+  "assets/ks-pc.webp", "assets/ks-hi.webp", "assets/ks-sleepy.webp",
+];
 
 function digest(value) {
   return crypto.createHash("md5").update(value).digest("hex");
@@ -139,6 +143,16 @@ async function writeSnapshotFile(stageDir, relativePath, raw) {
   await fs.writeFile(target, raw);
 }
 
+function validateAnimatedWebp(raw, relativePath) {
+  if (raw.length < 12 || raw.toString("ascii", 0, 4) !== "RIFF" ||
+      raw.toString("ascii", 8, 12) !== "WEBP") {
+    throw new Error(`看山素材不是 WebP：${relativePath}`);
+  }
+  if (!raw.includes(Buffer.from("ANIM"))) {
+    throw new Error(`看山素材不是动画 WebP：${relativePath}`);
+  }
+}
+
 async function downloadSnapshot(originBase, stageDir, fetchImpl = fetch) {
   await fs.mkdir(stageDir, { recursive: true });
   const rootPaths = ["index.html", "data.js", "timeline.js", "weekly/data.js"];
@@ -214,12 +228,19 @@ async function downloadSnapshot(originBase, stageDir, fetchImpl = fetch) {
     deepReadTopicKeys.push(topicKey);
   }
 
+  for (const relativePath of KANSHAN_ASSETS) {
+    const raw = await fetchBuffer(originBase, `/${relativePath}`, fetchImpl);
+    validateAnimatedWebp(raw, relativePath);
+    await writeSnapshotFile(stageDir, relativePath, raw);
+  }
+
   return {
     date: brief.date,
     generatedAt: brief.generated_at || "",
     dates,
     deepReadTopics: deepReadTopicKeys,
-    files: rootPaths.length + dates.length * 3 + 2 + deepReadTopicKeys.length,
+    assets: [...KANSHAN_ASSETS],
+    files: rootPaths.length + dates.length * 3 + 2 + deepReadTopicKeys.length + KANSHAN_ASSETS.length,
     dataMd5: digest(root["data.js"]),
   };
 }
@@ -300,7 +321,7 @@ async function publishSnapshot(stageDir, envId) {
   };
 }
 
-async function verifyPublished(mirrorBase, stageDir, dates, fetchImpl = fetch, deepReadTopics = []) {
+async function verifyPublished(mirrorBase, stageDir, dates, fetchImpl = fetch, deepReadTopics = [], assets = []) {
   const selected = new Set(dates);
   const archiveDates = [...selected];
   const samples = archiveDates.length > 1 ? [archiveDates[0], archiveDates[archiveDates.length - 1]] : archiveDates;
@@ -312,6 +333,7 @@ async function verifyPublished(mirrorBase, stageDir, dates, fetchImpl = fetch, d
     "deep-read/timeline.js", "deep-read/timeline.json",
     ...samples.map((date) => `archive/${date}/data.js`),
     ...deepReadSamples.map((topicKey) => `deep-read/${topicKey}.json`),
+    ...assets,
   ];
   const checkedFiles = [];
   for (const relativePath of paths) {
@@ -383,7 +405,7 @@ exports.main = async (event = {}) => {
     stageDir = await makeStaging(os.tmpdir(), "product-mirror");
     summary = await downloadSnapshot(originBase, stageDir);
     published = await publishSnapshot(stageDir, envId);
-    const verified = await verifyPublished(mirrorBase, stageDir, summary.dates, fetch, summary.deepReadTopics);
+    const verified = await verifyPublished(mirrorBase, stageDir, summary.dates, fetch, summary.deepReadTopics, summary.assets);
     const state = await reportMirrorState({
       status: "verified", briefDate: summary.date, generatedAt: summary.generatedAt,
       dataMd5: summary.dataMd5, targetUrl: mirrorBase, triggerSource, scheduledFor,

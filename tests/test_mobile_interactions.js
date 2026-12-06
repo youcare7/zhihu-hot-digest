@@ -164,3 +164,14 @@ assert(html.includes('font-size:clamp(2.25rem,4.2vw,3.5rem)'),
 assert(html.includes('.stage-status{font-size:clamp(1.75rem,8vw,2.25rem)}'),
   '移动封面状态文字不得超出卡片上方安全区');
 console.log('PASS 封面状态文字不被卡面遮挡');
+
+// 看山按条目恢复动画，归档使用根域名资源，并为减少动态效果与加载失败保留静态图。
+assert(html.includes('!reducedMotion.matches && /^assets\\/ks-[a-z0-9-]+\\.webp$/i.test(kanshanGif)'),
+  '看山动画必须校验本地 WebP 路径并尊重减少动态效果偏好');
+assert(html.includes('? `${v2DeepReadOrigin}/${kanshanGif}` : \'\';'),
+  '看山动画必须在首页、归档和独立 HTML 中使用可达资源根路径');
+assert(html.includes('portrait.src = animatedMascot || mascot;'),
+  '看山必须优先使用条目动画并保留静态图兜底');
+assert(html.includes("portrait.addEventListener('error'"),
+  '看山动画加载失败必须回退静态图');
+console.log('PASS 看山按条目播放动画且可安全降级');

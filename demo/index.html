@@ -2940,7 +2940,11 @@ function v2RenderLede(story, highlights, original) {
   const lede = v2LinkedCard(original, 'reading-lede v2-lede');
   const guide = element('div', 'v2-guide');
   const portrait = element('img');
-  portrait.src = mascot;
+  const kanshanGif = briefText(story.kanshan?.gif);
+  const animatedMascot = !reducedMotion.matches && /^assets\/ks-[a-z0-9-]+\.webp$/i.test(kanshanGif)
+    ? `${v2DeepReadOrigin}/${kanshanGif}` : '';
+  portrait.src = animatedMascot || mascot;
+  portrait.addEventListener('error', () => { portrait.src = mascot; }, { once: true });
   portrait.alt = '';
   guide.append(portrait, element('span', '', '看山锐评'));
   const points = element('div', 'v2-points');
