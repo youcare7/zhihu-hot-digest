@@ -111,9 +111,10 @@ def run_tests():
             assert 'src="timeline.js' in html
             assert 'window.TIMELINE_DATA' in html
             assert 'const timelineArchives' in html
-            assert 'archive.forEach' in html
+            assert 'const archiveIssues = archive' in html
+            assert 'function createArchiveDeck()' in html
             # XSS 防线：新版归档同样只经 textContent，禁止 innerHTML 拼接。
-            timeline_block = html.split('archive.forEach', 1)[1]
+            timeline_block = html.split('function createArchiveDeck()', 1)[1]
             assert 'innerHTML' not in timeline_block
             assert 'textContent' in timeline_block
             # 防幻觉红线：前端不得保留种子话题专属标记，数据里不得有 curated_seed。

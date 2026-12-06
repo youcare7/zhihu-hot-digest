@@ -222,11 +222,11 @@ with tempfile.TemporaryDirectory(prefix="bugfix-merge-") as temp:
 # 4. 前端渲染契约
 # ---------------------------------------------------------------------------
 html = app.INDEX_PATH.read_text(encoding="utf-8")
-block = html.split("archive.forEach", 1)[1]
+block = html.split("function createArchiveDeck()", 1)[1]
 check("前端有 URL 白名单", "function safeSourceLink(" in html)
 check("前端读取归档三态", "entry.status_counts" in html)
-check("归档日期可点击", "anchor.href = current ? '#top'" in block)
-check("前端格式化归档日期", "issueDate.slice(5).replace('-', '.')" in block)
+check("归档日期可点击", "location.assign('/archive/' + encodeURIComponent(issueDate) + '/#directory')" in block)
+check("前端格式化归档日期", "formattedIssue(day, false)" in html)
 check("前端状态类白名单", "const stateNames = { dispute:" in html)
 check("合订本区块无 innerHTML", "innerHTML" not in block)
 check("合订本区块仍用 textContent", "textContent" in block)

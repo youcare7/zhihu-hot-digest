@@ -211,7 +211,7 @@ class TestFrontendContract(unittest.TestCase):
         self.assertIn("id=\"insight-breakdown\"", self.html)
 
     def test_stamp_is_not_a_dead_button(self):
-        self.assertIn("function renderPlatformCitations", self.html)
+        self.assertIn("function v2Timeline", self.html)
         self.assertIn("function sourceCard", self.html)
         self.assertIn("const card = element('a', 'citation-card reference-keycap')", self.html)
         self.assertIn("card.href = reference.url", self.html)
@@ -232,7 +232,8 @@ class TestFrontendContract(unittest.TestCase):
     def test_pr11_xp_rendering_preserved(self):
         """多平台聚合在新版深读页中继续以真实引证卡呈现。"""
         for symbol in ["function platformSources", "story.cross_platform?.evidence",
-                       "function citationPlatform", "function renderPlatformCitations"]:
+                       "function citationPlatform", "function v2Timeline",
+                       "platformSources(story, original)"]:
             self.assertIn(symbol, self.html)
 
 

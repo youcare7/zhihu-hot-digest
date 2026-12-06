@@ -4,7 +4,8 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'demo');
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.join(projectRoot, 'demo');
 const args = process.argv.slice(2);
 let host = '127.0.0.1';
 let port = 7100;
@@ -46,25 +47,71 @@ const contentTypes = {
   '.webp': 'image/webp'
 };
 
+function send(response, body, type = 'text/plain; charset=utf-8', status = 200) {
+  response.writeHead(status, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  response.end(body);
+}
+
+function safeJson(data) {
+  return JSON.stringify(data).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e')
+    .replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
+}
+
 const server = http.createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (pathname === '/deep-read/timeline.json' || pathname === '/deep-read/timeline.js') {
+      let data;
+      try {
+        const candidate = JSON.parse(await readFile(path.join(projectRoot, 'data', 'deep_read', 'timeline.json'), 'utf8'));
+        if (candidate?.schema_version === 'deep_read_timeline.v1' && Array.isArray(candidate.topics)
+            && candidate.topic_count === candidate.topics.length) data = candidate;
+      } catch { /* 本地没有已发布审核快照时，保持明确空态。 */ }
+      data ||= { schema_version: 'deep_read_timeline.v1', generated_at: '', topic_count: 0, topics: [] };
+      if (pathname.endsWith('.json')) send(response, safeJson(data), contentTypes['.json']);
+      else send(response, 'window.DEEP_READ_TIMELINE_DATA = ' + safeJson(data) + ';', contentTypes['.js']);
+      return;
+    }
+    const archiveRoute = pathname.match(/^\/archive\/(\d{4}-\d{2}-\d{2})\/(|data\.js|timeline\.js)$/);
+    if (archiveRoute) {
+      const [, issueDate, asset] = archiveRoute;
+      const parsedDate = new Date(issueDate + 'T00:00:00Z');
+      if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== issueDate) {
+        send(response, 'Not Found', undefined, 404);
+        return;
+      }
+      let archive;
+      try {
+        archive = JSON.parse(await readFile(path.join(projectRoot, 'data', 'archive', issueDate + '.json'), 'utf8'));
+      } catch { /* 不存在的归档必须保持 404，不能回落到今日。 */ }
+      if (!archive || archive.date !== issueDate || !Array.isArray(archive.items) || !archive.items.length) {
+        send(response, 'Not Found', undefined, 404);
+        return;
+      }
+      if (asset === 'data.js') {
+        send(response, 'window.BRIEF_DATA = ' + safeJson(archive) + ';', contentTypes['.js']);
+      } else if (asset === 'timeline.js') {
+        send(response, await readFile(path.join(root, 'timeline.js')), contentTypes['.js']);
+      } else {
+        send(response, await readFile(path.join(root, 'index.html')), contentTypes['.html']);
+      }
+      return;
+    }
     let filePath = path.resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
     if (!filePath.startsWith(root + path.sep)) {
-      response.writeHead(403);
-      response.end('Forbidden');
+      send(response, 'Forbidden', undefined, 403);
       return;
     }
     if ((await stat(filePath)).isDirectory()) filePath = path.join(filePath, 'index.html');
     const body = await readFile(filePath);
-    response.writeHead(200, {
-      'Content-Type': contentTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-store'
-    });
-    response.end(body);
+    send(response, body, contentTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
   } catch (error) {
-    response.writeHead(error.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end(error.code === 'ENOENT' ? 'Not Found' : 'Internal Server Error');
+    send(response, error.code === 'ENOENT' ? 'Not Found' : 'Internal Server Error', undefined,
+      error.code === 'ENOENT' ? 404 : 500);
   }
 });
 
