@@ -53,6 +53,31 @@ _KIND_FALLBACK: tuple[tuple[str, re.Pattern], ...] = (
     ("milestone", re.compile(r"减半|ETF|里程碑|暴雷|上线|诞生")),
 )
 
+# 查询模板按场景分流：财经保留涨跌/政策/减半；科技/文娱/体育/健康用各自的历史召回词。
+# kind 仍完全由规则推出（模板词优先），模型不得生成。
+_TEMPLATES_BY_SCENE: dict[str, tuple[tuple[str, str], ...]] = {
+    "finance": _TEMPLATES,
+    "tech": (("历史 突破", "up"), ("首次 发布", "milestone"),
+             ("历代 回顾", "milestone"), ("事故 调查", "down")),
+    "ent": (("前作 票房", "up"), ("系列 回顾", "milestone"),
+            ("上映 历史", "milestone"), ("预售 纪录", "up")),
+    "sports": (("历届 夺冠", "up"), ("生涯 回顾", "milestone"),
+               ("历史 纪录", "up"), ("禁赛 处罚", "policy")),
+    "health": (("历史 事件", "policy"), ("监管 处罚", "policy"),
+               ("召回 下架", "down"), ("获批 上市", "milestone")),
+}
+
+
+def templates_for(scene: str) -> tuple[tuple[str, str], ...]:
+    return _TEMPLATES_BY_SCENE.get(scene, _TEMPLATES) + _RETRO_TEMPLATES
+
+
+# 实体回顾族（2 词）：命中「上次爆火/历年回顾」这类同实体历史复发事件。
+# 代价控制：每场景 4+2=6 查询/条，单轮过闸 5 条＝30 attempt（日帽 50 够 1.6 轮）。
+_RETRO_TEMPLATES: tuple[tuple[str, str], ...] = (
+    ("上次 爆火", "up"), ("历年 回顾", "milestone"),
+)
+
 
 def extract_occurrence(text: str) -> tuple[str, str, str] | None:
     """返回 (sort_key, display_date, precision)；抽不到真实发生时间→None（丢弃候选）。"""
@@ -114,28 +139,50 @@ def clip_words(text: str, limit: int) -> str:
 
 
 _LEAD_RE = re.compile(
-    r"^(如何看待|怎么看|怎样看待|如何评价|据报道|据悉|网友|媒体|曝|突发|最新|刚刚|热搜|为什么|为啥|是否|能不能|会不会)+")
+    r"^(如何看待|怎么看|怎样看待|如何评价|据报道|据悉|网友|媒体|曝|突发|最新|刚刚|热搜|为什么|为啥|是否|能不能|会不会"
+    r"|据[^，。？！?,]{0,12}报道|路透社|美联社|新华社|央视|记者|获悉)+")
 _PRICE_TAIL_RE = re.compile(r"(美元|元/|万元|亿元|跌破|涨破|报价|跌幅|涨幅|%|％|\d+\s*万|\d+\s*亿)")
 _CLAUSE_SPLIT_RE = re.compile(r"[，。？！?!,：:；;「」“”]")
+# 观点/表态尾句：只保留表态主体（人名/机构），不把整句观点当实体
+_OPINION_RE = re.compile(r"(不认同|认同|认为|回应|宣布|表示|指出|谈及|谈到|质疑|反对|支持|否认|透露|预测|警告|称)")
+# 文娱/影视尾句：预售/票房/定档等营销尾缀不是实体
+_ENT_TAIL_RE = re.compile(r"(预售|票房|点映|定档|开播|上映|首日).*$")
+_POSSESSIVE_RE = re.compile(r"[的里中]")
+# 时间尾句（在今年十月完成…）与危害尾句（致数百人死亡…）不是实体
+_TIME_TAIL_RE = re.compile(r"(在今年|在去年|在明年|于今年|于去年|今年|去年|明年|近日|日前|上周|本月|年内).*$")
+_HARM_TAIL_RE = re.compile(r"(致|导致|造成|死亡|中毒|召回|下架).*$")
 
 
 def history_title_core(title: str) -> str:
-    """去媒介导语 + 去价格尾句后的实体主干。"""
-    t = str(title or "").strip().lstrip("「“\"'《【")
+    """去媒介导语 + 去观点尾句 + 去价格/文娱尾句后的实体主干。"""
+    t = str(title or "").strip().lstrip(" 「“\"'《【")
     t = _LEAD_RE.sub("", t)
+    m = _OPINION_RE.search(t)
+    if m and m.start() >= 2:
+        t = t[: m.start()]  # 只留表态主体（钟南山/张雪…），观点整句不是实体
     clauses = [c for c in _CLAUSE_SPLIT_RE.split(t) if c.strip()]
     while len(clauses) > 1 and _PRICE_TAIL_RE.search(clauses[-1]):
         clauses.pop()
     core = "，".join(clauses[:2]) if clauses else t
     core = re.sub(r"(跌破|涨破|突破|报价|报|日内|跌超|涨超)?\s*\d+(?:\.\d+)?\s*(?:美元|元|万|亿|%|％).*$", "", core)
-    return core[:16].strip("，")
+    core = _ENT_TAIL_RE.sub("", core)
+    for rx in (_TIME_TAIL_RE, _HARM_TAIL_RE):
+        m = rx.search(core)
+        if m and m.start() >= 2:
+            core = core[: m.start()]
+    m = _POSSESSIVE_RE.search(core)
+    if m and m.start() >= 2:
+        core = core[: m.start()]  # 「AI 剧里的人脸…」→「AI 剧」
+    core = core.rstrip("》」”\"'】")
+    return core[:16].strip("， ")
 
 
 _SCENE_KINDS: tuple[tuple[str, re.Pattern], ...] = (
-    ("finance", re.compile(r"比特币|以太坊|币|股|基金|财报|利润|营收|央行|利率|关税|ETF|减半|黄金|汇率|上市|融资")),
+    ("finance", re.compile(r"比特币|以太坊|币|股|基金|财报|利润|营收|央行|利率|关税|ETF|减半|黄金|汇率|上市|融资|投资|建厂|开工|工厂")),
     ("tech", re.compile(r"AI|模型|芯片|量子|加密|算法|开源|手机|系统|卫星|火箭|电池|算力|互联网|软件")),
     ("ent", re.compile(r"电影|剧|预售|票房|导演|演员|综艺|专辑|演唱会|动漫|游戏|复联|流浪地球")),
     ("sports", re.compile(r"足球|篮球|世界杯|奥运|联赛|球队|球员|教练|夺冠|电竞|斯诺克|乒乓")),
+    ("health", re.compile(r"制药|保健品|红曲|疫苗|药企|药品")),
 )
 _BRAIN_TEASER_RE = re.compile(r"如果|假设|脑洞|穿越|你会|给你|重来|选择|还是")
 
@@ -401,12 +448,12 @@ class HistoryScheduler:
         core = history_title_core(title)
         item_qid = question_id_of(item.get("question_url") or "")
         raw: list[tuple[dict, str]] = []
-        for suffix, tkind in _TEMPLATES:
+        for suffix, tkind in templates_for(kind):
             if time.monotonic() >= deadline:
                 break
             try:
                 with self._stage_ctx():
-                    for r in app.api_search(f"{core} {suffix}", 8, archive=False):
+                    for r in app.api_search(f"{core} {suffix}", 6, archive=False):
                         raw.append((r, tkind))
             except Exception as exc:
                 self.log(f"历史轴：搜索失败（{core} {suffix}）：{exc}")
@@ -478,8 +525,11 @@ class HistoryScheduler:
                 continue  # 抽不到真实发生时间即丢弃（不拿 EditTime 冒充）
             sort_key, display, precision = occ
             body = ctext or ctitle
-            if core and core not in body and core not in ctitle:
-                continue  # 实体命中（零模型相关性）
+            # 实体命中（零模型相关性）：忽略空格差异（「AI 剧」vs「AI剧」）
+            core_ns = re.sub(r"\s+", "", core)
+            if core_ns and core_ns not in re.sub(r"\s+", "", body) \
+                    and core_ns not in re.sub(r"\s+", "", ctitle):
+                continue
             out.append({
                 "title": ctitle, "text": body, "url": url,
                 "votes": int(r.get("VoteCount") or r.get("votes") or 0),
