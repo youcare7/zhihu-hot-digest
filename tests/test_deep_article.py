@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """深度文章功能单测：F1-F7 清洗、两阶段兜底、引用校验、三层字数状态机、
-调度器门控/排序/预算、写回三件套、条件配额默认与云函数字段接线（裁决 1/2/3 全覆盖）。
+调度器门控/排序/预算、写回三件套、Kimi 写文配额归属与云函数字段接线。
 
 运行：python -m unittest tests.test_deep_article -v
 """
@@ -57,8 +57,8 @@ def good_article():
 
 
 class FakeLedger:
-    def __init__(self, limit=105, used=0, deep_attempts=0):
-        self.limits = {"zhida": limit}
+    def __init__(self, limit=60, used=0, deep_attempts=0):
+        self.limits = {"kimi": limit}
         self._used = used
         self._deep = deep_attempts
         self._current = "main"
@@ -71,8 +71,8 @@ class FakeLedger:
         return self._used
 
     def snapshot(self):
-        return {"resources": {"zhida": {
-            "used": self._used, "limit": self.limits["zhida"],
+        return {"resources": {"kimi": {
+            "used": self._used, "limit": self.limits["kimi"],
             "stages": {"deep": {"attempts": self._deep}}}}}
 
     @contextlib.contextmanager
@@ -108,9 +108,12 @@ class FakeApp:
             make_result(url="https://www.zhihu.com/question/123/answer/458"),
         ]
         self._QUOTA = FakeLedger()
-        self.QUOTA_LIMITS = {"zhida": 105}
+        self.QUOTA_LIMITS = {"kimi": 60, "zhida": 80}
         self.ZHIHU_BASE = "https://developer.zhihu.com"
         self.ZHIDA_MODEL = "zhida-fast-1p5"
+        self.MOONSHOT_API_KEY = "test-key"
+        self.MOONSHOT_BASE_URL = "https://api.moonshot.cn/v1"
+        self.MOONSHOT_MODEL = "kimi-k3.1-pro"
         self._STATE_LOCK = threading.Lock()
         self._BRIEF_CACHE_KEY = "sentinel"
         self._BRIEF_CACHE_DATA = {"sentinel": True}
@@ -143,10 +146,11 @@ class FakeApp:
             time.sleep(self.search_delay)
         return list(self.search_results)
 
-    def _chat_with_retry(self, url, headers, payload, label):
+    def _chat(self, url, headers, payload, label):
+        # 配额计数由 deep_article._kimi_chat 在每次 HTTP 前 attempt("kimi") 完成，
+        # 这里只模拟单次 HTTP：记录 payload、按 chat_error 抛错或返回内容。
         self.chat_calls.append(payload)
-        if not self._QUOTA.attempt("zhida"):
-            raise RuntimeError("quota exhausted")
+        self.last_chat_url = url
         if self.chat_error:
             raise RuntimeError(self.chat_error)
         return self.chat_response
@@ -400,6 +404,15 @@ class SchedulerTest(unittest.TestCase):
                           "items": [{"rank": 1, "title": "测试话题甲", "type": "dispute"}]})
         self.assertEqual(sched.run_once().stop_reason, "curated")
 
+    def test_no_kimi_key_clean_skip(self):
+        app = FakeApp(self.tmp)
+        app.MOONSHOT_API_KEY = ""
+        _, sched = self.make_scheduler(app)
+        report = sched.run_once()
+        self.assertEqual(report.stop_reason, "no_kimi_key")
+        self.assertEqual(app.chat_calls, [])
+        self.assertEqual(app.search_calls, [])
+
     def test_dispute_first_rank_ascending(self):
         items = [
             {"rank": 1, "title": "共识话题", "type": "consensus", "question_url": "https://www.zhihu.com/question/9"},
@@ -491,6 +504,9 @@ class SchedulerTest(unittest.TestCase):
         data = json.loads(path.read_text(encoding="utf-8"))
         deep = data["items"][0]["deep_article"]
         self.assertEqual(deep["source_mode"], "search")
+        self.assertEqual(deep["engine"], "kimi")
+        self.assertEqual(deep["model"], "kimi-k3.1-pro")
+        self.assertIn("moonshot", app.last_chat_url)
         self.assertTrue(deep["sources"])
         self.assertTrue(all(s["url"].startswith("https://www.zhihu.com/") or
                             s["url"].startswith("https://zhuanlan.zhihu.com/") for s in deep["sources"]))
@@ -581,10 +597,15 @@ class WiringAndQuotaDefaultTest(unittest.TestCase):
         env.update({"MOCK_MODE": "1", "ENRICH_ENABLED": "0", "READ_ONLY_WEB": "1",
                     "PYTHONIOENCODING": "utf-8"})
         env.pop("QUOTA_ZHIDA_DAILY", None)
+        env.pop("QUOTA_KIMI_DAILY", None)
+        env.pop("KIMI_DEEP_BUDGET", None)
         env.pop("DEEP_ARTICLE_ENABLED", None)
         env.update(extra_env)
         code = ("import app,json;print(json.dumps({"
-                "'zhida':app.QUOTA_LIMITS['zhida'],'deep':app.ZHIDA_DEEP_BUDGET,"
+                "'zhida':app.QUOTA_LIMITS['zhida'],'kimi':app.QUOTA_LIMITS['kimi'],"
+                "'deep':app.KIMI_DEEP_BUDGET,"
+                "'kimi_deep_stage':app._QUOTA.stage_budgets.get('kimi',{}).get('deep'),"
+                "'zhida_has_deep':'deep' in app._QUOTA.stage_budgets.get('zhida',{}),"
                 "'enabled':app.DEEP_ARTICLE_ENABLED,"
                 "'reuse_has_deep':'deep_article' in app._REUSE_ENRICH_FIELDS,"
                 "'archive_has_deep':'deep_article' in app.ARCHIVE_FIELDS}))")
@@ -596,10 +617,16 @@ class WiringAndQuotaDefaultTest(unittest.TestCase):
     def test_off_default_80(self):
         self.assertEqual(self.run_import({"DEEP_ARTICLE_ENABLED": "0"})["zhida"], 80)
 
-    def test_on_default_105(self):
+    def test_on_zhida_decoupled_80(self):
         out = self.run_import({"DEEP_ARTICLE_ENABLED": "1"})
-        self.assertEqual(out["zhida"], 105)
+        self.assertEqual(out["zhida"], 80)   # 深读改走 Kimi，zhida 不再随开关抬升
+        self.assertEqual(out["kimi"], 60)
         self.assertEqual(out["deep"], 25)
+
+    def test_kimi_deep_stage_wired(self):
+        out = self.run_import({"DEEP_ARTICLE_ENABLED": "1"})
+        self.assertEqual(out["kimi_deep_stage"], 25)
+        self.assertFalse(out["zhida_has_deep"], "deep 阶段不应再挂在 zhida 资源下")
 
     def test_explicit_env_wins(self):
         out = self.run_import({"DEEP_ARTICLE_ENABLED": "1", "QUOTA_ZHIDA_DAILY": "120"})

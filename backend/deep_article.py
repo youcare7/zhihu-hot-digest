@@ -72,7 +72,7 @@ class DeepArticleConfig:
 def default_config() -> DeepArticleConfig:
     return DeepArticleConfig(
         enabled=os.environ.get("DEEP_ARTICLE_ENABLED", "0") == "1",
-        budget=_env_int("ZHIDA_DEEP_BUDGET", 25, minimum=0),
+        budget=_env_int("KIMI_DEEP_BUDGET", 25, minimum=0),
         max_topics=_env_int("DEEP_MAX_TOPICS", 10, minimum=1),
         max_answers=_env_int("DEEP_MAX_ANSWERS", 10, minimum=2),
         answer_clip=_env_int("DEEP_ANSWER_CLIP", 300, minimum=80),
@@ -597,24 +597,25 @@ class DeepArticleScheduler:
         self.state = _ItemState(data_dir / STATE_NAME, config.max_attempts_per_item)
         self.last_report = DeepArticleReport()
 
-    # ------------------------------------------------------------ 配额
+    # ------------------------------------------------------------ 配额（kimi 资源）
     def _stage_left(self) -> int:
-        """deep 阶段剩余预算（手动 enforcement：账本 allow_borrow=True 不自律）。"""
+        """deep 阶段剩余预算（手动 enforcement：账本 allow_borrow=True 不自律）。
+        写文引擎已换 Kimi，配额计 kimi 资源，不再占用 zhida。"""
         ledger = getattr(self.app, "_QUOTA", None)
         if ledger is None:
             return 0
         try:
-            if hasattr(ledger, "remaining") and ledger.remaining("zhida") <= 0:
+            if hasattr(ledger, "remaining") and ledger.remaining("kimi") <= 0:
                 return 0
             snap = ledger.snapshot() if hasattr(ledger, "snapshot") else {}
-            stages = (snap.get("resources", {}).get("zhida", {}) or {}).get("stages", {})
+            stages = (snap.get("resources", {}).get("kimi", {}) or {}).get("stages", {})
             used = int((stages.get("deep") or {}).get("attempts", 0))
             return max(0, self.config.budget - used)
         except Exception:
             # 账本接口异常时退化为全局余量检查，宁可少跑不可超烧
             try:
-                return 1 if ledger.used("zhida") < getattr(
-                    self.app, "QUOTA_LIMITS", {}).get("zhida", 80) else 0
+                return 1 if ledger.used("kimi") < getattr(
+                    self.app, "QUOTA_LIMITS", {}).get("kimi", 60) else 0
             except Exception:
                 return 0
 
@@ -639,6 +640,12 @@ class DeepArticleScheduler:
         app = self.app
         if not self.config.enabled:
             report.stop_reason = "disabled"
+            self.last_report = report
+            return report
+
+        # 写文引擎走 Kimi：密钥缺失时整轮干净跳过，不烧搜索配额、不进逐条失败退避。
+        if not self._kimi_settings(app)[2]:
+            report.stop_reason = "no_kimi_key"
             self.last_report = report
             return report
 
@@ -701,7 +708,7 @@ class DeepArticleScheduler:
         ledger = getattr(self.app, "_QUOTA", None)
         try:
             snap = ledger.snapshot()
-            stages = (snap.get("resources", {}).get("zhida", {}) or {}).get("stages", {})
+            stages = (snap.get("resources", {}).get("kimi", {}) or {}).get("stages", {})
             return int((stages.get("deep") or {}).get("attempts", 0))
         except Exception:
             return 0
@@ -756,10 +763,10 @@ class DeepArticleScheduler:
             report.stop_reason = "quota_exhausted"
             return False
 
-        article = self._synthesize(app, item, candidates)
+        article = self._synthesize(app, item, candidates, deadline)
         if article is None:
             # 生成失败要进退避（record_failure），避免每轮反复烧配额重试坏条目。
-            raise RuntimeError("深读生成失败（直答重试耗尽或配额不足）")
+            raise RuntimeError("深读生成失败（Kimi 重试耗尽或配额不足）")
         validated = validate_and_renumber(article, len(candidates))
         if validated is None:
             raise RuntimeError("深读结构校验未通过（引用越界或正文过短）")
@@ -769,7 +776,7 @@ class DeepArticleScheduler:
         def _resynth(a: dict) -> dict | None:
             if self._stage_left() <= 0:
                 return None
-            rewritten = self._synthesize(app, item, candidates, compress=True)
+            rewritten = self._synthesize(app, item, candidates, deadline, compress=True)
             if rewritten is None:
                 return None
             revalidated = validate_and_renumber(rewritten, len(candidates))
@@ -806,35 +813,73 @@ class DeepArticleScheduler:
             "answer_count": len(candidates),
             "generated_at": app.now_str() if hasattr(app, "now_str") else "",
             "source_mode": "search",
-            "model": getattr(app, "ZHIDA_MODEL", "zhida-fast-1p5"),
+            "engine": "kimi",
+            "model": self._kimi_model(app),
         }
         self._write_back(app, item, deep_article)
         return True
 
-    # ------------------------------------------------------------ 模型
-    def _synthesize(self, app: Any, item: dict, candidates: list[Candidate],
-                    *, compress: bool = False) -> dict | None:
-        prompt = self._build_prompt(item, candidates, compress=compress)
-        messages = [{"role": "user", "content": prompt}]
-        for attempt in range(1, self.config.retry_times + 1):
-            if self._stage_left() <= 0:
+    # ------------------------------------------------------------ 模型（Kimi）
+    def _kimi_settings(self, app: Any) -> tuple[str, str, str]:
+        """复用 deep_read 同款 MOONSHOT 配置（不碰 kimi_audit.py）。"""
+        base = (getattr(app, "MOONSHOT_BASE_URL", None)
+                or os.environ.get("MOONSHOT_BASE_URL", "https://api.moonshot.cn/v1")).rstrip("/")
+        model = (getattr(app, "MOONSHOT_MODEL", None)
+                 or os.environ.get("MOONSHOT_MODEL", "kimi-k3.1-pro"))
+        key = (getattr(app, "MOONSHOT_API_KEY", None)
+               or os.environ.get("MOONSHOT_API_KEY", "")).strip()
+        return base, model, key
+
+    def _kimi_model(self, app: Any) -> str:
+        return self._kimi_settings(app)[1]
+
+    def _kimi_chat(self, app: Any, prompt: str, deadline: float) -> str | None:
+        """走 Kimi（MOONSHOT）OpenAI 兼容端点写文。每次 HTTP 尝试前计 kimi 配额，
+        局部 deadline + 429/5xx 有界退避；底层复用 app._chat，不改 kimi_audit.py。"""
+        base, model, key = self._kimi_settings(app)
+        if not key:
+            self.log("深读：MOONSHOT_API_KEY 未配置，跳过 Kimi 写文")
+            return None
+        url = base + "/chat/completions"
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        payload = {"model": model,
+                   "messages": [{"role": "user", "content": prompt}],
+                   "stream": False}
+        attempts = max(1, self.config.retry_times)
+        for attempt in range(1, attempts + 1):
+            if time.monotonic() >= deadline or self._stage_left() <= 0:
                 return None
-            try:
-                with self._stage_ctx():
-                    text = app._chat_with_retry(
-                        app.ZHIHU_BASE + "/v1/chat/completions",
-                        app.zhihu_headers(),
-                        {"model": getattr(app, "ZHIDA_MODEL", "zhida-fast-1p5"),
-                         "messages": messages, "stream": False},
-                        "深读生成",
-                    )
-                parsed = app.extract_json(text)
-                return parsed if isinstance(parsed, dict) else None
-            except Exception as exc:
-                if attempt >= self.config.retry_times:
-                    self.log(f"深读：直答调用失败（已达重试上限）：{exc}")
+            with self._stage_ctx():
+                ledger = getattr(app, "_QUOTA", None)
+                if ledger is not None and not ledger.attempt("kimi"):
                     return None
+                try:
+                    return app._chat(url, headers, payload, "深读生成(Kimi)")
+                except Exception as exc:
+                    msg = str(exc)
+                    transient = ("429" in msg or "timeout" in msg.lower()
+                                 or any(code in msg for code in ("500", "502", "503", "504")))
+                    if not transient or attempt >= attempts:
+                        self.log(f"深读：Kimi 调用失败（已达重试上限）：{exc}")
+                        return None
+                    wait = min(30, 2 * (2 ** (attempt - 1)))
+                    if time.monotonic() + wait >= deadline:
+                        return None
+                    time.sleep(wait)
         return None
+
+    def _synthesize(self, app: Any, item: dict, candidates: list[Candidate],
+                    deadline: float, *, compress: bool = False) -> dict | None:
+        prompt = self._build_prompt(item, candidates, compress=compress)
+        text = self._kimi_chat(app, prompt, deadline)
+        if text is None:
+            return None
+        try:
+            parsed = app.extract_json(text)
+        except Exception as exc:
+            self.log(f"深读：Kimi 输出解析失败：{exc}")
+            return None
+        return parsed if isinstance(parsed, dict) else None
 
     def _build_prompt(self, item: dict, candidates: list[Candidate],
                       *, compress: bool = False) -> str:

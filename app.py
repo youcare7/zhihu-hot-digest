@@ -563,20 +563,15 @@ def _atomic_write_text(path: pathlib.Path, content: str) -> None:
 # 修订版方案 P1 前置（reviews/2026-11-19/zhihu_top15_optimization_plan_审查修订版_2026-11-19.md）：
 # 接入任何新接口（如全网搜索）之前，必须先有按日计数与上限熔断，
 # 防止补跑/重试连带打满官方配额（热榜 100 / 搜索 5000 / 直答 100，次/用户/天）。
-# ---- 深度文章功能（feat/deep-article，2026-12；裁决 1：条件抬升 zhida 默认守卫）----
+# ---- 深度文章功能（feat/deep-article，2026-12；写文引擎走 Kimi，计 kimi 资源）----
 DEEP_ARTICLE_ENABLED = os.environ.get("DEEP_ARTICLE_ENABLED", "0") == "1"
-ZHIDA_DEEP_BUDGET = _env_int("ZHIDA_DEEP_BUDGET", 25, minimum=0)
+KIMI_DEEP_BUDGET = _env_int("KIMI_DEEP_BUDGET", 25, minimum=0)
 
 QUOTA_LIMITS = {
     "hot_list": _env_int("QUOTA_HOT_LIST_DAILY", 100, minimum=0),
     "search": _env_int("QUOTA_SEARCH_DAILY", 2000, minimum=0),
-    # 开关关=80（与既有行为一致）；开关开=80+深读预算，自动覆盖 deep 阶段。
-    # 显式 env QUOTA_ZHIDA_DAILY 仍然最高优先（_env_int 第二参只是缺省值）。
-    "zhida": _env_int(
-        "QUOTA_ZHIDA_DAILY",
-        80 + (ZHIDA_DEEP_BUDGET if DEEP_ARTICLE_ENABLED else 0),
-        minimum=0,
-    ),
+    # 深读写文已改走 Kimi（kimi 资源），不再占用直答；zhida 维持官方免费 80/天，与深读开关解耦。
+    "zhida": _env_int("QUOTA_ZHIDA_DAILY", 80, minimum=0),
     "model_alt": _env_int("QUOTA_MODEL_ALT_DAILY", 500, minimum=0),
     # 全网搜索试点前保持 0 = 完全禁用；试点时按需调大并配合试点规范上线
     "web_search": _env_int("QUOTA_WEB_SEARCH_DAILY", 0, minimum=0),
