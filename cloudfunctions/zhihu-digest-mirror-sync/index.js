@@ -207,15 +207,29 @@ async function downloadSnapshot(originBase, stageDir, fetchImpl = fetch) {
     throw new Error("deep-read 时间轴两种导出 topic_count 不一致");
   }
   const deepReadTopics = Array.isArray(deepReadTimelineJs.topics) ? deepReadTimelineJs.topics : [];
-  if (deepReadTimelineJs.topic_count !== deepReadTopics.length) {
+  const deepReadIndex = Array.isArray(deepReadTimelineJson.topics) ? deepReadTimelineJson.topics : [];
+  if (deepReadTimelineJs.topic_count !== deepReadTopics.length ||
+      deepReadTimelineJson.topic_count !== deepReadIndex.length) {
     throw new Error("deep-read 时间轴 topic_count 与 topics 不一致");
+  }
+  const fullKeys = deepReadTopics.map((topic) => String((topic && topic.topic_key) || ""));
+  const indexKeys = deepReadIndex.map((topic) => String((topic && topic.topic_key) || ""));
+  if (new Set(fullKeys).size !== fullKeys.length || new Set(indexKeys).size !== indexKeys.length ||
+      fullKeys.length !== indexKeys.length || fullKeys.some((key) => !indexKeys.includes(key))) {
+    throw new Error("deep-read 时间轴两种导出 topic_key 集合不一致");
+  }
+  for (const topic of deepReadIndex) {
+    // 旧完整索引进站时短暂兼容；新索引进站必须明确标记为轻量投影。
+    if (topic?.index_only !== true && !Array.isArray(topic?.events)) {
+      throw new Error("deep-read/timeline.json 缺少轻量索引标记或完整事件");
+    }
   }
   await writeSnapshotFile(stageDir, "deep-read/timeline.js", deepReadTimelineJsRaw);
   await writeSnapshotFile(stageDir, "deep-read/timeline.json", deepReadTimelineJsonRaw);
   const deepReadTopicKeys = [];
   for (const topic of deepReadTopics) {
     const topicKey = String((topic && topic.topic_key) || "");
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(topicKey)) {
+    if (!/^[A-Za-z0-9._-]{1,128}$/.test(topicKey)) {
       throw new Error(`deep-read topic_key 不合法：${topicKey}`);
     }
     const raw = await fetchBuffer(originBase, `/deep-read/${topicKey}.json`, fetchImpl);

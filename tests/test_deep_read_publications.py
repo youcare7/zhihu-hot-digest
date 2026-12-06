@@ -55,9 +55,15 @@ class DeepReadPublicationTests(unittest.TestCase):
 
         timeline = DeepReadPublicationStore(Transport()).timeline()
         self.assertEqual(timeline["topic_count"], 1)
-        self.assertIsNone(timeline["topics"][0]["events"][0]["occurred_on"])
-        self.assertEqual(timeline["topics"][0]["events"][0]["sources"][0]["source_updated_at"], "2026-12-05T00:00:00+00:00")
+        self.assertTrue(timeline["topics"][0]["index_only"])
+        self.assertNotIn("events", timeline["topics"][0])
+        self.assertEqual(timeline["topics"][0]["event_count"], 1)
+        self.assertEqual(timeline["topics"][0]["occurrence_count"], 0)
         self.assertTrue(valid_timeline(timeline))
+        full = DeepReadPublicationStore(Transport()).timeline(full=True)
+        self.assertIsNone(full["topics"][0]["events"][0]["occurred_on"])
+        self.assertEqual(full["topics"][0]["events"][0]["sources"][0]["source_updated_at"], "2026-12-05T00:00:00+00:00")
+        self.assertTrue(valid_timeline(full))
 
     def test_pending_topics_honors_single_select_transport_contract(self):
         class Transport:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import inspect
 import ipaddress
 import json
 import math
@@ -350,7 +351,7 @@ _HOT_ITEM_FIELDS = ("Title", "Url", "Hot")
 # 归档字段白名单：scripts/daily_archive.py 的 FIELDS 与定时任务归档共用同一常量，
 # 扩字段（如锐评/楼中楼/交叉验证）只需改这一处。
 ARCHIVE_FIELDS = (
-    "rank", "title", "question_url", "type", "claim_type", "background",
+    "rank", "title", "question_url", "topic_key", "type", "claim_type", "background",
     "focus", "consensus", "sides", "gap", "reading", "web_evidence",
     "punch", "kanshan", "lou", "vote", "quotes", "crosscheck", "cross_platform",
     "deep_article", "history_timeline",
@@ -404,7 +405,8 @@ _SEARCH_ARCHIVE = None  # 可选服务端归档；默认关闭，生产传输需
 
 
 def api_search(query: str, count: int = SEARCH_COUNT, *,
-               archive: bool = True, anchor_question_id: str | None = None) -> list:
+               archive: bool = True, anchor_question_id: str | None = None,
+               anchor_title: str | None = None) -> list:
     """FR-02：站内搜索该热点的回答素材；Data 为 null 时返回空列表，不崩溃。
 
     archive=False 用于缺口站内搜索等链路外探索：结果只作为线索展示，
@@ -416,7 +418,7 @@ def api_search(query: str, count: int = SEARCH_COUNT, *,
     if archive and _SEARCH_ARCHIVE is not None:
         from backend.search_integration import capture_safely
         capture_safely(sys.modules[__name__], data, query=query, count=count,
-                       anchor_question_id=anchor_question_id)
+                       anchor_question_id=anchor_question_id, anchor_title=anchor_title)
     return [x for x in _items_of(data) if isinstance(x, dict)]
 
 
@@ -835,9 +837,43 @@ def sanitize_claim_type(value, item_type: str) -> str:
     return v if v in VALID_CLAIM_TYPES else ""
 
 
+def _source_updated_on(value) -> str:
+    """把上游秒/毫秒时间戳或 ISO 时间统一成中国时区日期。
+
+    这是来源自身的编辑/更新时间，不能被调用方当成事件发生时间。
+    无法确认时返回空串，不猜测、不用抓取时间补齐。
+    """
+    if value in (None, "") or isinstance(value, bool):
+        return ""
+    if isinstance(value, str):
+        text = value.strip()
+        if re.fullmatch(r"\d{10,13}", text):
+            value = int(text)
+        else:
+            try:
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+                    return datetime.date.fromisoformat(text).isoformat()
+                parsed = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=CN_TZ)
+                return parsed.astimezone(CN_TZ).date().isoformat()
+            except (ValueError, OverflowError, OSError):
+                return ""
+    if not isinstance(value, (int, float)):
+        return ""
+    try:
+        stamp = float(value)
+        if 10 ** 11 <= abs(stamp) < 10 ** 14:
+            stamp /= 1000
+        if not 0 < stamp < 2 ** 32:
+            return ""
+        return datetime.datetime.fromtimestamp(stamp, CN_TZ).date().isoformat()
+    except (ValueError, OverflowError, OSError):
+        return ""
+
+
 def _side_evidence(raw_evidence, candidates: list) -> list:
-    """把一派给出的候选编号映射成 {title, url}：规则与延伸阅读相同——
-    必须是候选池内的整数编号（bool 不算），链接必须是知乎域名，去重，最多 SIDE_EVIDENCE_MAX 条。"""
+    """把一派给出的候选编号映射成带知乎原文及更新时间的引证。"""
     if isinstance(raw_evidence, (int, str)) and not isinstance(raw_evidence, bool):
         raw_evidence = [raw_evidence]
     if not isinstance(raw_evidence, list):
@@ -866,6 +902,10 @@ def _side_evidence(raw_evidence, candidates: list) -> list:
         excerpt = _clip(re.sub(r"\s+", " ", str(src.get("ContentText") or "")).strip(), SIDE_EXCERPT_MAX)
         if excerpt:
             entry["excerpt"] = excerpt
+        published = _source_updated_on(src.get("EditTime"))
+        if published:
+            entry["published_at"] = published
+            entry["time_kind"] = "answer_updated"
         out.append(entry)
     return out
 
@@ -1083,18 +1123,11 @@ def build_web_evidence(title: str, gap: str) -> dict:
             evidence["url"] = url                 # 接口原始链接（含溯源参数），原样保存
             # 接口无「来源名」字段：取链接主机名作为 source，同为接口原始返回的一部分
             evidence["source"] = urllib.parse.urlparse(url).hostname or ""
-            edit_time = it.get("EditTime")
-            # 上游 EditTime 口径可能漂移（毫秒级 13 位 / 超大值），换算失败只能
-            # 丢掉这个可选日期字段，绝不能击穿「核验绝不使该条降级」的契约。
-            if isinstance(edit_time, int) and not isinstance(edit_time, bool):
-                if 10 ** 11 <= edit_time < 10 ** 14:
-                    edit_time = edit_time // 1000
-                if 0 < edit_time < 2 ** 32:
-                    try:
-                        evidence["published_at"] = datetime.datetime.fromtimestamp(
-                            edit_time, CN_TZ).strftime("%Y-%m-%d")
-                    except (OSError, OverflowError, ValueError):
-                        pass
+            # 只表示来源页面的更新时间，不得被前端解释为事件发生时间。
+            published = _source_updated_on(it.get("EditTime"))
+            if published:
+                evidence["published_at"] = published
+                evidence["time_kind"] = "source_updated"
         else:
             # 接口返回了条目但全部不可用（缺字段/链接非法）：结构异常记 error，
             # 与「接口正常返回 0 条」的 no_result 区分，便于排查上游变化。
@@ -1136,12 +1169,28 @@ def _base_item(rank: int, hot: dict) -> dict:
     }
 
 
+def _fetch_hot_search(title: str, rank: int, question_url: str) -> list:
+    """Pass hot-list anchors only when the active fetcher declares support for them."""
+    parameters = inspect.signature(fetch_search).parameters.values()
+    names = {parameter.name for parameter in parameters
+             if parameter.kind in (parameter.POSITIONAL_OR_KEYWORD, parameter.KEYWORD_ONLY)}
+    variadic = any(parameter.kind == parameter.VAR_KEYWORD for parameter in parameters)
+    optional = {}
+    match = re.search(r"/question/(\d+)", question_url or "")
+    if match and (variadic or "anchor_question_id" in names):
+        optional["anchor_question_id"] = match.group(1)
+    clean_title = re.sub(r"\s*[-–—]\s*知乎\s*$", "", title).strip()
+    if clean_title and (variadic or "anchor_title" in names):
+        optional["anchor_title"] = clean_title
+    return fetch_search(title, rank, **optional)
+
+
 def process_item(rank: int, hot: dict) -> dict:
     """处理一条热点：搜索素材 → 大模型 → 组装成 v2 六字段。单条失败只降级该条。"""
     item = _base_item(rank, hot)
     title = item["title"]
     try:
-        candidates = fetch_search(title, rank)
+        candidates = _fetch_hot_search(title, rank, item.get("question_url", ""))
         if not candidates:
             raise UpstreamError("搜索无候选回答，按 FR-07/FR-04 降级")
         model_output = generate(title, build_candidates_text(candidates))
@@ -1917,7 +1966,8 @@ def _build_cross_platform(cc: dict, candidates: list) -> dict | None:
             "tier": tier,
             "author": _clip(cand.get("AuthorName"), XP_AUTHOR_MAX),
             "excerpt": _clip(cand.get("ContentText"), XP_EXCERPT_MAX),
-            "published_at": _clip(cand.get("EditTime"), 20),
+            "published_at": _source_updated_on(cand.get("EditTime")),
+            "time_kind": "answer_updated" if platform == "知乎" else "source_updated",
             "url": s.get("url"),
         })
     if not evidence:
@@ -2265,29 +2315,42 @@ def _item_label(item: dict) -> str:
     return "TOP"
 
 
-def _item_highlights(item: dict) -> list:
-    """从 punch/consensus/gap/title 确定性抽取 1–2 个短语，零模型。"""
-    highlights = []
-    for field in ("punch", "consensus", "gap", "title"):
-        text = str(item.get(field) or "").strip()
+def _item_highlights(item: dict) -> dict:
+    """按正文字段确定性抽取短语；数组只用于兼容旧缓存，不再作为发布契约。"""
+    highlights = {}
+    for field in ("title", "punch", "consensus", "gap", "kanshan"):
+        source = item.get(field)
+        if field == "kanshan" and isinstance(source, dict):
+            source = source.get("line")
+        text = str(source or "").strip()
         if not text:
             continue
+        phrases = []
         for part in re.split(r"[，。；、！？：\s,;!?：]+", text):
             part = part.strip()
-            if 6 <= len(part) <= 30 and part not in highlights:
-                highlights.append(part)
+            if 6 <= len(part) <= 30 and part not in phrases:
+                phrases.append(part)
+            if len(phrases) >= 2:
                 break
-        if len(highlights) >= 2:
-            break
-    return highlights[:2]
+        if phrases:
+            highlights[field] = phrases
+    return highlights
 
 
 def _ensure_label_highlights(item: dict) -> None:
-    """补齐条目的确定性 label 与 highlights；已有值优先，绝不覆盖。"""
+    """补齐确定性 label 与字段化 highlights，兼容迁移前的数组缓存。"""
     if not isinstance(item.get("label"), str) or not item["label"].strip():
         item["label"] = _item_label(item)
-    if not isinstance(item.get("highlights"), list) or not item["highlights"]:
+    current = item.get("highlights")
+    if isinstance(current, list) and current:
+        item["highlights"] = {"title": [str(value) for value in current if isinstance(value, str)]}
+        return
+    if not isinstance(current, dict):
         item["highlights"] = _item_highlights(item)
+        return
+    for field, phrases in _item_highlights(item).items():
+        if not isinstance(current.get(field), list) or not current[field]:
+            current[field] = phrases
 
 
 def build_digest(items: list) -> dict:
@@ -2306,6 +2369,7 @@ def build_digest(items: list) -> dict:
             _cleaned.append({"type": TYPE_VERIFY, "claim_type": "", "gap": "",
                              "rank": 0, "label": "TOP", "highlights": []})
             continue
+        source_item = _it
         _it = dict(_it)
         if _it.get("type") not in VALID_TYPES:
             _it["type"] = TYPE_VERIFY
@@ -2315,6 +2379,10 @@ def build_digest(items: list) -> dict:
         if _it.get("type") != TYPE_DISPUTE:
             _it["claim_type"] = ""
         _ensure_label_highlights(_it)
+        # build_digest 使用副本做三态清洗，但字段化高亮属于 items[] 发布契约，
+        # 必须同时回写真条目，不能只停留在 digest 的临时副本上。
+        source_item["label"] = _it["label"]
+        source_item["highlights"] = _it["highlights"]
         _cleaned.append(_it)
     items = _cleaned
 
@@ -2542,10 +2610,13 @@ def build_brief_mock() -> dict:
 
 
 # fetch / generate 两个分发口，集中处理 mock 分支
-def fetch_search(title: str, rank: int, count: int = SEARCH_COUNT) -> list:
+def fetch_search(title: str, rank: int, count: int = SEARCH_COUNT, *,
+                 anchor_question_id: str | None = None,
+                 anchor_title: str | None = None) -> list:
     if MOCK_MODE:
         return mock_search(title, rank)
-    return api_search(title, count)
+    return api_search(title, count, anchor_question_id=anchor_question_id,
+                      anchor_title=anchor_title)
 
 
 def generate(title: str, candidates_text: str) -> dict:
@@ -2974,6 +3045,28 @@ def _scheduled_digest_job(
             except Exception as exc:
                 _log(f"深度文章任务异常（不阻塞归档发布）：{type(exc).__name__}: {exc}"[:300])
 
+        # 深读先完成终审和静态索引导出，再把唯一问题 ID 关联回真实简报。
+        # 最终候选、归档与云端发布必须使用关联后的 brief，而不是关联前旧变量。
+        from backend.deep_read_pipeline import run_safely
+        from backend.deep_read_artifacts import artifacts
+        deep_read = run_safely(sys.modules[__name__])
+        try:
+            from backend.deep_read_linking import backfill_brief_topic_keys
+            from backend.deep_read_read import load_timeline
+            linked = copy.deepcopy(brief)
+            link_report = backfill_brief_topic_keys(
+                linked, load_timeline(sys.modules[__name__], local_only=True))
+            if link_report["matched"]:
+                atomic_write_json(cache_path(), linked)
+                refreshed = load_today_cache() or {}
+                if not _valid_remote_brief(refreshed, today_str()):
+                    raise RuntimeError("主题键回写后的当日缓存无效")
+                brief = refreshed
+            deep_read["topic_key_backfill"] = link_report
+        except Exception as exc:
+            _log(f"简报主题键关联失败（不影响原简报发布）：{type(exc).__name__}: {exc}"[:300])
+            deep_read["topic_key_backfill"] = {"matched": 0, "error": str(exc)[:160]}
+
         # 历史脉络时间轴 pass（深读之后、候选记录/归档/发布之前）。严格 budget_seconds
         # 快速让步保 780s 同步红线；失败只记日志，绝不阻塞归档与发布。
         history_timeline_report = None
@@ -2993,7 +3086,7 @@ def _scheduled_digest_job(
         if history_timeline_report is not None:
             _set_job_state(history_timeline=history_timeline_report)
 
-        # 富化会改变内容哈希，需单独保存最终候选；无变化复用也留下明确原因。
+        # 富化、深文、主题关联和历史脉络都会改变内容哈希，需保存最终候选。
         content_changed = outcome is None or sha256_json(outcome.candidate) != sha256_json(brief)
         if enrich_only or content_changed:
             changed = sha256_json(before_enrichment) != sha256_json(brief)
@@ -3025,9 +3118,6 @@ def _scheduled_digest_job(
                 timeline = candidate_timeline
         except Exception as exc:
             _log(f"时间线重建失败（不影响简报发布）：{type(exc).__name__}: {exc}"[:300])
-        from backend.deep_read_pipeline import run_safely
-        from backend.deep_read_artifacts import artifacts
-        deep_read = run_safely(sys.modules[__name__])
         if deep_read.get("enabled"):
             deep_read["artifacts"] = artifacts(DATA_DIR / "deep_read")
         finished = datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M:%S")

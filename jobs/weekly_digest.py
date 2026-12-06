@@ -68,6 +68,18 @@ def build_weekly_digest(days: int = 7, *, today: datetime.date | None = None) ->
         data = _load_archive_for_date(issue_day.isoformat())
         if data is None:
             continue
+        # 周报只聚合真实管线快照；curated/demo/fallback 可以继续单独展示，
+        # 但不能混进每周真实讨论统计，也不能作为历史演进的证据。
+        if data.get("provenance") == "curated" or data.get("source") in ("demo", "fallback"):
+            continue
+        if "模拟" in str(data.get("generated_at") or "") or "模拟数据" in str(data.get("notice") or ""):
+            continue
+        if any(isinstance(item, dict) and any(
+                marker in str(item.get(field) or "")
+                for field in ("question_url", "url")
+                for marker in ("/question/mock-", "/answer/mock-"))
+                for item in data["items"]):
+            continue
         issue_date = data.get("date") or issue_day.isoformat()
         dates.append(issue_date)
         for item in data["items"]:

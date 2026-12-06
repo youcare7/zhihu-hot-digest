@@ -71,6 +71,9 @@ const document = {
 const context = {
   URL,
   document,
+  date: '2026-12-06',
+  location: { protocol: 'https:' },
+  claimTypeNames: { fact: '事实可裁决', inference: '推测之争', impression: '观感差异', value: '价值立场' },
   isDemo: false,
   briefText: (...values) => values.find(value => typeof value === 'string' && value.trim())?.trim() || '',
   highlightedText(node, text) { node.textContent = text; return node; },
@@ -78,8 +81,9 @@ const context = {
 };
 vm.createContext(context);
 vm.runInContext([
-  'element', 'safeSourceLink', 'v2TopicForStory', 'v2LinkedCard', 'v2HistoryCard', 'v2RenderTimelineHistory',
-].map(extract).join('\n') + '\nthis.matchTopic = v2TopicForStory; this.renderHistory = v2RenderTimelineHistory;', context);
+  'element', 'safeSourceLink', 'v2TopicForStory', 'v2LinkedCard', 'v2HistoryCard',
+  'v2OccurrenceCard', 'v2RenderFirstAppearance', 'v2RenderTimelineHistory',
+].map(extract).join('\n') + '\nthis.matchTopic = v2TopicForStory; this.renderHistory = v2RenderTimelineHistory; this.firstAppearance = v2RenderFirstAppearance;', context);
 
 function topic() {
   return {
@@ -109,7 +113,7 @@ function topic() {
 }
 const story = { title: '测试主题' };
 
-function render(topics) {
+function render(topics, currentStory = story) {
   const list = new Node('ol');
   list.className = 'v2-events';
   const current = new Node('li');
@@ -118,7 +122,7 @@ function render(topics) {
   const article = new Node('article');
   article.append(list);
   context.article = article;
-  context.renderHistory(story, topics);
+  context.renderHistory(currentStory, topics);
   return { list, current, events: list.querySelectorAll('.v2-event') };
 }
 
@@ -128,10 +132,11 @@ assert.strictEqual(empty.list.children[0], empty.current, '空态仍保留当前
 assert.strictEqual(context.matchTopic(story, []), null);
 
 const accepted = topic();
+accepted.question_ids = ['123'];
 const result = render([accepted]);
 assert.strictEqual(context.matchTopic(story, [accepted]), accepted, '合格 pass 主题必须唯一匹配');
 assert.strictEqual(result.events.length, 2, '审核通过的真实事件应进入时间轴');
-assert.strictEqual(result.list.children[2], result.current, '历史事件应排在当前讨论背景之前');
+assert.strictEqual(result.list.children[3], result.current, '审核状态与历史事件应排在当前讨论背景之前');
 const firstLink = result.events[0].querySelector('.v2-history-link');
 assert.strictEqual(firstLink.tagName, 'a');
 assert.strictEqual(firstLink.href, 'https://news.example.com/history');
@@ -145,6 +150,35 @@ assert.strictEqual(unknown.querySelector('.v2-event-summary').textContent.includ
 context.renderHistory(story, [accepted]);
 assert.strictEqual(result.list.querySelectorAll('.v2-event').length, 2, '重复回调不得重复插入历史事件');
 console.log('PASS 空主题与审核通过主题、真实事件、HTTPS 引用、日期空态及幂等渲染');
+
+const index = topic();
+delete index.events;
+index.index_only = true;
+index.event_count = 2;
+index.occurrences = [];
+index.occurrence_count = 0;
+assert.strictEqual(context.matchTopic(story, [index]), index, '轻量索引不含 events 也可唯一匹配');
+assert.strictEqual(context.matchTopic({ title: '测试主题 - 知乎' }, [accepted]), accepted, '标题匹配前清理知乎后缀');
+assert.strictEqual(context.matchTopic({ title: '其他标题', question_url: 'https://www.zhihu.com/question/123/answer/9' }, [accepted]), accepted, '问题 ID 优先于标题');
+assert.strictEqual(context.matchTopic({ topic_key: 'missing', title: '测试主题' }, [accepted]), null, '显式主题键失效不得错配其他主题');
+
+const withOccurrences = topic();
+withOccurrences.question_ids = ['123'];
+withOccurrences.occurrences = [
+  { date: '2026-12-05', rank: 8, type: 'verify', claim_type: '', archive_url: '/archive/2026-12-05/' },
+  { date: '2026-12-06', rank: 3, type: 'dispute', claim_type: 'fact', archive_url: '/archive/2026-12-06/' },
+];
+const archived = render([withOccurrences], { title: '测试主题', archive_date: '2026-12-05', rank: 8 });
+assert.strictEqual(archived.events.length, 4, '事件与在榜轨迹应合并呈现');
+assert.strictEqual(archived.list.querySelectorAll('.is-current-archive').length, 1, '当前归档日必须高亮');
+assert(archived.events.some(node => node.dataset.date === '2026-12-06'), '历史归档仍能看到后续进展');
+assert.strictEqual(archived.list.querySelector('.v2-review-proof').querySelector('.v2-event-summary').textContent,
+  '双阶段原文核对 · 关联 3 期记录');
+const first = render([]);
+context.firstAppearance({ title: '没有历史', rank: 4 });
+assert.strictEqual(first.list.querySelector('.v2-first-appearance').querySelector('.v2-event-summary').textContent,
+  '今日首次上榜 · 热榜第 4 位');
+console.log('PASS 轻量索引、三级唯一匹配、归档高亮、后续进展与首次上榜状态');
 
 const revised = topic();
 revised.provenance.final_review.decision = 'revise';

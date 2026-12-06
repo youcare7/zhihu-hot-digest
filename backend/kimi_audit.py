@@ -113,6 +113,23 @@ REVIEW_SYSTEM_PROMPT = """你是独立的中文内容终审员，不是作者，
 """
 
 
+TOPIC_LINK_PROMPT_VERSION = "topic_link_review.v1"
+TOPIC_LINK_SYSTEM_PROMPT = """你是知乎搜索证据的跨问题归并审核员。判断 source 与 candidate_topic 是否确实讨论同一具体事件或问题。
+向量相似只是候选，不是事实。只有原文证据明确指向同一事件、主体与核心问题，才能 accept；
+仅同领域、同人物、同标题措辞或观点相似都必须 reject。不得依据 URL 之外想象的信息。
+只输出一个 JSON 对象：{"decision":"accept|reject","reason":"不超过 300 字的具体证据理由"}。
+"""
+
+
+def validate_topic_link_decision(review: dict) -> dict:
+    if not isinstance(review, dict) or review.get("decision") not in ("accept", "reject"):
+        raise KimiAuditError("topic-link review must explicitly accept or reject")
+    reason = review.get("reason")
+    if not isinstance(reason, str) or not reason.strip() or len(reason.strip()) > 300:
+        raise KimiAuditError("topic-link review requires a bounded reason")
+    return {"decision": review["decision"], "reason": reason.strip()}
+
+
 def validate_review(review: dict, candidate: dict) -> dict:
     if not isinstance(review, dict) or review.get("decision") not in ("pass", "revise", "reject"):
         raise KimiAuditError("final review decision must be pass, revise, or reject")
@@ -259,3 +276,10 @@ class KimiAuditClient:
         payload = self._request(REVIEW_SYSTEM_PROMPT, candidate, "final review")
         review = validate_review(extract_json_object(self._content(payload)), candidate)
         return review, self._provenance(payload, input_hash, REVIEW_PROMPT_VERSION)
+
+    def review_topic_link(self, context: dict) -> tuple[dict, dict]:
+        """Independently accept/reject one bounded cross-question candidate."""
+        input_hash = hashlib.sha256(canonical_bytes(context)).hexdigest()
+        payload = self._request(TOPIC_LINK_SYSTEM_PROMPT, context, "topic-link review")
+        review = validate_topic_link_decision(extract_json_object(self._content(payload)))
+        return review, self._provenance(payload, input_hash, TOPIC_LINK_PROMPT_VERSION)

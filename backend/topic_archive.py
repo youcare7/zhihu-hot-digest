@@ -192,9 +192,12 @@ class ZhihuTopicArchive:
     """CloudBase PostgreSQL implementation of the Phase 2 ingestion contract."""
 
     def __init__(self, transport: CloudBaseSqlTransport, *, embedder: Any = None,
-                 logger: Any = None) -> None:
+                 logger: Any = None, link_reviewer: Any = None,
+                 ai_link_max_per_capture: int = 3) -> None:
         self.transport = transport
         self.embedder = embedder
+        self.link_reviewer = link_reviewer
+        self.ai_link_max_per_capture = max(0, min(10, int(ai_link_max_per_capture)))
         self.log = logger or (lambda _message: None)
 
     def _query(self, template: str, params: tuple | list = ()) -> list[dict]:
@@ -262,7 +265,8 @@ class ZhihuTopicArchive:
     def capture(self, payload: dict, *, query: str, count: int,
                 ingest_key: str | None = None, captured_at: str | None = None,
                 acceptance_only: bool = False, details: dict | None = None,
-                anchor_question_id: str | None = None) -> dict:
+                anchor_question_id: str | None = None,
+                anchor_title: str | None = None) -> dict:
         if not isinstance(payload, dict):
             raise ValueError("search Data payload must be an object")
         query = clean_text(query)
@@ -306,9 +310,12 @@ class ZhihuTopicArchive:
         metadata = copy.deepcopy(details) or {}
         metadata["ignored_non_object_items"] = len(source_items) - len(items)
         anchor = clean_text(anchor_question_id) or None
+        clean_anchor_title = re.sub(r"\s*[-–—]\s*知乎\s*$", "", clean_text(anchor_title)).strip()
         if anchor:
-            # Phase 1 热榜锚点：记录本次检索服务的原问题，供跨阶段关联查询。
+            # 记录原热榜问题与干净标题；其他搜索结果仍保持独立话题归属。
             metadata["anchor_question_id"] = anchor
+        if clean_anchor_title:
+            metadata["anchor_title"] = clean_anchor_title
         vectors: list[list[float] | None] = [None] * len(items)
         if self.embedder is not None and items:
             try:
@@ -385,11 +392,17 @@ class ZhihuTopicArchive:
                 "ON CONFLICT DO NOTHING",
                 values,
             ))
-            title = item["title"] or query
+            anchored = bool(anchor and clean_anchor_title and item["question_id"] == anchor)
+            title = clean_anchor_title if anchored else (item["title"] or query)
+            conflict = (
+                "ON CONFLICT (topic_key) DO UPDATE SET title=EXCLUDED.title,"
+                "normalized_title=EXCLUDED.normalized_title,updated_at=now()"
+                if anchored else "ON CONFLICT (topic_key) DO NOTHING"
+            )
             statements.append(render_sql(
                 "INSERT INTO digest.topics (topic_key,title,normalized_title,embedding,"
                 "embedding_model,embedding_input_sha256) VALUES (%s,%s,%s,%s::vector,%s,%s) "
-                "ON CONFLICT (topic_key) DO NOTHING",
+                + conflict,
                 [topic_key, title, normalized_title(title), vector_sql_value(vector), model, input_hash],
             ))
             statements.append(render_sql(
@@ -428,13 +441,22 @@ class ZhihuTopicArchive:
         )
         if not saved:
             raise RuntimeError("search ingest was not readable after commit")
-        return {
+        result = {
             "ingest_id": int(saved[0]["id"]), "ingest_key": ingest_key,
             "raw_payload_sha256": raw_hash, "item_count": int(saved[0]["item_count"]),
             "deduplicated": False,
             "embedding_status": "failed" if metadata.get("embedding_error") else
                                 ("stored" if self.embedder is not None and items else "not_requested"),
         }
+        if self.embedder is not None and self.link_reviewer is not None and not acceptance_only:
+            try:
+                result["topic_link_review"] = self.review_capture_links(int(saved[0]["id"]))
+            except Exception as exc:
+                # 原始搜索证据已经安全提交；候选审核失败绝不影响主生成或重复写入。
+                self.log(f"跨问题候选审核失败（保持未归并）：{type(exc).__name__}: {exc}"[:400])
+                result["topic_link_review"] = {"accepted": 0, "rejected": 0,
+                                                   "failed": 1, "status": "failed"}
+        return result
 
     def recall_embedding_candidates(self, raw_search_item_id: int, *, limit: int = 5,
                                     minimum_score: float = 0.75) -> list[dict]:
@@ -449,6 +471,8 @@ class ZhihuTopicArchive:
             "JOIN digest.topic_candidate_links accepted ON accepted.raw_search_item_id=candidate.id "
             "AND accepted.status='accepted' JOIN digest.topics t ON t.id=accepted.topic_id "
             "WHERE source.id=%s AND source.embedding IS NOT NULL "
+            "AND NOT EXISTS (SELECT 1 FROM digest.topic_candidate_links own "
+            "WHERE own.raw_search_item_id=source.id AND own.topic_id=t.id AND own.status='accepted') "
             "GROUP BY t.id,t.topic_key,t.title ORDER BY similarity_score DESC LIMIT " + str(limit),
             (raw_search_item_id,),
         )
@@ -471,6 +495,96 @@ class ZhihuTopicArchive:
             ))
         self._write(statements)
         return proposed
+
+    def review_capture_links(self, ingest_id: int) -> dict:
+        """Review only unique high-confidence recall hits, with hard per-capture bounds."""
+        result = {"status": "completed", "attempted": 0, "accepted": 0,
+                  "rejected": 0, "ambiguous": 0, "failed": 0}
+        limit = self.ai_link_max_per_capture
+        if self.link_reviewer is None or limit <= 0:
+            result["status"] = "disabled"
+            return result
+        source_rows = self._query(
+            "SELECT id,left(title,500) AS title,left(content_text,4000) AS content_text,"
+            "question_id,url FROM digest.raw_search_items WHERE search_ingest_id=%s "
+            "ORDER BY position,id LIMIT 20",
+            (ingest_id,),
+        )
+        for source in source_rows:
+            if result["attempted"] >= limit:
+                break
+            raw_id = int(source["id"])
+            candidates = self.recall_embedding_candidates(
+                raw_id, limit=3, minimum_score=0.88)
+            if not candidates:
+                continue
+            if len(candidates) != 1:
+                result["ambiguous"] += 1
+                continue
+            candidate = candidates[0]
+            target_rows = self._query(
+                "SELECT e.id AS event_id,e.identity_key FROM digest.topic_events e "
+                "JOIN digest.topics t ON t.id=e.topic_id WHERE t.topic_key=%s ORDER BY e.id LIMIT 1",
+                (candidate["topic_key"],),
+            )
+            if not target_rows:
+                result["failed"] += 1
+                continue
+            samples = self._query(
+                "SELECT ri.id AS raw_item_id,left(ri.title,500) AS title,"
+                "left(ri.content_text,2500) AS content_text,ri.question_id,ri.url "
+                "FROM digest.topic_candidate_links link "
+                "JOIN digest.raw_search_items ri ON ri.id=link.raw_search_item_id "
+                "JOIN digest.topics t ON t.id=link.topic_id "
+                "WHERE t.topic_key=%s AND link.status='accepted' AND ri.id<>%s "
+                "ORDER BY ri.id LIMIT 3",
+                (candidate["topic_key"], raw_id),
+            )
+            context = {
+                "source": source,
+                "candidate_topic": {
+                    "topic_key": candidate["topic_key"], "title": candidate["title"],
+                    "similarity_score": candidate["similarity_score"], "evidence": samples,
+                },
+                "rule": "只有同一具体事件或问题才能 accept；相似领域、人物或措辞必须 reject",
+            }
+            result["attempted"] += 1
+            try:
+                decision, review_provenance = self.link_reviewer.review_topic_link(context)
+            except Exception as exc:
+                result["failed"] += 1
+                self.log(f"跨问题候选 Kimi 审核失败（保持 proposed）：{type(exc).__name__}: {exc}"[:300])
+                continue
+            accepted = decision["decision"] == "accept"
+            event_id = int(target_rows[0]["event_id"]) if accepted else None
+            statements = []
+            if accepted:
+                statements.append(render_sql(
+                    "INSERT INTO digest.event_sources (event_id,raw_search_item_id,relation) "
+                    "VALUES (%s,%s,'related') ON CONFLICT DO NOTHING",
+                    (event_id, raw_id),
+                ))
+            evidence = {
+                "source_raw_item_id": raw_id, "target_topic_key": candidate["topic_key"],
+                "similarity_score": candidate["similarity_score"],
+                "reason": decision["reason"], "review": review_provenance,
+            }
+            statements.append(render_sql(
+                "INSERT INTO digest.topic_candidate_links "
+                "(raw_search_item_id,topic_id,event_id,method,status,similarity_score,"
+                "evidence,reason_code,decided_at) "
+                "SELECT %s,id,%s,'ai',%s,%s,%s,%s,now() FROM digest.topics WHERE topic_key=%s "
+                "ON CONFLICT (raw_search_item_id,topic_id,method) DO UPDATE SET "
+                "event_id=EXCLUDED.event_id,status=EXCLUDED.status,"
+                "similarity_score=EXCLUDED.similarity_score,evidence=EXCLUDED.evidence,"
+                "reason_code=EXCLUDED.reason_code,decided_at=EXCLUDED.decided_at",
+                (raw_id, event_id, "accepted" if accepted else "rejected",
+                 candidate["similarity_score"], evidence,
+                 "ai_accepted" if accepted else "ai_rejected", candidate["topic_key"]),
+            ))
+            self._write(statements)
+            result["accepted" if accepted else "rejected"] += 1
+        return result
 
     def apply_ai_analysis(self, topic_key: str, analysis: dict, *, provenance: dict) -> None:
         """Persist reviewed/model-produced fields without inventing missing evidence."""

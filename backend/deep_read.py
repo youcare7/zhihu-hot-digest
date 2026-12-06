@@ -39,9 +39,65 @@ def _text(value: Any) -> str:
     return str(value) if value is not None else ""
 
 
+def _normalized_excerpt(value: Any) -> str:
+    return re.sub(r"\s+", " ", _text(value)).strip()
+
+
+def _first_source_excerpt(value: Any, limit: int = 280) -> str:
+    raw = _text(value).strip()
+    paragraphs = re.split(r"(?:\r?\n)\s*(?:\r?\n)+", raw)
+    first = next((part for part in paragraphs if part.strip()), raw)
+    return _normalized_excerpt(first)[:limit]
+
+
+def normalize_analysis_evidence(context: dict, analysis: dict) -> dict:
+    """Bind every viewpoint excerpt to verbatim source text before review or SQL.
+
+    A unique verbatim hit elsewhere in the same topic may repair a wrong ID. If
+    the excerpt is absent or ambiguous, keep the first declared source and use a
+    deterministic excerpt from it. Empty source text fails closed.
+    """
+    corrected = copy.deepcopy(analysis)
+    source_lookup = {
+        source.get("raw_item_id"): source
+        for event in context.get("events", []) if isinstance(event, dict)
+        for source in event.get("sources", []) if isinstance(source, dict)
+        and isinstance(source.get("raw_item_id"), int)
+        and not isinstance(source.get("raw_item_id"), bool)
+    }
+    for viewpoint in corrected.get("viewpoints") or []:
+        if not isinstance(viewpoint, dict):
+            continue
+        source_ids = viewpoint.get("source_item_ids") or []
+        excerpt = _normalized_excerpt(viewpoint.get("excerpt"))
+        bound_matches = [raw_id for raw_id in source_ids if raw_id in source_lookup
+                         and excerpt and excerpt in _normalized_excerpt(source_lookup[raw_id].get("content_text"))]
+        if bound_matches:
+            viewpoint["source_item_ids"] = bound_matches
+            viewpoint["excerpt"] = excerpt
+            continue
+        unique_matches = [raw_id for raw_id, source in source_lookup.items()
+                          if excerpt and excerpt in _normalized_excerpt(source.get("content_text"))]
+        if excerpt and len(unique_matches) == 1:
+            viewpoint["source_item_ids"] = unique_matches
+            viewpoint["excerpt"] = excerpt
+            continue
+        fallback_id = next((raw_id for raw_id in source_ids
+                            if raw_id in source_lookup
+                            and _normalized_excerpt(source_lookup[raw_id].get("content_text"))), None)
+        if fallback_id is None:
+            raise ValueError("viewpoint evidence requires non-empty source text")
+        viewpoint["source_item_ids"] = [fallback_id]
+        viewpoint["excerpt"] = _first_source_excerpt(source_lookup[fallback_id].get("content_text"))
+    return corrected
+
+
 class DeepReadService:
-    def __init__(self, transport: CloudBaseSqlTransport) -> None:
+    def __init__(self, transport: CloudBaseSqlTransport, *, archive_directory=None) -> None:
         self.transport = transport
+        self.archive_directory = Path(archive_directory) if archive_directory is not None else (
+            Path(__file__).resolve().parents[1] / "data" / "archive"
+        )
 
     def _query(self, template: str, params: tuple | list = ()) -> list[dict]:
         rows = self.transport.query(render_sql(template, params))
@@ -168,13 +224,20 @@ class DeepReadService:
             })
             viewpoint_provenance[key] = _json_object(row.get("ai_provenance"))
 
+        from .archive_occurrences import collect_occurrences
+        question_ids = sorted({source["question_id"] for sources in sources_by_event.values()
+                               for source in sources if source.get("question_id")})
+        occurrences = collect_occurrences(self.archive_directory, question_ids)
         return {
             "schema_version": "deep_read.v1",
             "topic": {
                 "topic_key": _text(topic["topic_key"]),
                 "title": _text(topic["title"]),
                 "normalized_title": _text(topic["normalized_title"]),
+                "question_ids": question_ids,
             },
+            "question_ids": question_ids,
+            "occurrences": occurrences,
             "summary": _text(topic["summary"]),
             "main_claim": _text(topic["main_claim"]),
             "secondary_claim": _text(topic["secondary_claim"]),
@@ -201,6 +264,7 @@ class DeepReadService:
         终审通过后才由 apply_ai_analysis 落主表；revise/reject 的分析
         不会污染主表，也不会在下次重审时作为旧上下文喂回模型。
         """
+        analysis = normalize_analysis_evidence(context, analysis)
         candidate = copy.deepcopy(context)
         topic_key = _text(candidate["topic"]["topic_key"])
         candidate["summary"] = _text(analysis.get("summary"))

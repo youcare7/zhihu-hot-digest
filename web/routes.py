@@ -87,6 +87,8 @@ def register_routes(flask_app, api: Any) -> None:
                 "cooldown_remaining": api._refresh_retry_after(),
                 "zhida_calls_today": api._QUOTA.used("zhida"),
                 "zhida_daily_limit": api.QUOTA_LIMITS["zhida"],
+                "kimi_calls_today": api._QUOTA.used("kimi"),
+                "kimi_daily_limit": api.QUOTA_LIMITS.get("kimi", 0),
                 "enriched_count": sum(1 for it in cached_items
                                       if it.get("punch") or it.get("vote") or it.get("lou")),
                 "crosscheck_count": sum(1 for it in cached_items if it.get("crosscheck")),
@@ -107,6 +109,15 @@ def register_routes(flask_app, api: Any) -> None:
                     and api._GAP_NO_MATERIAL not in str(it.get("gap") or "")
                     and it.get("background") != api.NO_BACKGROUND),
             })
+            deep_read = job_state.get("deep_read")
+            deep_read = deep_read if isinstance(deep_read, dict) else {}
+            payload["deep_read"] = {
+                "enabled": getattr(api, "_DEEP_READ", None) is not None,
+                "last_run_published_count": deep_read.get("published", 0),
+                "last_run_timeline_topic_count": deep_read.get("timeline_topics", 0),
+                "last_run_finished_at": job_state.get("finished_at", ""),
+                "last_run_available": bool(deep_read),
+            }
             enricher = getattr(api, "_ENRICH", None)
             if enricher is not None:
                 try:
@@ -342,7 +353,8 @@ def register_routes(flask_app, api: Any) -> None:
     @flask_app.route("/deep-read/timeline.js")
     def deep_read_timeline_js():
         from backend.deep_read_read import load_timeline
-        data = load_timeline(api)
+        # 独立 HTML/file:// 需要完整快照；普通站点 JSON 使用轻量索引并懒加载详情。
+        data = load_timeline(api, full=True)
         payload = api._js_safe_json(json.dumps(data, ensure_ascii=False))
         return _javascript("DEEP_READ_TIMELINE_DATA", payload)
 

@@ -8,7 +8,7 @@ from typing import Any
 
 from storage.store import atomic_write_json
 
-from .deep_read import DeepReadService
+from .deep_read import DeepReadService, normalize_analysis_evidence
 from .deep_read_publications import DeepReadPublicationStore, public_deep_read
 from .kimi_audit import KimiAuditClient, validate_review
 
@@ -19,9 +19,9 @@ def enabled(env) -> bool:
 
 class DeepReadPipeline:
     def __init__(self, archive: Any, *, directory: str | Path, reviewer=None,
-                 max_topics: int = 3, revise_retries: int = 1) -> None:
+                 max_topics: int = 3, revise_retries: int = 1, archive_directory=None) -> None:
         self.archive = archive
-        self.service = DeepReadService(archive.transport)
+        self.service = DeepReadService(archive.transport, archive_directory=archive_directory)
         self.store = DeepReadPublicationStore(archive.transport)
         self.directory = Path(directory)
         self.reviewer = reviewer or KimiAuditClient()
@@ -50,6 +50,8 @@ class DeepReadPipeline:
                 # 终审通过后才写回主表——revise/reject 不在主表留脏数据。
                 analysis, analysis_provenance = self.reviewer.audit(copy.deepcopy(context))
                 result["audited"] += 1
+                # 候选、终审与最终落库共用同一份确定性纠偏后的引文。
+                analysis = normalize_analysis_evidence(context, analysis)
                 candidate = self.service.merge_analysis_candidate(
                     context, analysis, analysis_provenance)
                 review, review_provenance = self.reviewer.review(copy.deepcopy(candidate))
@@ -104,7 +106,8 @@ def install_from_env(app: Any, *, environ=None):
     reviewer = KimiAuditClient(quota=quota)
     return DeepReadPipeline(
         archive, directory=app.DATA_DIR / "deep_read", reviewer=reviewer,
-        max_topics=max_topics, revise_retries=revise_retries)
+        max_topics=max_topics, revise_retries=revise_retries,
+        archive_directory=app.DATA_DIR / "archive")
 
 
 def run_safely(app: Any) -> dict:

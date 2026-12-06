@@ -46,8 +46,34 @@ def public_deep_read(payload: dict) -> bool:
     )
 
 
+def _public_review(payload: dict) -> bool:
+    provenance = payload.get("provenance") if isinstance(payload, dict) else {}
+    review = provenance.get("final_review") if isinstance(provenance, dict) else {}
+    return bool(
+        isinstance(payload, dict) and payload.get("schema_version") == "deep_read.v1"
+        and isinstance(payload.get("topic"), dict)
+        and isinstance(payload["topic"].get("topic_key"), str)
+        and payload.get("topic_key") == payload["topic"]["topic_key"]
+        and isinstance(review, dict) and review.get("decision") == "pass"
+        and review.get("issues") == []
+        and isinstance(review.get("reviewed_at"), str) and review["reviewed_at"]
+        and not any(ingest.get("acceptance_only") for ingest in provenance.get("search_ingests", []))
+    )
+
+
+def public_timeline_index_topic(payload: dict) -> bool:
+    return bool(
+        _public_review(payload) and payload.get("index_only") is True
+        and isinstance(payload.get("question_ids"), list)
+        and all(isinstance(value, str) and value.isdigit() for value in payload["question_ids"])
+        and isinstance(payload.get("occurrences"), list)
+        and isinstance(payload.get("event_count"), int) and payload["event_count"] >= 0
+        and payload.get("occurrence_count") == len(payload["occurrences"])
+    )
+
+
 def timeline_topic(payload: dict) -> dict:
-    """Stable public projection shared by database export and artifact validation."""
+    """Stable full public projection shared by database export and validation."""
     events = [{
         "event_key": event.get("event_key"), "title": event.get("title", ""),
         "summary": event.get("summary", ""), "occurred_on": event.get("occurred_on"),
@@ -60,6 +86,8 @@ def timeline_topic(payload: dict) -> dict:
         "topic": payload["topic"],
         "topic_key": payload["topic"]["topic_key"],
         "title": payload["topic"].get("title", ""),
+        "question_ids": list(payload.get("question_ids") or payload["topic"].get("question_ids") or []),
+        "occurrences": list(payload.get("occurrences") or []),
         "summary": payload.get("summary", ""),
         "main_claim": payload.get("main_claim", ""),
         "secondary_claim": payload.get("secondary_claim", ""),
@@ -68,6 +96,19 @@ def timeline_topic(payload: dict) -> dict:
         "events": events,
         "reviewed_at": payload["provenance"]["final_review"]["reviewed_at"],
         "provenance": payload["provenance"],
+    }
+
+
+def timeline_index_topic(payload: dict) -> dict:
+    """Lightweight manifest; full events and viewpoints stay in per-topic JSON."""
+    full = timeline_topic(payload)
+    return {
+        key: value for key, value in {
+            **full,
+            "index_only": True,
+            "event_count": len(full["events"]),
+            "occurrence_count": len(full["occurrences"]),
+        }.items() if key not in ("events", "viewpoints")
     }
 
 
@@ -133,8 +174,8 @@ class DeepReadPublicationStore:
             context = service.build(topic_key, public_only=True)
             fingerprint, _ = evidence_fingerprint(context)
             reviewed = self._query(
-                "SELECT review_status FROM digest.deep_read_publications "
-                "WHERE topic_key=%s AND evidence_sha256=%s",
+                "SELECT review_status,final_review FROM digest.deep_read_publications "
+                "WHERE topic_key=%s AND evidence_sha256=%s ORDER BY reviewed_at DESC",
                 (topic_key, fingerprint),
             )
             statuses = [str(item["review_status"]) for item in reviewed]
@@ -142,6 +183,22 @@ class DeepReadPublicationStore:
                 continue
             if statuses.count("revise") > revise_retries:
                 continue
+            # 把最近一次同证据终审问题回传给下一轮分析；限制条数和长度，
+            # 反馈不参与证据指纹，避免每次重试都被当成新证据。
+            latest_revise = next((item for item in reviewed
+                                  if item.get("review_status") == "revise"), None)
+            if latest_revise:
+                review = self._object(latest_revise.get("final_review"))
+                feedback = [{
+                    "field": str(issue.get("field") or "")[:200],
+                    "reason": str(issue.get("reason") or "")[:1000],
+                    "source_item_ids": [value for value in issue.get("source_item_ids", [])
+                                        if isinstance(value, int) and not isinstance(value, bool)][:20],
+                } for issue in review.get("issues", [])[:20] if isinstance(issue, dict)
+                    and str(issue.get("field") or "").strip()
+                    and str(issue.get("reason") or "").strip()]
+                if feedback:
+                    context["revision_feedback"] = feedback
             pending.append((topic_key, context))
             if len(pending) >= limit:
                 break
@@ -188,7 +245,7 @@ class DeepReadPublicationStore:
                 "evidence_sha256": fingerprint, "payload_sha256": payload_hash,
                 "reviewed_at": reviewed_at}
 
-    def timeline(self) -> dict:
+    def timeline(self, *, full: bool = False) -> dict:
         rows = self._query(
             "SELECT payload FROM digest.deep_read_publications "
             "WHERE is_current=TRUE AND review_status='pass' ORDER BY id"
@@ -197,20 +254,21 @@ class DeepReadPublicationStore:
         for row in rows:
             payload = self._object(row.get("payload"))
             if public_deep_read(payload):
-                topics.append(timeline_topic(payload))
+                topics.append(timeline_topic(payload) if full else timeline_index_topic(payload))
         topics.sort(key=lambda topic: (
-            min((event["occurred_on"] for event in topic["events"] if event.get("occurred_on")), default="9999-12-31"),
+            min((occurrence.get("date") for occurrence in topic.get("occurrences", [])
+                 if occurrence.get("date")), default="9999-12-31"),
             topic["title"], topic["topic_key"],
         ))
         return {
             "schema_version": "deep_read_timeline.v1",
             "generated_at": utc_now(), "topic_count": len(topics),
-            "time_policy": "occurred_on/occurred_at 仅表示事件发生时间；source_updated_at 是来源编辑时间；未知时间保持 null",
-            "ordering": "events: occurred_on ASC NULLS LAST, occurred_at ASC NULLS LAST; topics: earliest occurred_on, then title",
+            "time_policy": "occurred_on/occurred_at 仅表示事件发生时间；source_updated_at 是来源编辑时间；occurrences 是在榜记录；未知时间保持 null",
+            "ordering": "events/occurrences: date ASC; topics: earliest appearance, then title",
             "topics": topics,
         }
 
-    def export_timeline(self, directory: str | Path) -> Path:
+    def export_timeline(self, directory: str | Path, *, full: bool = False) -> Path:
         path = Path(directory) / "timeline.json"
-        atomic_write_json(path, self.timeline())
+        atomic_write_json(path, self.timeline(full=full))
         return path

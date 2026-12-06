@@ -13,13 +13,19 @@ function render(pathname) {
   const nodes = {
     'insight-title': { textContent: '今日洞察' },
     'directory-title': { textContent: '今日目录' },
+    'guard-summary': { textContent: '', hidden: true },
   };
+  const homeLink = { href: '#today' };
   const context = {
     date: '2026-12-04',
     location: { pathname },
+    serviceDigest: {},
+    briefText: value => typeof value === 'string' ? value.trim() : '',
+    byId(id) { return nodes[id]; },
     document: {
       title: '热榜深潜简报 · 今日热点',
       getElementById(id) { return nodes[id]; },
+      querySelectorAll() { return [homeLink]; },
     },
   };
   vm.createContext(context);

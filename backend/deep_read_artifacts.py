@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from .deep_read_publications import public_deep_read, timeline_topic
+from .deep_read_publications import public_deep_read, timeline_index_topic, timeline_topic
 from .deep_read_read import valid_timeline
 
 
@@ -29,7 +29,8 @@ def artifacts(directory: str | Path) -> list[dict]:
         # A timeline containing a stale, missing or rejected topic is not publishable.
         if not public_deep_read(payload) or payload["topic"]["topic_key"] != key:
             return []
-        if timeline_topic(payload) != manifest[key]:
+        expected = timeline_index_topic(payload) if manifest[key].get("index_only") else timeline_topic(payload)
+        if expected != manifest[key]:
             return []
         result.append({"key": f"digest/deep_read/{key}.json", "payload": payload})
     return result

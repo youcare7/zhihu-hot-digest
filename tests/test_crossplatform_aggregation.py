@@ -95,10 +95,11 @@ class TestCrossPlatformAggregation(AppStateTestCase):
         self.assertEqual(len(ev), 2)
         self.assertEqual((ev[0]["platform"], ev[0]["tier"]), ("微博", 3))
         self.assertEqual((ev[1]["platform"], ev[1]["tier"]), ("知乎", 2))
-        # 作者/摘要/时间取自检索结果原值，URL 走白名单映射
+        # 作者/摘要取自检索结果原值；跨平台时间统一为日期，并明确是来源更新时间。
         self.assertEqual(ev[0]["author"], "财经杂志微博")
         self.assertEqual(ev[0]["excerpt"], "摘要一")
-        self.assertEqual(ev[0]["published_at"], "2026-11-27 10:40")
+        self.assertEqual(ev[0]["published_at"], "2026-11-27")
+        self.assertEqual(ev[0]["time_kind"], "source_updated")
         self.assertEqual(ev[0]["url"], "https://weibo.com/abc")
         self.assertEqual(ev[0]["role"], "民间体感")
         # verdict 落入 crosscheck，长度受限
