@@ -2630,8 +2630,9 @@ function renderDeepArticle(story) {
   if (deep.boundary) content.append(element('p', 'deep-article-boundary', deep.boundary));
   if (citedSources.length) {
     const details = element('details', 'deep-article-sources-wrap');
+    details.open = true; // 默认展开：AI 补充来源直接可见，可手动收起
     details.append(element('summary', 'deep-article-sources-summary',
-      `来源 · ${citedSources.length} 条（点击展开核对）`));
+      `来源 · ${citedSources.length} 条（默认展开，可收起核对）`));
     const list = element('ul', 'deep-article-sources');
     citedSources.forEach((s) => {
       const li = element('li', 'deep-source-item');
@@ -3213,6 +3214,7 @@ function v2HistoryFold(ht) {
   const step = element('li', 'v2-step v2-history');
   step.dataset.step = 'history';
   const fold = element('details', 'v2-history-fold');
+  fold.open = true; // 默认展开：历史脉络时间轴直接可见，可手动收起
   fold.append(element('summary', 'v2-step-title', '历史脉络（' + ht.events.length + ' 个历史节点）'));
   const ol = element('ol', 'v2-events');
   for (const ev of ht.events) {

@@ -197,7 +197,7 @@ const validStory = {
   assert.strictEqual(scriptNode, null, '不得把脚本解析成元素节点');
 }
 
-// 9. 折叠式来源索引：details 默认收起、带来源条数与答主/赞数；[n] 直链带 title/aria 提示
+// 9. 折叠式来源索引：details 默认展开、带来源条数与答主/赞数；[n] 直链带 title/aria 提示
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
@@ -206,6 +206,7 @@ const validStory = {
   walk(body, (n) => { if (n.tag === 'details') details = n; });
   assert.ok(details, '须渲染折叠式来源索引 details');
   assert.strictEqual(details.className, 'deep-article-sources-wrap');
+  assert.strictEqual(details.open, true, '来源索引须默认展开');
   const summary = details.children.find((n) => n.tag === 'summary');
   assert.ok(summary && summary.textContent.includes('2'), 'summary 须带来源条数');
   const sourceLinks = [];
