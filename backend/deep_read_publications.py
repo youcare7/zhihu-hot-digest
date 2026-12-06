@@ -110,7 +110,7 @@ class DeepReadPublicationStore:
         limit = max(1, min(20, int(limit)))
         revise_retries = max(0, int(revise_retries))
         rows = self._query(
-            "WITH latest_evidence AS ("
+            "SELECT le.topic_key FROM ("
             "SELECT t.topic_key,MAX(si.captured_at) AS latest_capture FROM digest.topics t "
             "JOIN digest.topic_events e ON e.topic_id=t.id "
             "JOIN digest.event_sources es ON es.event_id=e.id "
@@ -118,12 +118,10 @@ class DeepReadPublicationStore:
             "JOIN digest.search_ingests si ON si.id=ri.search_ingest_id "
             "WHERE si.acceptance_only=FALSE AND si.status='processed' "
             "GROUP BY t.id,t.topic_key ORDER BY latest_capture DESC LIMIT 100"
-            "),latest_pub AS ("
+            ") le LEFT JOIN ("
             "SELECT DISTINCT ON (topic_key) topic_key,review_status,evidence_changed_at "
             "FROM digest.deep_read_publications ORDER BY topic_key,reviewed_at DESC"
-            ") "
-            "SELECT le.topic_key FROM latest_evidence le "
-            "LEFT JOIN latest_pub lp ON lp.topic_key=le.topic_key "
+            ") lp ON lp.topic_key=le.topic_key "
             "WHERE lp.topic_key IS NULL "
             "OR le.latest_capture>lp.evidence_changed_at "
             "OR lp.review_status='revise' "

@@ -59,6 +59,29 @@ class DeepReadPublicationTests(unittest.TestCase):
         self.assertEqual(timeline["topics"][0]["events"][0]["sources"][0]["source_updated_at"], "2026-12-05T00:00:00+00:00")
         self.assertTrue(valid_timeline(timeline))
 
+    def test_pending_topics_honors_single_select_transport_contract(self):
+        class Transport:
+            def __init__(self):
+                self.queries = []
+
+            def query(self, sql):
+                self.queries.append(sql)
+                if not sql.lstrip().upper().startswith("SELECT") or ";" in sql.rstrip(";"):
+                    raise ValueError("query transport accepts exactly one SELECT")
+                return [{"topic_key": "topic-a"}] if len(self.queries) == 1 else []
+
+        class Service:
+            def build(self, topic_key, public_only):
+                self.called = (topic_key, public_only)
+                return candidate()
+
+        transport = Transport()
+        service = Service()
+        pending = DeepReadPublicationStore(transport).pending_topics(service, limit=1)
+        self.assertEqual([topic_key for topic_key, _ in pending], ["topic-a"])
+        self.assertEqual(service.called, ("topic-a", True))
+        self.assertEqual(len(transport.queries), 2)
+
     def test_static_readers_never_call_database_and_reject_traversal(self):
         class Api:
             def _fetch_remote_data(self, *args, **kwargs):
