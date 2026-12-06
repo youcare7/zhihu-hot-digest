@@ -115,6 +115,7 @@ def _build_ledger(app: Any, data_dir: Path, log: Callable[[str], None]) -> Quota
             "enrich": int(getattr(app, "ZHIDA_ENRICH_BUDGET", 25)),
             "crosscheck": int(getattr(app, "ZHIDA_CROSSCHECK_BUDGET", 15)),
             "gap_link": 0,
+            "deep": int(getattr(app, "ZHIDA_DEEP_BUDGET", 25)),
         }
     }
     ledger = QuotaLedger(
@@ -383,6 +384,11 @@ def install(app: Any, *, data_dir: str | Path | None = None,
     if cfg.quota_mode != "passthrough":
         # 接 app.py 时强制 passthrough，否则一笔调用被扣两次。
         cfg = replace(cfg, quota_mode="passthrough")
+    # 裁决 1：深度文章启用时，富化保留额额外预留 deep 预算，
+    # 防止富化把深读文章的配额吃掉（app.py 内嵌富化与本模块的历史默认差异不动）。
+    if bool(getattr(app, "DEEP_ARTICLE_ENABLED", False)):
+        cfg = replace(cfg, reserve_after=cfg.reserve_after
+                      + int(getattr(app, "ZHIDA_DEEP_BUDGET", 25)))
     enabled = os.environ.get("ENRICH_ENABLED", "1") == "1"
     read_only_web = os.environ.get("READ_ONLY_WEB", "").strip().lower() in ("1", "true", "yes", "on")
 

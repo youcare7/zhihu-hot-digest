@@ -353,6 +353,7 @@ ARCHIVE_FIELDS = (
     "rank", "title", "question_url", "type", "claim_type", "background",
     "focus", "consensus", "sides", "gap", "reading", "web_evidence",
     "punch", "kanshan", "lou", "vote", "quotes", "crosscheck", "cross_platform",
+    "deep_article",
 )
 
 
@@ -562,10 +563,20 @@ def _atomic_write_text(path: pathlib.Path, content: str) -> None:
 # 修订版方案 P1 前置（reviews/2026-11-19/zhihu_top15_optimization_plan_审查修订版_2026-11-19.md）：
 # 接入任何新接口（如全网搜索）之前，必须先有按日计数与上限熔断，
 # 防止补跑/重试连带打满官方配额（热榜 100 / 搜索 5000 / 直答 100，次/用户/天）。
+# ---- 深度文章功能（feat/deep-article，2026-12；裁决 1：条件抬升 zhida 默认守卫）----
+DEEP_ARTICLE_ENABLED = os.environ.get("DEEP_ARTICLE_ENABLED", "0") == "1"
+ZHIDA_DEEP_BUDGET = _env_int("ZHIDA_DEEP_BUDGET", 25, minimum=0)
+
 QUOTA_LIMITS = {
     "hot_list": _env_int("QUOTA_HOT_LIST_DAILY", 100, minimum=0),
     "search": _env_int("QUOTA_SEARCH_DAILY", 2000, minimum=0),
-    "zhida": _env_int("QUOTA_ZHIDA_DAILY", 80, minimum=0),
+    # 开关关=80（与既有行为一致）；开关开=80+深读预算，自动覆盖 deep 阶段。
+    # 显式 env QUOTA_ZHIDA_DAILY 仍然最高优先（_env_int 第二参只是缺省值）。
+    "zhida": _env_int(
+        "QUOTA_ZHIDA_DAILY",
+        80 + (ZHIDA_DEEP_BUDGET if DEEP_ARTICLE_ENABLED else 0),
+        minimum=0,
+    ),
     "model_alt": _env_int("QUOTA_MODEL_ALT_DAILY", 500, minimum=0),
     # 全网搜索试点前保持 0 = 完全禁用；试点时按需调大并配合试点规范上线
     "web_search": _env_int("QUOTA_WEB_SEARCH_DAILY", 0, minimum=0),
@@ -1334,7 +1345,7 @@ def _pool_put(items: list) -> None:
         _log(f"条目池落盘失败（不影响本次生成，只是下次少复用）：{exc}")
 
 
-_REUSE_ENRICH_FIELDS = ("punch", "vote", "quotes", "lou", "crosscheck", "web_evidence", "gap_link")
+_REUSE_ENRICH_FIELDS = ("punch", "vote", "quotes", "lou", "crosscheck", "web_evidence", "gap_link", "deep_article")
 
 
 def _merge_reuse(cached, pooled: dict) -> dict:
@@ -2945,6 +2956,24 @@ def _scheduled_digest_job(
         if not _valid_remote_brief(brief, today_str()):
             raise RuntimeError("补富化后当日简报无效，拒绝发布")
 
+        # 深度文章 pass（裁决 2：富化重读之后、候选记录/归档/发布之前）。
+        # 失败只记日志，绝不阻塞归档与发布；写回后重读，让候选记录、归档、
+        # 云函数发布全部自然带上 deep_article 字段。
+        deep_article_report = None
+        _deep = globals().get("_DEEP_ARTICLE")
+        if _deep is not None:
+            try:
+                _deep_report = _deep.run_once()
+                if _deep_report is not None:
+                    deep_article_report = _deep_report.to_dict()
+                    refreshed = load_today_cache() or {}
+                    if _valid_remote_brief(refreshed, today_str()):
+                        brief = refreshed
+                    else:
+                        _log("深度文章：写回后缓存无效，沿用深读前简报发布")
+            except Exception as exc:
+                _log(f"深度文章任务异常（不阻塞归档发布）：{type(exc).__name__}: {exc}"[:300])
+
         # 富化会改变内容哈希，需单独保存最终候选；无变化复用也留下明确原因。
         content_changed = outcome is None or sha256_json(outcome.candidate) != sha256_json(brief)
         if enrich_only or content_changed:
@@ -2997,12 +3026,14 @@ def _scheduled_digest_job(
             "skip_reason_detail": generation.get("reason_detail"),
             "quota_after": quota_after,
             "details": {"generation": generation, "enrichment": enrichment,
+                        "deep_article": deep_article_report,
                         "deep_read": {key: value for key, value in deep_read.items() if key != "artifacts"}},
         })
         _set_job_state(
             running=False, ok=True, error="", date=brief.get("date", ""), run_id=run_id,
             brief=brief, weekly=weekly, archive=archive, timeline=timeline,
             enrichment=enrichment, generation=generation,
+            deep_article=deep_article_report,
             deep_read=deep_read, quota=quota_after, finished_at=finished,
         )
         _log(f"离线简报任务完成（{mode}）：{brief.get('date')}，成功 { _count_ok(brief) } 条，"
@@ -3886,6 +3917,15 @@ try:
 except Exception as exc:
     _log(f"深读时间轴未启用：{type(exc).__name__}: {exc}"[:500])
     _DEEP_READ = None
+
+# ---- 深度文章（独立开关 DEEP_ARTICLE_ENABLED，默认关；与 Kimi deep_read 并存）----
+_DEEP_ARTICLE = None
+try:
+    from backend.deep_article import install as install_deep_article
+    _DEEP_ARTICLE = install_deep_article(sys.modules[__name__])
+except Exception as exc:
+    _log(f"深度文章模块接入失败（不影响主链路）：{type(exc).__name__}: {exc}"[:500])
+    _DEEP_ARTICLE = None
 
 
 if __name__ == "__main__":

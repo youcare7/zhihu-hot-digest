@@ -8,6 +8,8 @@ data/quota_counters.json
 data/quota_ledger.json
 data/enrichment_state.json
 data/enrichment_run.lock
+data/deep_article_state.json
+data/deep_read/
 data/*.tmp
 data/*.lock
 

@@ -35,6 +35,7 @@ const context = {
   renderLede() {},
   highlightedText: node => node,
   renderVote() {},
+  renderDeepArticle() {},
   renderCreator() {},
   renderShare() {},
   renderWebEvidence() {},

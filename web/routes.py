@@ -113,6 +113,12 @@ def register_routes(flask_app, api: Any) -> None:
                     payload.update(enricher.health())
                 except Exception as exc:
                     payload["enrichment_health_error"] = str(exc)[:120]
+            deep = getattr(api, "_DEEP_ARTICLE", None)
+            if deep is not None:
+                try:
+                    payload["deep_article"] = deep.health()
+                except Exception as exc:
+                    payload["deep_article_health_error"] = str(exc)[:120]
         return Response(
             json.dumps(payload, ensure_ascii=False),
             mimetype="application/json",
@@ -180,6 +186,7 @@ def register_routes(flask_app, api: Any) -> None:
             "quota": state.get("quota"),
             "enrichment": state.get("enrichment"),
             "generation": state.get("generation"),
+            "deep_article": state.get("deep_article"),
             "deep_read": state.get("deep_read"),
         })
 
