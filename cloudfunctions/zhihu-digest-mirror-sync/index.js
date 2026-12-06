@@ -92,9 +92,13 @@ function validateBrief(data, expectedDate = "") {
 
 function validateHtml(raw) {
   const text = Buffer.from(raw).toString("utf8");
-  for (const marker of ["<html", "data.js", "timeline.js", 'id="brief-date"']) {
+  for (const marker of ["<html", "data.js", "timeline.js"]) {
     if (!text.includes(marker)) throw new Error(`HTML 壳缺少 ${marker}`);
   }
+  const hasLegacyCover = text.includes('id="brief-date"');
+  const hasSecondGenerationCover = ['id="brief"', 'id="headline"', 'id="stage"', 'id="stage-status"']
+    .every((marker) => text.includes(marker));
+  if (!hasLegacyCover && !hasSecondGenerationCover) throw new Error("HTML 壳缺少首页封面挂载点");
 }
 
 function parseJson(raw, label) {
@@ -406,7 +410,7 @@ exports.main = async (event = {}) => {
 };
 
 exports._private = {
-  parseJs, collectDates, validateBrief, downloadSnapshot, syncLocal,
+  parseJs, collectDates, validateBrief, validateHtml, downloadSnapshot, syncLocal,
   verifyPublished, reportMirrorState,
 };
 

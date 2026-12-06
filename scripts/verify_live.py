@@ -7,7 +7,7 @@
     python scripts/verify_live.py https://your-domain.example.com
 
 判定标准（v2 六字段版）：
-    GET /          必须含当前首页封面挂载点（id="cover" + cover-title/cover-date）、unslop 署名；
+    GET /          必须含当前首页封面挂载点（旧版、Swiss 或第二代卡片）、unslop 署名；
                    不得含「仅为 Flask」
     GET /data.js   必须含 digest 对象，且 total == len(items) == dispute+consensus+verify
                    每条必须含 type；dispute 必须恰好 2 个 sides；非 dispute 不得有 sides
@@ -52,7 +52,7 @@ def main():
         print(f"  请求失败：{e}")
         return 2
     check("HTTP 200", code == 200, f"status={code}")
-    # 同时兼容旧版封面与 2026-12-04 Swiss 卡片首页的挂载点。
+    # 同时兼容旧版封面、Swiss 卡片与第二代卡片的挂载点。
     has_legacy_cover = (
         'id="cover"' in html
         and 'id="cover-title"' in html
@@ -63,7 +63,16 @@ def main():
         and 'id="headline"' in html
         and 'id="brief-date"' in html
     )
-    check("含今日封面挂载点（旧版或 Swiss 卡片）", has_legacy_cover or has_swiss_cover)
+    has_second_generation_cover = (
+        'id="brief"' in html
+        and 'id="headline"' in html
+        and 'id="stage"' in html
+        and 'id="stage-status"' in html
+    )
+    check(
+        "含今日封面挂载点（旧版、Swiss 或第二代卡片）",
+        has_legacy_cover or has_swiss_cover or has_second_generation_cover,
+    )
     check("含 AI 内容披露", "unslop" in html or "AI 整理内容仅供参考" in html)
     check("不含「仅为 Flask」（旧版页脚）", "仅为 Flask" not in html)
     check("含三态渲染逻辑", any(marker in html for marker in ("TYPE_LABEL", ".sides", "stateNames")))

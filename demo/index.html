@@ -299,7 +299,7 @@ a{color:inherit;text-underline-offset:.2em}
   transform:scaleX(var(--shadow-width,1));scale:var(--shadow-lift-scale,1);
   opacity:calc(var(--shadow-opacity,.76) - var(--shadow-lift-fade,0));
 }
-.stage-status{position:absolute;inset:1px 0 auto;pointer-events:none;z-index:-1;color:color-mix(in srgb,var(--on-accent) 42%,transparent);font-size:clamp(3rem,7.4vw,6rem);font-weight:900;line-height:1.08;letter-spacing:.09em;padding-left:.09em;text-align:center;filter:blur(.45px);white-space:nowrap}
+.stage-status{display:block;position:static;margin:0 0 8px;pointer-events:none;color:color-mix(in srgb,var(--on-accent) 62%,transparent);font-size:clamp(2.25rem,4.2vw,3.5rem);font-weight:900;line-height:1.08;letter-spacing:.09em;padding-left:.09em;text-align:center;filter:blur(.45px);white-space:nowrap}
 .shelf{position:absolute;inset:var(--shelf-top) 0 0}
 .card{position:absolute;top:calc(50% - var(--card-h) / 2);left:calc(50% - var(--card-w) / 2);width:var(--card-w);height:var(--card-h);padding:0;border:0;background:transparent;color:var(--accent-ink);text-align:left;perspective:850px;transform-style:preserve-3d}
 .card-face{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:14px 16px;background:var(--card-tint);border:1px solid var(--card-rule);border-radius:4px;pointer-events:none}
@@ -585,7 +585,7 @@ dialog[data-presentation="card"] .shell{width:calc(100% - 64px)}
   .primary{margin-top:13px;min-height:44px;font-size:.875rem}
   .stage{--card-w:clamp(172px,55vw,308px);--card-h:calc(var(--card-w) * 1.2);--shelf-top:44px;--stage-floor:13px;height:calc(var(--card-h) + var(--shelf-top) + 38px)}
   .stage-frost,.stage-color-sweep{inset-block-end:14px;border-radius:15px}
-  .stage-status{font-size:clamp(2.7rem,11.5vw,3.4rem)}
+  .stage-status{font-size:clamp(1.75rem,8vw,2.25rem)}
   .card-face{padding:9px 11px}
   .card-topic{font-size:1rem}
   .card-rank{font-size:clamp(4.5rem,21vw,6.5rem)}
@@ -1448,10 +1448,10 @@ dialog#detail::backdrop {
           <button type="button" id="open-story" class="primary">打开深读 <span class="arrow" aria-hidden="true"></span></button>
         </div>
         <div class="deck-slot" aria-label="切换热点卡片">
+          <span class="stage-status" id="stage-status" aria-hidden="true"></span>
           <div class="stage" id="stage">
             <span class="stage-color-sweep" id="stage-color-sweep" aria-hidden="true"></span>
             <span class="stage-frost" aria-hidden="true"></span>
-            <span class="stage-status" id="stage-status" aria-hidden="true"></span>
             <span class="stage-contact-shadow" id="stage-contact-shadow" aria-hidden="true"></span>
             <div class="shelf" id="shelf"></div>
           </div>

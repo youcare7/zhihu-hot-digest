@@ -8,9 +8,9 @@ const path = require("node:path");
 const test = require("node:test");
 
 const { _private } = require("./index");
-const { parseJs, collectDates, syncLocal, verifyPublished } = _private;
+const { parseJs, collectDates, syncLocal, verifyPublished, validateHtml } = _private;
 
-const html = '<html><body><div id="brief-date"></div><script src="data.js"></script><script src="timeline.js"></script></body></html>';
+const html = '<html><body><section id="brief"><h1 id="headline"></h1><div id="stage"></div><span id="stage-status"></span></section><script src="data.js"></script><script src="timeline.js"></script></body></html>';
 const dates = ["2026-12-01", "2026-12-02"];
 const timeline = { archive_files: 2, topics: [{ nodes: dates.map((date) => ({ date })) }] };
 const weekly = { dates: [...dates].reverse() };
@@ -82,6 +82,12 @@ async function fixtureServer({ failArchive = "", deepReadTopics = [deepReadTopic
 test("parseJs 校验变量名并解析 JSON", () => {
   assert.deepEqual(parseJs(js("BRIEF_DATA", { date: "2026-12-02" }), "BRIEF_DATA"), { date: "2026-12-02" });
   assert.throws(() => parseJs(js("WRONG", {}), "BRIEF_DATA"), /包装不合法/);
+});
+
+test("HTML 校验兼容旧版与第二代首页并拒绝空壳", () => {
+  assert.doesNotThrow(() => validateHtml(html));
+  assert.doesNotThrow(() => validateHtml('<html><div id="brief-date"></div><script src="data.js"></script><script src="timeline.js"></script></html>'));
+  assert.throws(() => validateHtml("<html><script src=\"data.js\"></script><script src=\"timeline.js\"></script></html>"), /封面挂载点/);
 });
 
 test("collectDates 只收集合法日期并去重", () => {
