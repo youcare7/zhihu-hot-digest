@@ -9,6 +9,7 @@ data/quota_ledger.json
 data/enrichment_state.json
 data/enrichment_run.lock
 data/deep_article_state.json
+data/deep_article_audit/
 data/deep_read/
 data/*.tmp
 data/*.lock

@@ -46,6 +46,7 @@ def _process_lock(path: Path, timeout: float = 5.0,
     用 O_EXCL 原子创建 + 过期回收，纯标准库、POSIX/Windows 通用。
     拿不到锁时 yield False 让调用方安静跳过本轮，绝不抛给请求线程。
     """
+    path.parent.mkdir(parents=True, exist_ok=True)  # 冷目录先建父目录，避免 O_CREAT 抛 FileNotFoundError
     deadline = time.time() + timeout
     while True:
         try:

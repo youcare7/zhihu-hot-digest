@@ -448,10 +448,16 @@ dialog[data-presentation="card"] .shell{width:calc(100% - 64px)}
 .deep-article-lead{font-weight:600}
 .deep-article-section h4{margin:18px 0 8px}
 .deep-article-boundary{border-top:1px dashed var(--card-rule);padding-top:12px;margin-top:16px}
-.deep-ref-btn{display:inline;padding:0 2px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline dotted;cursor:pointer;vertical-align:baseline}
+.deep-ref-btn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:30px;padding:2px 4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline dotted;cursor:pointer;vertical-align:middle}
 .deep-ref-btn:hover{text-decoration:underline solid}
-.deep-article-sources{display:grid;gap:10px;list-style:none;padding:0}
-.deep-source-author{display:block;font-size:12px;opacity:.7;margin-top:4px}
+.deep-article-sources-wrap{margin-top:16px;border-top:1px dashed var(--card-rule);padding-top:10px}
+.deep-article-sources-summary{cursor:pointer;font-size:13px;font-weight:600;opacity:.82;min-height:44px;display:flex;align-items:center}
+.deep-article-sources{display:grid;gap:10px;list-style:none;padding:0;margin:10px 0 0}
+.deep-source-item{display:grid;gap:2px}
+.deep-source-n{font-weight:600;margin-right:6px}
+.deep-source-link{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline dotted}
+.deep-source-link.is-demo{text-decoration:none;opacity:.7}
+.deep-source-author{display:block;font-size:12px;opacity:.7;margin-top:2px}
 .citation-card.is-demo{cursor:default;opacity:.75}
 .article .citation-card{
   --highlight-before:var(--accent-ink);--highlight-ink:var(--on-accent);--highlight-bg:var(--accent);
@@ -2103,10 +2109,12 @@ function renderDeepArticle(story) {
   if (!deep || !Array.isArray(deep.sections) || !deep.sections.length) return;
 
   const content = element('div', 'deep-article-body');
+  const citedSources = Array.isArray(deep.sources) ? deep.sources.filter((s) => s && s.n) : [];
+  const poolCount = deep.answer_count || citedSources.length;
   const disclaimer = element(
     'p',
     'deep-article-disclaimer',
-    `本篇由 AI 综合 ${deep.answer_count || deep.sources?.length || 0} 条高赞回答摘要生成，观点归属以原文为准。`,
+    `本篇由 AI 综合知乎高赞回答摘要生成（从 ${poolCount} 条筛选引用 ${citedSources.length} 条），观点归属以原文为准。`,
   );
   content.append(disclaimer);
   if (deep.lead) content.append(element('p', 'deep-article-lead', deep.lead));
@@ -2128,6 +2136,10 @@ function renderDeepArticle(story) {
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
+        const who = String((src && src.author) || '答主');
+        const votes = (src && src.votes != null) ? src.votes : '?';
+        link.title = `${who} · ${votes} 赞｜查看知乎原文`;
+        link.ariaLabel = `引用 ${n}：${who}，${votes} 赞，查看知乎原文`;
         frag.append(link);
       } else {
         // 示例模式/链接不合法：降级为不可点击占位，保留编号
@@ -2149,6 +2161,31 @@ function renderDeepArticle(story) {
     content.append(sectionNode);
   });
   if (deep.boundary) content.append(element('p', 'deep-article-boundary', deep.boundary));
+  // 折叠式来源索引（默认收起）：读者跳出知乎前可核对每条引用的答主与赞数
+  if (citedSources.length) {
+    const details = element('details', 'deep-article-sources-wrap');
+    details.append(element('summary', 'deep-article-sources-summary',
+      `来源 · ${citedSources.length} 条（点击展开核对）`));
+    const list = element('ul', 'deep-article-sources');
+    citedSources.forEach((s) => {
+      const li = element('li', 'deep-source-item');
+      li.append(element('span', 'deep-source-n', `[${s.n}]`));
+      const url = safeZhihuLink(s.url);
+      const title = String(s.title || '知乎回答');
+      if (url && !isDemo) {
+        const a = element('a', 'deep-source-link', title);
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        li.append(a);
+      } else {
+        li.append(element('span', 'deep-source-link is-demo', title));
+      }
+      const votes = (s.votes != null) ? s.votes : '?';
+      li.append(element('span', 'deep-source-author', `${String(s.author || '答主')} · ${votes} 赞`));
+      list.append(li);
+    });
+    details.append(list);
+    content.append(details);
+  }
   section('深读文章', content, 'deep-article');
 }
 

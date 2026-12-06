@@ -217,7 +217,8 @@ def _bigram_tokens(text: str) -> set:
             i += 1
         else:
             j = i
-            while j < len(chars) and chars[j].isalnum():
+            # 英文/数字词元遇到 CJK 即停（'时'.isalnum() 为真，否则会吞掉中文致 F4 误杀）
+            while j < len(chars) and chars[j].isalnum() and not _CJK_RE.match(chars[j]):
                 j += 1
             if j > i:
                 tokens.add("".join(chars[i:j]).lower())
@@ -409,9 +410,9 @@ def filter_candidates(raw_results: list[dict], title_core: str,
 # ---------------------------------------------------------------------------
 
 def validate_and_renumber(article: dict, n_sources: int) -> dict | None:
-    """引用校验、结构校验与引用重排。失败返回 None。
+    """引用校验、结构校验、引用锚定闭环与引用重排。失败返回 None。
 
-    附加键：_remap（旧编号→新编号）、_dropped（越界编号/整段丢弃计数）。
+    附加键：_remap（旧编号→新编号）、_dropped（越界/未锚定/被剥除编号与整段丢弃计数）。
     """
     if not isinstance(article, dict):
         return None
@@ -444,6 +445,10 @@ def validate_and_renumber(article: dict, n_sources: int) -> dict | None:
                         valid_refs.append(r)
                 else:
                     dropped_refs += 1
+        # 引用锚定闭环：正文必须实际出现该编号 [n]，否则该引用无效（杜绝挂空编号）
+        anchored = [r for r in valid_refs if f"[{r}]" in body]
+        dropped_refs += len(valid_refs) - len(anchored)
+        valid_refs = anchored
         if not valid_refs or not heading or not body:
             dropped_sections += 1
             continue
@@ -465,19 +470,30 @@ def validate_and_renumber(article: dict, n_sources: int) -> dict | None:
             if r not in order:
                 order.append(r)
     remap = {old: new for new, old in enumerate(order, start=1)}
+
     def _remap_marks(text: str) -> str:
-        return re.sub(
-            r"\[(\d+)\]",
-            lambda m: f"[{remap[int(m.group(1))]}]" if int(m.group(1)) in remap else "",
-            text,
-        )
+        def _repl(m):
+            nonlocal dropped_refs
+            k = int(m.group(1))
+            if k in remap:
+                return f"[{remap[k]}]"
+            dropped_refs += 1  # 静默删除的越界编号也计入丢弃，不再无声消失
+            return ""
+        return re.sub(r"\[(\d+)\]", _repl, text)
+
+    def _strip_marks(text: str) -> str:
+        def _repl(m):
+            nonlocal dropped_refs
+            dropped_refs += 1
+            return ""
+        return re.sub(r"\[(\d+)\]", _repl, text)
 
     for s in cleaned_sections:
         s["refs"] = [remap[r] for r in s["refs"]]
         s["body"] = _remap_marks(s["body"])
-    # 导语与结语里的 [n] 同样要随重排映射，否则发布后会指向错位的来源。
-    lead = _remap_marks(lead)
-    boundary = _remap_marks(boundary)
+    # 导语/结语只作概述与边界说明，剥除其中 [n]（前端按纯文本渲染，避免无链接的悬空引用）
+    lead = _strip_marks(lead)
+    boundary = _strip_marks(boundary)
 
     return {
         "title": title, "lead": lead, "boundary": boundary,
@@ -485,6 +501,31 @@ def validate_and_renumber(article: dict, n_sources: int) -> dict | None:
         "_remap": remap,
         "_dropped": {"refs": dropped_refs, "sections": dropped_sections},
     }
+
+
+_NUM_TOKEN_RE = re.compile(r"\d+(?:\.\d+)?%?")
+
+
+def grounding_ok(article: dict, candidates: list) -> bool:
+    """零模型确定性地面校验：正文出现的数字/百分比/年份必须能在该节所引候选摘要中找到，
+    否则判为疑似编造数据，触发重写。仅校验显式数字，避免误杀纯定性论述。"""
+    remap = article.get("_remap", {}) or {}
+    inv = {new: old for old, new in remap.items()}
+    for sec in article.get("sections", []):
+        # 先剥引用标记，避免把 [n] 的编号本身当成「数据数字」误判
+        body = re.sub(r"\[\d+\]", "", str(sec.get("body") or ""))
+        nums = set(_NUM_TOKEN_RE.findall(body))
+        if not nums:
+            continue
+        ref_text = ""
+        for r in sec.get("refs", []):
+            old = inv.get(r, r)
+            if 1 <= old <= len(candidates):
+                ref_text += str(candidates[old - 1].text)
+        for tok in nums:
+            if tok.rstrip("%") not in ref_text:
+                return False
+    return True
 
 
 def _clip(text: str, limit: int) -> str:
@@ -497,7 +538,12 @@ def _clip(text: str, limit: int) -> str:
     for punct in ("。", "！", "？", "；", "，"):
         idx = cut.rfind(punct)
         if idx >= limit * 0.6:
-            return cut[: idx + 1]
+            cut = cut[: idx + 1]
+            break
+    # 避免把 [n] 引用标记斩断成残标（如 [10] → [1）：回退到末尾未闭合的 [ 之前
+    partial = re.search(r"\[\d*$", cut)
+    if partial:
+        cut = cut[: partial.start()]
     return cut
 
 
@@ -505,6 +551,15 @@ def _body_len(a: dict) -> int:
     return (len(a["title"]) + len(a["lead"])
             + sum(len(s["heading"]) + len(s["body"]) for s in a["sections"])
             + len(a["boundary"]))
+
+
+def _deep_quality(a: dict) -> tuple:
+    """防退化综合判据：来源数优先，其次正文总长（不再单按节数，避免错拒更扎实的少段文）。"""
+    secs = a.get("sections") or []
+    body = sum(len(str(s.get("heading") or "")) + len(str(s.get("body") or ""))
+               for s in secs if isinstance(s, dict))
+    body += len(str(a.get("lead") or "")) + len(str(a.get("boundary") or ""))
+    return (len(a.get("sources") or []), body)
 
 
 def enforce_length_budget(article: dict, resynth_fn: Callable[[dict], dict | None] | None,
@@ -549,8 +604,10 @@ def enforce_length_budget(article: dict, resynth_fn: Callable[[dict], dict | Non
     # length > soft：配额与时间充足时尝试 1 次精简重写（重写稿必须重新过校验）
     if resynth_fn is not None and quota_ok() and (deadline - time.monotonic()) >= 35:
         rewritten = resynth_fn(article)
-        if rewritten and _body_len(rewritten) <= hard_chars:
-            return rewritten
+        if rewritten:
+            if _body_len(rewritten) <= hard_chars:
+                return rewritten
+            article = rewritten  # 重写稿仍超长：接着走硬裁兜底，而非直接丢弃
 
     overflow = _body_len(article) - hard_chars
     for s in reversed(article["sections"]):
@@ -558,10 +615,14 @@ def enforce_length_budget(article: dict, resynth_fn: Callable[[dict], dict | Non
             break
         s["body"] = _clip(s["body"], max(40, len(s["body"]) - overflow))
         overflow = _body_len(article) - hard_chars
-    final_len = _body_len(article)
-    if final_len > hard_chars:
-        article["boundary"] = _clip(
-            article["boundary"], max(0, len(article["boundary"]) - (final_len - hard_chars)))
+    # 节段保底 40 字之和仍可能超 hard（多节/极低 hard）：依次扣 boundary→lead→title 兜底，
+    # 确保最终强制 <= hard_chars，且尽量不清零有效 boundary
+    for key in ("boundary", "lead", "title"):
+        if _body_len(article) <= hard_chars:
+            break
+        over = _body_len(article) - hard_chars
+        cur = article.get(key, "")
+        article[key] = _clip(cur, max(0, len(cur) - over))
     if not article["sections"]:
         return None
     return article
@@ -599,30 +660,30 @@ class DeepArticleScheduler:
         self.app = app
         self.config = config
         self.log = log
+        self.data_dir = data_dir
         self.state = _ItemState(data_dir / STATE_NAME, config.max_attempts_per_item)
         self.last_report = DeepArticleReport()
 
     # ------------------------------------------------------------ 配额（kimi 资源）
     def _stage_left(self) -> int:
-        """deep 阶段剩余预算（手动 enforcement：账本 allow_borrow=True 不自律）。
-        写文引擎已换 Kimi，配额计 kimi 资源，不再占用 zhida。"""
+        """deep 阶段剩余预算。fail-closed：任何异常或缺完整账本接口一律返回 0；
+        正常路径取 min(全局余量, 阶段预算-已用)，绝不绕过 KIMI_DEEP_BUDGET 打穿共享 kimi 池。"""
         ledger = getattr(self.app, "_QUOTA", None)
         if ledger is None:
             return 0
         try:
-            if hasattr(ledger, "remaining") and ledger.remaining("kimi") <= 0:
+            # 降级适配器（无 snapshot/remaining）无法核算阶段预算 → 不放行，避免 fail-open 超烧
+            if not hasattr(ledger, "snapshot") or not hasattr(ledger, "remaining"):
                 return 0
-            snap = ledger.snapshot() if hasattr(ledger, "snapshot") else {}
+            remaining = ledger.remaining("kimi")
+            if remaining <= 0:
+                return 0
+            snap = ledger.snapshot()
             stages = (snap.get("resources", {}).get("kimi", {}) or {}).get("stages", {})
             used = int((stages.get("deep") or {}).get("attempts", 0))
-            return max(0, self.config.budget - used)
+            return max(0, min(remaining, self.config.budget - used))
         except Exception:
-            # 账本接口异常时退化为全局余量检查，宁可少跑不可超烧
-            try:
-                return 1 if ledger.used("kimi") < getattr(
-                    self.app, "QUOTA_LIMITS", {}).get("kimi", 60) else 0
-            except Exception:
-                return 0
+            return 0  # fail-closed：宁可少跑不可超烧
 
     def _stage_ctx(self):
         ledger = getattr(self.app, "_QUOTA", None)
@@ -684,6 +745,10 @@ class DeepArticleScheduler:
             if self.config.budget_seconds and time.monotonic() >= deadline:
                 report.stop_reason = "deadline"
                 break
+            # 前置熔断：配额耗尽立即停，不再空烧后续话题的知乎搜索配额
+            if self._stage_left() <= 0:
+                report.stop_reason = "quota_exhausted"
+                break
             if item.get("deep_article"):
                 continue
             key = str(item.get("question_url") or item.get("title") or "")[:80]
@@ -739,6 +804,7 @@ class DeepArticleScheduler:
         gap_draft = getattr(app, "_GAP_STAGE_DRAFT_RE", None)
         candidates, stats = filter_candidates(
             raw_results, title_core, gap_after, gap_draft, title_year=title_year)
+        relax_used = len(candidates) < 3
 
         # 空池兜底（两阶段）：严格过滤 <3 条 → 放宽 F5/F7 二次扫描补回 3-5 条
         if len(candidates) < 3:
@@ -752,8 +818,8 @@ class DeepArticleScheduler:
                 if c.url not in have:
                     candidates.append(c)
                     have.add(c.url)
-            for k, v in stats2.items():
-                stats[k] = stats.get(k, 0) + v
+            # relax 二次扫描复用同一批 raw_results，拒绝计数以严格过滤快照为准，
+            # 不再累加 stats2，避免 invalid_url/deduped/off_topic 等被双倍计数
         for k, v in stats.items():
             agg_stats[k] = agg_stats.get(k, 0) + v
 
@@ -777,20 +843,21 @@ class DeepArticleScheduler:
             article = self._synthesize(app, item, candidates, deadline)
             if article is None:
                 continue
-            validated = validate_and_renumber(article, len(candidates))
-            if validated is not None:
+            cand = validate_and_renumber(article, len(candidates))
+            if cand is not None and grounding_ok(cand, candidates):
+                validated = cand
                 break
-            self.log(f"深读：第 {item.get('rank')} 条结构校验未过，重试合成")
+            self.log(f"深读：第 {item.get('rank')} 条结构/地面校验未过，重试合成")
         if validated is None:
             # 生成/校验失败要进退避（record_failure），避免每轮反复烧配额重试坏条目。
-            raise RuntimeError("深读生成或结构校验重试耗尽（引用越界或正文过短）")
+            raise RuntimeError("深读生成或结构/地面校验重试耗尽（引用越界、正文过短或疑似编造数据）")
         report.refs_dropped += validated["_dropped"]["refs"]
         report.sections_dropped += validated["_dropped"]["sections"]
 
         def _resynth(a: dict) -> dict | None:
             if self._stage_left() <= 0:
                 return None
-            rewritten = self._synthesize(app, item, candidates, deadline, compress=True)
+            rewritten = self._synthesize(app, item, candidates, deadline, compress=True, draft=a)
             if rewritten is None:
                 return None
             revalidated = validate_and_renumber(rewritten, len(candidates))
@@ -830,6 +897,7 @@ class DeepArticleScheduler:
             "engine": "kimi",
             "model": self._kimi_model(app),
         }
+        self._audit_log(item, queries, candidates, relax_used, remap, stats)
         self._write_back(app, item, deep_article)
         return True
 
@@ -871,8 +939,13 @@ class DeepArticleScheduler:
                 if ledger is not None and not ledger.attempt("kimi"):
                     return None
                 try:
+                    # 超时按剩余 deadline 钳位，避免轮尾一笔把整轮拖过 budget_seconds
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return None
+                    timeout = max(10, min(self.config.kimi_timeout, int(remaining)))
                     return app._chat(url, headers, payload, "深读生成(Kimi)",
-                                     timeout=self.config.kimi_timeout)
+                                     timeout=timeout)
                 except Exception as exc:
                     msg = str(exc)
                     transient = ("429" in msg or "timeout" in msg.lower()
@@ -888,8 +961,9 @@ class DeepArticleScheduler:
         return None
 
     def _synthesize(self, app: Any, item: dict, candidates: list[Candidate],
-                    deadline: float, *, compress: bool = False) -> dict | None:
-        prompt = self._build_prompt(item, candidates, compress=compress)
+                    deadline: float, *, compress: bool = False,
+                    draft: dict | None = None) -> dict | None:
+        prompt = self._build_prompt(item, candidates, compress=compress, draft=draft)
         text = self._kimi_chat(app, prompt, deadline)
         if text is None:
             return None
@@ -901,7 +975,7 @@ class DeepArticleScheduler:
         return parsed if isinstance(parsed, dict) else None
 
     def _build_prompt(self, item: dict, candidates: list[Candidate],
-                      *, compress: bool = False) -> str:
+                      *, compress: bool = False, draft: dict | None = None) -> str:
         lines = [
             "你是「热榜深潜」的深读编辑。下面是知乎热榜问题的高赞回答摘要素材，已编号。",
             f"问题：{item.get('title')}",
@@ -928,7 +1002,39 @@ class DeepArticleScheduler:
         ]
         if compress:
             lines.append("本次为精简重写：保留全部已绑定编号的核心论据，压缩到 850 字以内。")
+            if draft:
+                lines.append("【初稿结构（须保留其论据与编号绑定，仅压缩措辞）】")
+                for s in draft.get("sections", []):
+                    lines.append(f"- {s.get('heading', '')}（refs {s.get('refs', [])}）："
+                                 f"{str(s.get('body', ''))[:120]}")
         return "\n".join(lines)
+
+    # ------------------------------------------------------------ 旁路审计档案
+    def _audit_log(self, item: dict, queries: list, candidates: list,
+                   relax_used: bool, remap: dict, stats: dict) -> None:
+        """只增 JSONL 审计档案（不进 PostgreSQL、不膨胀公开 data.js），记录入模 300 字摘要、
+        查询词、放宽标志与编号重排，供事后复盘疑似幻觉。任何失败绝不影响发布。"""
+        try:
+            audit_dir = self.data_dir / "deep_article_audit"
+            audit_dir.mkdir(parents=True, exist_ok=True)
+            path = audit_dir / f"{self.app.today_str()}.jsonl"
+            rec = {
+                "question_url": item.get("question_url"),
+                "title": item.get("title"),
+                "queries": queries,
+                "relax_used": relax_used,
+                "remap": remap,
+                "filter_stats": stats,
+                "candidates_300": [
+                    {"n": i, "url": c.url, "votes": c.votes, "snippet": c.text[:300]}
+                    for i, c in enumerate(candidates, start=1)
+                ],
+                "logged_at": self.app.now_str() if hasattr(self.app, "now_str") else "",
+            }
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
 
     # ------------------------------------------------------------ 写回
     def _write_back(self, app: Any, item: dict, deep_article: dict) -> None:
@@ -949,8 +1055,8 @@ class DeepArticleScheduler:
             if (key_url and it.get("question_url") == key_url) or (
                     not key_url and it.get("title") == key_title):
                 old = it.get("deep_article")
-                if isinstance(old, dict) and len(old.get("sections", [])) > len(deep_article["sections"]):
-                    return  # 防退化：新版节数更少则保留旧版
+                if isinstance(old, dict) and _deep_quality(old) > _deep_quality(deep_article):
+                    return  # 防退化：综合（来源数, 正文长度）判据，新版更弱则保留旧版
                 it["deep_article"] = deep_article
                 matched = True
                 break
@@ -1009,7 +1115,7 @@ class Integration:
         """手动/离线/周期执行一轮；跨进程 + 跨线程双重互斥，绝不重复烧配额。"""
         if self._scheduler is None:
             return None
-        with _process_lock(self.lock_path) as acquired:
+        with _process_lock(self.lock_path, stale_seconds=600) as acquired:
             if not acquired:
                 self._log("深读：另一进程/线程正在跑，本轮安静跳过")
                 return None

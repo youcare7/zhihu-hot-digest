@@ -52,7 +52,7 @@ def good_article():
              "body": "测试话题的第二派观点则更乐观[2]，认为趋势已经明朗，双方分歧集中在事实认定而非价值判断，只要补齐关键数据就能形成共识，因此主张尽快推进后续核验工作。",
              "refs": [2]},
         ],
-        "boundary": "核心分歧在于事实认定[3]，仍缺一手数据与可复现的核验材料。",
+        "boundary": "核心分歧在于事实认定，仍缺一手数据与可复现的核验材料。",
     }
 
 
@@ -328,7 +328,7 @@ class ValidateTest(unittest.TestCase):
         self.assertIn("[1]", out["sections"][0]["body"])
         self.assertNotIn("[99]", out["sections"][0]["body"])
         self.assertEqual(out["_remap"], {3: 1, 1: 2})
-        self.assertIn("[1]", out["boundary"])
+        self.assertNotIn("[1]", out["boundary"])  # 导语/结语剥除悬空 [n]，前端按纯文本渲染
         self.assertNotIn("[3]", out["boundary"])
 
 
@@ -610,6 +610,86 @@ class InstallTest(unittest.TestCase):
         integration = da.install(app)
         self.assertIsNotNone(integration._thread)
         integration.stop()
+
+
+class AuditFixTest(unittest.TestCase):
+    """审计修复回归：F4 分词、引用锚定闭环、确定性地面校验、_clip 残标保护、
+    配额 fail-closed、旁路 JSONL 审计档案。"""
+
+    def _tmp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        return t.name
+
+    def test_f4_cjk_alnum_boundary(self):
+        self.assertEqual(da._bigram_tokens("AI时代"), {"ai", "时代"})
+        self.assertFalse(da._f4_is_off_topic("AI时代", "人工智能时代真的来了吗大家怎么看"))
+
+    def test_anchor_ref_must_appear_in_body(self):
+        art = good_article()
+        art["sections"][0]["refs"] = [1, 2]  # body 只含 [1]，[2] 未锚定 → 丢弃
+        out = da.validate_and_renumber(art, 3)
+        self.assertIsNotNone(out)
+        self.assertEqual(out["sections"][0]["refs"], [1])
+        self.assertGreaterEqual(out["_dropped"]["refs"], 1)
+
+    def test_grounding_rejects_fabricated_number(self):
+        cands, _ = da.filter_candidates(
+            [make_result(), make_result(url="https://www.zhihu.com/question/123/answer/457")],
+            TITLE_CORE, GAP_AFTER, GAP_DRAFT)
+        art = good_article()
+        art["sections"][0]["body"] = ("测试话题的第一派认为应当谨慎看待[1]，因为数据显示增长率高达37.5%，"
+                                      "远超预期，需要补充一手数据核验，不宜过早下结论以免误导围观者。")
+        v = da.validate_and_renumber(art, len(cands))
+        self.assertIsNotNone(v)
+        self.assertFalse(da.grounding_ok(v, cands))  # 37.5% 不在所引摘要内 → 疑似编造
+
+    def test_grounding_passes_when_number_in_source(self):
+        rows = [make_result(text=BASE_TEXT + "增长率达到37.5%。"),
+                make_result(url="https://www.zhihu.com/question/123/answer/457")]
+        cands, _ = da.filter_candidates(rows, TITLE_CORE, GAP_AFTER, GAP_DRAFT)
+        art = good_article()
+        art["sections"][0]["body"] = ("测试话题的第一派认为应当谨慎看待[1]，因为增长率达到37.5%，"
+                                      "需要补充一手数据核验，不宜过早下结论，整体仍应围绕事实展开讨论。")
+        v = da.validate_and_renumber(art, len(cands))
+        self.assertIsNotNone(v)
+        self.assertTrue(da.grounding_ok(v, cands))
+
+    def test_clip_keeps_ref_marker_intact(self):
+        out = da._clip("这是一段没有任何标点的长文字[10]结尾在这里啊", 16)
+        self.assertNotRegex(out, r"\[\d*$")  # 不留残标 [1
+
+    def test_fail_closed_without_snapshot(self):
+        tmp = self._tmp()
+        app = FakeApp(tmp)
+
+        class NoSnap:
+            def remaining(self, k): return 60
+            def used(self, k): return 0
+            def attempt(self, k, n=1, stage=None): return True
+
+        app._QUOTA = NoSnap()
+        cfg = da.DeepArticleConfig(enabled=True, budget_seconds=300)
+        sched = da.DeepArticleScheduler(app, cfg, pathlib.Path(tmp), app._log)
+        self.assertEqual(sched._stage_left(), 0)  # 无完整账本接口 → fail-closed
+        rep = sched.run_once()
+        self.assertEqual(rep.stop_reason, "quota_exhausted")
+        self.assertEqual(app.chat_calls, [])
+
+    def test_audit_log_written(self):
+        tmp = self._tmp()
+        app = FakeApp(tmp)
+        cfg = da.DeepArticleConfig(enabled=True, budget_seconds=300)
+        sched = da.DeepArticleScheduler(app, cfg, pathlib.Path(tmp), app._log)
+        rep = sched.run_once()
+        self.assertEqual(rep.published, 1)
+        p = pathlib.Path(tmp) / "deep_article_audit" / "2026-12-06.jsonl"
+        self.assertTrue(p.exists())
+        rec = json.loads(p.read_text(encoding="utf-8").splitlines()[0])
+        self.assertIn("candidates_300", rec)
+        self.assertTrue(rec["candidates_300"])
+        self.assertIn("queries", rec)
+        self.assertIn("remap", rec)
 
 
 class WiringAndQuotaDefaultTest(unittest.TestCase):
