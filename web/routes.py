@@ -175,6 +175,8 @@ def register_routes(flask_app, api: Any) -> None:
             "ok_items": api._count_ok(state.get("brief") or {}),
             "brief": state.get("brief"),
             "weekly": state.get("weekly"),
+            "archive": state.get("archive"),
+            "timeline": state.get("timeline"),
             "quota": state.get("quota"),
             "enrichment": state.get("enrichment"),
             "generation": state.get("generation"),

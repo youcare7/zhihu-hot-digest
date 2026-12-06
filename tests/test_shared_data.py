@@ -204,6 +204,8 @@ class TestSharedData(AppStateTestCase):
 
     def test_job_result_returns_brief_and_weekly_only_after_success(self):
         weekly = {"dates": [DATE], "type_counts": {}, "top_disputes": []}
+        archive = {"date": DATE, "source": "cache", "items": brief()["items"]}
+        timeline = {"archive_files": 1, "topics": []}
         with app._STATE_LOCK:
             app._JOB_STATE.update({
                 "running": False,
@@ -212,6 +214,8 @@ class TestSharedData(AppStateTestCase):
                 "date": DATE,
                 "brief": brief(),
                 "weekly": weekly,
+                "archive": archive,
+                "timeline": timeline,
                 "finished_at": "2026-12-05 09:00:00",
             })
         response = app.app.test_client().get(
@@ -222,6 +226,8 @@ class TestSharedData(AppStateTestCase):
         self.assertTrue(response.json["ok"])
         self.assertEqual(response.json["brief"]["date"], DATE)
         self.assertEqual(response.json["weekly"], weekly)
+        self.assertEqual(response.json["archive"], archive)
+        self.assertEqual(response.json["timeline"], timeline)
 
 
 def quota_state_payload(**changes):
