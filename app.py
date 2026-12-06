@@ -353,7 +353,7 @@ ARCHIVE_FIELDS = (
     "rank", "title", "question_url", "type", "claim_type", "background",
     "focus", "consensus", "sides", "gap", "reading", "web_evidence",
     "punch", "kanshan", "lou", "vote", "quotes", "crosscheck", "cross_platform",
-    "deep_article",
+    "deep_article", "history_timeline",
 )
 
 
@@ -1340,7 +1340,7 @@ def _pool_put(items: list) -> None:
         _log(f"条目池落盘失败（不影响本次生成，只是下次少复用）：{exc}")
 
 
-_REUSE_ENRICH_FIELDS = ("punch", "vote", "quotes", "lou", "crosscheck", "web_evidence", "gap_link", "deep_article")
+_REUSE_ENRICH_FIELDS = ("punch", "vote", "quotes", "lou", "crosscheck", "web_evidence", "gap_link", "deep_article", "history_timeline")
 
 
 def _merge_reuse(cached, pooled: dict) -> dict:
@@ -2114,7 +2114,11 @@ def _gap_terms(gap: str) -> tuple[list, list]:
 
 def _title_core(title: str) -> str:
     t = _TITLE_LEAD_RE.sub("", str(title or "").strip().lstrip("「“\"'《【"))
-    t = re.split(r"[，。？！?!,：:；;「」“”]", t)[0]
+    clauses = [c for c in re.split(r"[，。？！?!,：:；;「」“”]", t) if c.strip()]
+    # 价格尾句（跌破/报价/涨跌幅）不含实体，保留会把核心实体截丢
+    while len(clauses) > 1 and re.search(r"(美元|元/|万元|亿元|跌破|涨破|报价|跌幅|涨幅|%|％)", clauses[-1]):
+        clauses.pop()
+    t = clauses[0] if clauses else t
     return t[:12]
 
 
@@ -2797,6 +2801,7 @@ _JOB_STATE: dict = {
     "enrichment": None,
     "generation": None,
     "deep_read": None,
+    "history_timeline": None,
 }
 
 
@@ -2968,6 +2973,25 @@ def _scheduled_digest_job(
                         _log("深度文章：写回后缓存无效，沿用深读前简报发布")
             except Exception as exc:
                 _log(f"深度文章任务异常（不阻塞归档发布）：{type(exc).__name__}: {exc}"[:300])
+
+        # 历史脉络时间轴 pass（深读之后、候选记录/归档/发布之前）。严格 budget_seconds
+        # 快速让步保 780s 同步红线；失败只记日志，绝不阻塞归档与发布。
+        history_timeline_report = None
+        _hist = globals().get("_HISTORY_TIMELINE")
+        if _hist is not None:
+            try:
+                _hist_report = _hist.run_once()
+                if _hist_report is not None:
+                    history_timeline_report = _hist_report.to_dict()
+                    refreshed = load_today_cache() or {}
+                    if _valid_remote_brief(refreshed, today_str()):
+                        brief = refreshed
+                    else:
+                        _log("历史轴：写回后缓存无效，沿用历史轴前简报发布")
+            except Exception as exc:
+                _log(f"历史轴任务异常（不阻塞归档发布）：{type(exc).__name__}: {exc}"[:300])
+        if history_timeline_report is not None:
+            _set_job_state(history_timeline=history_timeline_report)
 
         # 富化会改变内容哈希，需单独保存最终候选；无变化复用也留下明确原因。
         content_changed = outcome is None or sha256_json(outcome.candidate) != sha256_json(brief)
@@ -3921,6 +3945,15 @@ try:
 except Exception as exc:
     _log(f"深度文章模块接入失败（不影响主链路）：{type(exc).__name__}: {exc}"[:500])
     _DEEP_ARTICLE = None
+
+# ---- 历史脉络时间轴（独立开关 HISTORY_TIMELINE_ENABLED，默认关；只读富化，失败隐藏自己）----
+_HISTORY_TIMELINE = None
+try:
+    from backend.history_timeline import install as install_history_timeline
+    _HISTORY_TIMELINE = install_history_timeline(sys.modules[__name__])
+except Exception as exc:
+    _log(f"历史脉络时间轴模块接入失败（不影响主链路）：{type(exc).__name__}: {exc}"[:500])
+    _HISTORY_TIMELINE = None
 
 
 if __name__ == "__main__":

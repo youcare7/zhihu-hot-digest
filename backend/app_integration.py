@@ -120,6 +120,11 @@ def _build_ledger(app: Any, data_dir: Path, log: Callable[[str], None]) -> Quota
         # 深读文章写文走 Kimi，deep 阶段计 kimi 资源（与 deep_read 审核共享 kimi 日配额）
         "kimi": {
             "deep": int(getattr(app, "KIMI_DEEP_BUDGET", 25)),
+            "history": int(getattr(app, "KIMI_HISTORY_BUDGET", 10)),
+        },
+        # 历史脉络时间轴只烧搜索配额，独立 history 阶段，fail-closed 不挤占 main/enrich
+        "search": {
+            "history": int(getattr(app, "HISTORY_SEARCH_BUDGET", 40)),
         },
     }
     ledger = QuotaLedger(
