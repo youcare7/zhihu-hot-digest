@@ -120,6 +120,53 @@ class DeepReadPipelineTests(unittest.TestCase):
             install_from_env(type("App", (), {"_SEARCH_ARCHIVE": object()})(), environ={"DIGEST_DEEP_READ_ENABLED": "1"})
         self.assertFalse(run_safely(type("App", (), {"_DEEP_READ": None})())["enabled"])
 
+    def test_real_merge_repairs_wrong_source_before_final_review(self):
+        from backend.deep_read import DeepReadService
+        original = {
+            "topic": {"topic_key": "topic-a", "title": "主题"},
+            "events": [{"event_key": "event-a", "sources": [
+                {"raw_item_id": 1, "content_text": "不相关原文"},
+                {"raw_item_id": 2, "content_text": "真正   原文"},
+            ]}],
+            "viewpoints": [],
+            "provenance": {"event_ai": {}, "viewpoint_ai": {}, "search_ingests": []},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            pipeline, reviewer = self.make_pipeline(directory, "revise")
+            pipeline.service = DeepReadService(object())
+            pipeline.store.pending_topics = lambda *a, **k: [("topic-a", original)]
+            reviewer.audit = lambda context: ({
+                "summary": "总结", "events": [], "discussion": {},
+                "viewpoints": [{"label": "甲派", "claim": "主张", "stance": "a",
+                                "source_item_ids": [1], "excerpt": "真正 原文"}],
+            }, {"provider": "unit-test"})
+            reviewed = {}
+            reviewer.review = lambda candidate: (
+                reviewed.setdefault("candidate", candidate),
+                {"decision": "revise", "issues": [{"field": "summary", "reason": "需修改"}]},
+                {"provider": "unit-test"},
+            )[1:]
+            result = pipeline.run()
+            self.assertEqual(result["rejected"], 1)
+            sources = reviewed["candidate"]["viewpoints"][0]["sources"]
+            self.assertEqual([source["raw_item_id"] for source in sources], [2])
+            self.assertEqual(reviewed["candidate"]["provenance"]["evidence_guard"]["status"], "passed")
+
+    def test_invalid_candidate_is_blocked_before_spending_review_quota(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pipeline, reviewer = self.make_pipeline(directory)
+            invalid = copy.deepcopy(CONTEXT)
+            invalid["events"][0]["sources"][0]["content_text"] = "甲来源原文"
+            invalid["viewpoints"] = [{"sources": [
+                {"raw_item_id": 1, "content_text": "甲来源原文", "excerpt": "乙来源原文"},
+            ]}]
+            pipeline.service.merge_analysis_candidate = lambda *args: invalid
+            result = pipeline.run()
+            self.assertEqual(result["failed"], 1)
+            self.assertEqual(reviewer.reviews, 0)
+            self.assertEqual(pipeline.store.records, [])
+            self.assertIn("evidence guard blocked", result["errors"][0]["error"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

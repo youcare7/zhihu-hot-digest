@@ -178,6 +178,8 @@ class KimiAuditClient:
             except (TypeError, ValueError):
                 max_attempts = 2
         self.max_attempts = max(1, min(5, int(max_attempts)))
+        self.disable_thinking = str(os.environ.get(
+            "MOONSHOT_DISABLE_THINKING", "1")).strip().lower() in ("1", "true", "yes", "on")
         self.quota = quota
         self._opener = opener or urllib.request.urlopen
 
@@ -195,16 +197,20 @@ class KimiAuditClient:
     def _request(self, system_prompt: str, context: dict, label: str) -> dict:
         if not self.api_key.strip():
             raise KimiAuditError("MOONSHOT_API_KEY is not configured")
+        body = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
+            ],
+            "stream": False,
+        }
+        # 结构化抽取和终审不需要展示思考链；与深度文章共用同一提速参数。
+        if self.disable_thinking:
+            body["thinking"] = {"type": "disabled"}
         request = urllib.request.Request(
             self.base_url + "/chat/completions",
-            data=json.dumps({
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
-                ],
-                "stream": False,
-            }, ensure_ascii=False).encode("utf-8"),
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
             headers={
                 "Authorization": f"Bearer {self.api_key.strip()}",
                 "Content-Type": "application/json",

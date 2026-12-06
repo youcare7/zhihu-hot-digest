@@ -92,6 +92,30 @@ def normalize_analysis_evidence(context: dict, analysis: dict) -> dict:
     return corrected
 
 
+EVIDENCE_GUARD_VERSION = "verbatim-source.v1"
+
+
+def validate_candidate_evidence(candidate: dict) -> dict:
+    """Fail closed if any final excerpt is not verbatim text from its own source."""
+    for viewpoint_index, viewpoint in enumerate(candidate.get("viewpoints") or []):
+        if not isinstance(viewpoint, dict):
+            raise ValueError(f"evidence guard requires viewpoints[{viewpoint_index}] to be an object")
+        sources = viewpoint.get("sources") or []
+        if not sources:
+            raise ValueError(f"evidence guard requires viewpoints[{viewpoint_index}] to have sources")
+        for source_index, source in enumerate(sources):
+            if not isinstance(source, dict):
+                raise ValueError("evidence guard requires source objects")
+            excerpt = _normalized_excerpt(source.get("excerpt"))
+            content = _normalized_excerpt(source.get("content_text"))
+            if not excerpt or not content or excerpt not in content:
+                raw_id = source.get("raw_item_id")
+                raise ValueError(
+                    "evidence guard blocked "
+                    f"viewpoints[{viewpoint_index}].sources[{source_index}] raw_item_id={raw_id}")
+    return candidate
+
+
 class DeepReadService:
     def __init__(self, transport: CloudBaseSqlTransport, *, archive_directory=None) -> None:
         self.transport = transport
@@ -343,6 +367,10 @@ class DeepReadService:
         candidate["provenance"]["topic_ai"] = provenance
         candidate["provenance"]["event_ai"].update(touched_events)
         candidate["provenance"]["viewpoint_ai"] = viewpoint_provenance
+        validate_candidate_evidence(candidate)
+        candidate["provenance"]["evidence_guard"] = {
+            "version": EVIDENCE_GUARD_VERSION, "status": "passed",
+        }
         return candidate
 
     def export(self, topic_key: str, directory: str | Path, *,

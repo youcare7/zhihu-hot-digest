@@ -111,9 +111,18 @@ def register_routes(flask_app, api: Any) -> None:
             })
             deep_read = job_state.get("deep_read")
             deep_read = deep_read if isinstance(deep_read, dict) else {}
+            from backend.deep_read_pipeline import DEEP_READ_PIPELINE_VERSION
+            pipeline = getattr(api, "_DEEP_READ", None)
+            reviewer = getattr(pipeline, "reviewer", None)
             payload["deep_read"] = {
-                "enabled": getattr(api, "_DEEP_READ", None) is not None,
+                "enabled": pipeline is not None,
+                "pipeline_version": DEEP_READ_PIPELINE_VERSION,
+                "request_timeout_seconds": getattr(reviewer, "timeout", None),
+                "thinking_disabled": getattr(reviewer, "disable_thinking", None),
+                "last_run_audited_count": deep_read.get("audited", 0),
                 "last_run_published_count": deep_read.get("published", 0),
+                "last_run_rejected_count": deep_read.get("rejected", 0),
+                "last_run_failed_count": deep_read.get("failed", 0),
                 "last_run_timeline_topic_count": deep_read.get("timeline_topics", 0),
                 "last_run_finished_at": job_state.get("finished_at", ""),
                 "last_run_available": bool(deep_read),

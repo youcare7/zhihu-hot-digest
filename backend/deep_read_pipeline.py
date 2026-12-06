@@ -8,9 +8,15 @@ from typing import Any
 
 from storage.store import atomic_write_json
 
-from .deep_read import DeepReadService, normalize_analysis_evidence
+from .deep_read import (
+    DeepReadService, EVIDENCE_GUARD_VERSION, normalize_analysis_evidence,
+    validate_candidate_evidence,
+)
 from .deep_read_publications import DeepReadPublicationStore, public_deep_read
 from .kimi_audit import KimiAuditClient, validate_review
+
+
+DEEP_READ_PIPELINE_VERSION = "2026-12-06.evidence-guard.v1"
 
 
 def enabled(env) -> bool:
@@ -54,6 +60,11 @@ class DeepReadPipeline:
                 analysis = normalize_analysis_evidence(context, analysis)
                 candidate = self.service.merge_analysis_candidate(
                     context, analysis, analysis_provenance)
+                # 不依赖模型自觉：任何错配都在消耗终审配额前直接阻断。
+                validate_candidate_evidence(candidate)
+                candidate.setdefault("provenance", {})["evidence_guard"] = {
+                    "version": EVIDENCE_GUARD_VERSION, "status": "passed",
+                }
                 review, review_provenance = self.reviewer.review(copy.deepcopy(candidate))
                 validate_review(review, candidate)
                 saved = self.store.record_review(topic_key, candidate, review, review_provenance)

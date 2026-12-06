@@ -48,6 +48,7 @@ class KimiAuditTests(unittest.TestCase):
         self.assertEqual(analysis["summary"], "总结")
         self.assertEqual(seen["url"], "https://api.moonshot.cn/v1/chat/completions")
         self.assertEqual(seen["body"]["stream"], False)
+        self.assertEqual(seen["body"]["thinking"], {"type": "disabled"})
         self.assertIn("source_item_ids", seen["body"]["messages"][0]["content"])
         self.assertEqual(provenance["provider"], "moonshot-ai")
         self.assertEqual(provenance["usage"], {

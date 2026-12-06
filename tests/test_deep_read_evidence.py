@@ -4,7 +4,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.deep_read import DeepReadService, normalize_analysis_evidence
+from backend.deep_read import (
+    DeepReadService, normalize_analysis_evidence, validate_candidate_evidence,
+)
 
 
 def context(texts):
@@ -69,6 +71,20 @@ class EvidenceNormalizationTests(unittest.TestCase):
         corrected = normalize_analysis_evidence(original, analysis([1], "不存在"))
         self.assertEqual(corrected["viewpoints"][0]["source_item_ids"], [1])
         self.assertEqual(corrected["viewpoints"][0]["excerpt"], "相同链接")
+
+    def test_final_candidate_guard_rejects_cross_source_excerpt(self):
+        original = context(["甲来源原文", "乙来源原文"])
+        corrected = normalize_analysis_evidence(original, analysis([1, 2], "乙来源原文"))
+        candidate = DeepReadService(object()).merge_analysis_candidate(
+            original, corrected, {"provider": "test"})
+        self.assertEqual([s["raw_item_id"] for s in candidate["viewpoints"][0]["sources"]], [2])
+        self.assertEqual(candidate["provenance"]["evidence_guard"]["status"], "passed")
+        validate_candidate_evidence(candidate)
+        candidate["viewpoints"][0]["sources"].append({
+            "raw_item_id": 1, "content_text": "甲来源原文", "excerpt": "乙来源原文",
+        })
+        with self.assertRaisesRegex(ValueError, "evidence guard blocked"):
+            validate_candidate_evidence(candidate)
 
 
 if __name__ == "__main__":
