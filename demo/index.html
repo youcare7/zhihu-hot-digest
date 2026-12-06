@@ -3116,7 +3116,8 @@ function v2HistoryCard(point) {
   const url = safeSourceLink(point.url);
   const card = v2LinkedCard(url?.protocol === 'https:' ? url.href : '', 'v2-history-link');
   const day = briefText(point.date);
-  const when = element('time', 'v2-event-date', day ? day.replaceAll('-', '.') : '日期待核实');
+  const dateLabel = briefText(point.dateDisplay) || (day ? day.replaceAll('-', '.') : '日期待核实');
+  const when = element('time', 'v2-event-date', dateLabel);
   if (day) when.dateTime = day;
   const meta = element('div', 'v2-event-meta');
   meta.append(when, element('span', 'v2-event-source', point.source));
@@ -3219,8 +3220,9 @@ function v2HistoryFold(ht) {
     const point = {
       url: addr ? addr.href : '',
       date: ev.precision === 'day' ? ev.sort_key : '',
+      dateDisplay: ev.precision === 'day' ? '' : (ev.display_date || ''),
       source: '站内历史',
-      title: (ev.precision === 'day' ? '' : (ev.display_date || '') + '｜') + (ev.text || ''),
+      title: ev.text || '',
     };
     ol.append(v2HistoryCard(point));
   }
