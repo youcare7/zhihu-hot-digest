@@ -35,6 +35,20 @@ class DeepReadDeliveryTests(AppStateTestCase):
         (self.directory / "topic-a.json").write_text(json.dumps(stale), encoding="utf-8")
         self.assertEqual(artifacts(self.directory), [])
 
+    def test_export_restores_passed_topic_after_container_restart(self):
+        (self.directory / "topic-a.json").unlink()
+        self.assertEqual(artifacts(self.directory), [])
+        store = DeepReadPublicationStore(type("Transport", (), {
+            "query": lambda _transport, _sql, payload=self.payload: [{"payload": json.dumps(payload)}],
+        })())
+        store.export_timeline(self.directory)
+        restored = json.loads((self.directory / "topic-a.json").read_text(encoding="utf-8"))
+        self.assertEqual(restored["topic"]["topic_key"], "topic-a")
+        self.assertEqual(restored["provenance"]["final_review"]["decision"], "pass")
+        self.assertEqual([row["key"] for row in artifacts(self.directory)], [
+            "digest/deep_read/timeline.json", "digest/deep_read/topic-a.json",
+        ])
+
     def test_static_routes_serve_only_reviewed_json_and_escape_javascript(self):
         client = app.app.test_client()
         self.payload["topic"]["title"] = "</script><script>bad()</script>"

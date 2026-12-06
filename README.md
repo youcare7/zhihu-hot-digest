@@ -131,7 +131,7 @@ MOCK_MODE=1 python app.py
 
 - CloudBase PostgreSQL 保存运行审计、候选与跳过原因、上传和镜像验证，以及知乎搜索原始响应、主题事件、观点和来源关系。公开页面仍只读静态 JSON，数据库故障不清空或阻断原简报。
 - 深读后端提供 `/deep-read/timeline.json`、`/deep-read/timeline.js` 和 `/deep-read/<topic_key>.json`。输入分析、入库、候选组装和独立终审分层处理，只有通过终审的整包产物才可发布。
-- 生产已开启运行审计、搜索归档和 Kimi 深读审核（单次最多 1 个候选）；Kimi 与 TokenHub 密钥仅在服务端配置。真实候选两次因引文来源错配被判 `revise`，当前空时间轴是质量门正常拦截，不代表已有正式 AI 内容。Embedding 已验证 1024 维连通性，但 `DIGEST_SEARCH_EMBEDDING_ENABLED=0`，正式自动向量化保持关闭。
+- 生产已开启运行审计、搜索归档、Kimi 深读审核（单次最多 1 个候选）和自动向量化（`DIGEST_SEARCH_EMBEDDING_ENABLED=1`）；Kimi 与 TokenHub 密钥仅在服务端配置。引文来源错配的候选会判为 `revise` 并阻止公开，只有 `pass` 的主题才能发布；数据库通过记录、完整产物上传与公开 JSON 须分别核验。
 - 生成任务每天 09:12、20:12 执行，镜像验证每天 09:30、20:30 执行，均为 Asia/Shanghai；云端运行不依赖本机开机。
 
 ## 测试与验收

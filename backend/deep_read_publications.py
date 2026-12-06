@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -269,6 +270,19 @@ class DeepReadPublicationStore:
         }
 
     def export_timeline(self, directory: str | Path, *, full: bool = False) -> Path:
-        path = Path(directory) / "timeline.json"
-        atomic_write_json(path, self.timeline(full=full))
+        """从同一批已通过记录重建完整发布包，容器重建后也不丢主题详情。"""
+        root = Path(directory)
+        full_timeline = self.timeline(full=True)
+        for topic in full_timeline["topics"]:
+            topic_key = topic["topic_key"]
+            if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", topic_key):
+                raise ValueError("invalid reviewed topic_key")
+            atomic_write_json(root / f"{topic_key}.json", topic)
+        timeline = full_timeline if full else {
+            **full_timeline,
+            "topics": [timeline_index_topic(topic) for topic in full_timeline["topics"]],
+        }
+        # 索引最后原子替换；中途失败时整包校验会拒绝新旧混发。
+        path = root / "timeline.json"
+        atomic_write_json(path, timeline)
         return path

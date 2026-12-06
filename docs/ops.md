@@ -90,7 +90,7 @@ tcb cloudrun deploy \
 ### 第二阶段数据库、搜索归档与深读时间轴
 
 - 生产已通过官方 RPC 开启 `DIGEST_STATE_ENABLED=1` 和 `DIGEST_SEARCH_ARCHIVE_ENABLED=1`。`backend/database_transport.py` 复用 RPC 或可选 `DIGEST_DATABASE_URL` 直连，数据库异常不改变知乎搜索响应或公开 JSON。
-- `DIGEST_DEEP_READ_ENABLED=1`、`DIGEST_DEEP_READ_MAX_TOPICS=1`：Kimi 与 TokenHub 密钥仅在服务端配置，已执行真实隔离验收和生产 Kimi 审核。两轮真实候选审核均因引文来源错配判为 `revise`，所以公开 `topic_count=0`；`DIGEST_SEARCH_EMBEDDING_ENABLED=0` 保持正式自动向量化关闭。
+- `DIGEST_DEEP_READ_ENABLED=1`、`DIGEST_DEEP_READ_MAX_TOPICS=1`：Kimi 与 TokenHub 密钥仅在服务端配置，已执行真实隔离验收和生产 Kimi 审核。引文来源错配的候选会判为 `revise` 并阻止公开，只有 `pass` 才能进入发布产物；数据库通过记录、对象上传与公开 JSON 是三个必须分别核验的事实。`DIGEST_SEARCH_EMBEDDING_ENABLED=1` 已开启正式自动向量化。离线导出会从同一批已通过记录重建索引与主题详情，避免容器重建后只恢复索引而公开端仍为空。
 - 只读接口：`GET /deep-read/timeline.json`、`GET /deep-read/timeline.js`、`GET /deep-read/<topic_key>.json`。合法空时间轴同样返回 `deep_read_timeline.v1`，缺失主题返回 404，不从公开请求访问数据库。
 - 深读管线完成输入审计、入库、候选组装和独立 Kimi 终审；只有 `pass` 的内容可发布。上传前整包校验主题键、审核状态与共享时间轴投影，任一不一致则整包拒绝，避免新旧主题混发。同步函数只上传合法且完整的深读产物清单。
 - 回滚：分别关闭对应功能开关，无需删表或改变现有静态发布内容。已应用的数据库迁移不得重放或改写。
