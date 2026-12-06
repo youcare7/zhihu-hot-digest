@@ -115,7 +115,11 @@ def _build_ledger(app: Any, data_dir: Path, log: Callable[[str], None]) -> Quota
             "enrich": int(getattr(app, "ZHIDA_ENRICH_BUDGET", 25)),
             "crosscheck": int(getattr(app, "ZHIDA_CROSSCHECK_BUDGET", 15)),
             "gap_link": 0,
-        }
+        },
+        # 深读文章写文走 Kimi，deep 阶段计 kimi 资源（与 deep_read 审核共享 kimi 日配额）
+        "kimi": {
+            "deep": int(getattr(app, "KIMI_DEEP_BUDGET", 25)),
+        },
     }
     ledger = QuotaLedger(
         path=data_dir / LEDGER_NAME,
@@ -383,6 +387,7 @@ def install(app: Any, *, data_dir: str | Path | None = None,
     if cfg.quota_mode != "passthrough":
         # 接 app.py 时强制 passthrough，否则一笔调用被扣两次。
         cfg = replace(cfg, quota_mode="passthrough")
+    # 深读文章写文已改走 Kimi（kimi 资源），不再占用直答配额，富化无需为深读预留 zhida。
     enabled = os.environ.get("ENRICH_ENABLED", "1") == "1"
     read_only_web = os.environ.get("READ_ONLY_WEB", "").strip().lower() in ("1", "true", "yes", "on")
 

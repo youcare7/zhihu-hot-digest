@@ -444,6 +444,15 @@ dialog[data-presentation="card"] .shell{width:calc(100% - 64px)}
 .platform-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .platform-filters .reading-choice[aria-pressed="true"]{--action-bg:var(--accent);--action-ink:var(--on-accent)}
 .article .citation-list{display:grid;gap:10px;list-style:none;padding:0}
+.deep-article-disclaimer{font-size:12px;opacity:.72;border-left:3px solid var(--card-rule);padding-left:10px;margin:0 0 14px}
+.deep-article-lead{font-weight:600}
+.deep-article-section h4{margin:18px 0 8px}
+.deep-article-boundary{border-top:1px dashed var(--card-rule);padding-top:12px;margin-top:16px}
+.deep-ref-btn{display:inline;padding:0 2px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline dotted;cursor:pointer;vertical-align:baseline}
+.deep-ref-btn:hover{text-decoration:underline solid}
+.deep-article-sources{display:grid;gap:10px;list-style:none;padding:0}
+.deep-source-author{display:block;font-size:12px;opacity:.7;margin-top:4px}
+.citation-card.is-demo{cursor:default;opacity:.75}
 .article .citation-card{
   --highlight-before:var(--accent-ink);--highlight-ink:var(--on-accent);--highlight-bg:var(--accent);
   position:relative;display:grid;gap:5px;min-height:108px;padding:13px 15px 11px;border:1px solid var(--card-rule);
@@ -873,6 +882,7 @@ const stories = hasServiceBrief ? serviceItems.map((item) => ({
   vote: briefObject(item.vote),
   quotes: Array.isArray(item.quotes) ? item.quotes : null,
   cross_platform: briefObject(item.cross_platform),
+  deep_article: briefObject(item.deep_article),
 })) : embeddedBrief.stories;
 
 const date = hasServiceBrief ? briefText(serviceBrief.date) || embeddedBrief.date : embeddedBrief.date;
@@ -2088,6 +2098,60 @@ function renderWebEvidence(story) {
   // error / skipped 只保留在后端数据中，不把失败说成已完成核验。
 }
 
+function renderDeepArticle(story) {
+  const deep = briefObject(story.deep_article);
+  if (!deep || !Array.isArray(deep.sections) || !deep.sections.length) return;
+
+  const content = element('div', 'deep-article-body');
+  const disclaimer = element(
+    'p',
+    'deep-article-disclaimer',
+    `本篇由 AI 综合 ${deep.answer_count || deep.sources?.length || 0} 条高赞回答摘要生成，观点归属以原文为准。`,
+  );
+  content.append(disclaimer);
+  if (deep.lead) content.append(element('p', 'deep-article-lead', deep.lead));
+
+  const refPattern = /\[(\d+)\]/g;
+  function renderBodyWithRefs(text) {
+    const frag = document.createDocumentFragment();
+    let lastIndex = 0;
+    let match;
+    refPattern.lastIndex = 0;
+    while ((match = refPattern.exec(text)) !== null) {
+      if (match.index > lastIndex) frag.append(text.slice(lastIndex, match.index));
+      const n = Number(match[1]);
+      const src = Array.isArray(deep.sources) ? deep.sources.find((s) => s && s.n === n) : null;
+      const url = src ? safeZhihuLink(src.url) : null;
+      if (url && !isDemo) {
+        // 编号引用直接指向知乎原文，不再依赖底部来源列表
+        const link = element('a', 'deep-ref-btn', `[${n}]`);
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        frag.append(link);
+      } else {
+        // 示例模式/链接不合法：降级为不可点击占位，保留编号
+        frag.append(element('span', 'deep-ref-btn is-demo', `[${n}]`));
+      }
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < text.length) frag.append(text.slice(lastIndex));
+    return frag;
+  }
+
+  deep.sections.forEach((sec) => {
+    if (!sec || !sec.heading || !sec.body) return;
+    const sectionNode = element('div', 'deep-article-section');
+    sectionNode.append(element('h4', '', sec.heading));
+    const body = element('p');
+    body.append(renderBodyWithRefs(String(sec.body || '')));
+    sectionNode.append(body);
+    content.append(sectionNode);
+  });
+  if (deep.boundary) content.append(element('p', 'deep-article-boundary', deep.boundary));
+  section('深读文章', content, 'deep-article');
+}
+
 function renderArticle(story) {
   const highlights = story.highlights || {};
   highlightedText(byId('detail-title'), story.title, highlights.title, 'title-highlight');
@@ -2128,6 +2192,7 @@ function renderArticle(story) {
   }
   const twoSidedDispute = story.type === 'dispute' && story.sides?.length === 2;
   if (twoSidedDispute && story.vote) renderVote(story);
+  renderDeepArticle(story);
   if (story.gap) section('还缺什么证据', highlightedText(element('p'), story.gap, highlights.gap), 'evidence-gap');
   if (story.lou?.angle) renderCreator(story.lou, original);
   if (twoSidedDispute) renderShare(story);
@@ -2447,6 +2512,7 @@ function readingChapters(story) {
     ['.reading-lede', '锐评与看山说', '先看重点', highlights.punch?.join(' / '), 'strong'],
     ['.verdict', '判读', story.type === 'verify' ? '目前看到的线索' : '本次讨论中的共识', highlights.consensus?.join(' / '), 'soft'],
     ['.sides', '双方观点', '看双方怎么说', story.sides?.map((side) => side.label).join(' / '), 'paper'],
+    ['.deep-article', '深读文章', '看完整解读', '', 'strong'],
     ['.evidence-gap', '证据缺口', '还缺什么证据', highlights.gap?.join(' / '), 'strong'],
     ['.creator', '创作灵感', '写作切入点', '', 'soft'],
     ['.share-card', '吃瓜判决卡', '生成分享图', '', 'paper'],
