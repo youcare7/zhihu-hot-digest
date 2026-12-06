@@ -89,8 +89,8 @@ tcb cloudrun deploy \
 ### 第二阶段数据库、搜索归档与深读时间轴
 
 - 生产已通过官方 RPC 开启 `DIGEST_STATE_ENABLED=1` 和 `DIGEST_SEARCH_ARCHIVE_ENABLED=1`。`backend/database_transport.py` 复用 RPC 或可选 `DIGEST_DATABASE_URL` 直连，数据库异常不改变知乎搜索响应或公开 JSON。
-- `DIGEST_DEEP_READ_ENABLED=0`、`DIGEST_SEARCH_EMBEDDING_ENABLED=0`：Kimi 深读审核与 TokenHub 向量化尚未配置生产密钥，当前不产生模型调用、不发布 AI 时间轴内容。
-- 只读接口：`GET /deep-read/timeline.json`、`GET /deep-read/timeline.js`、`GET /deep-read/<topic_key>.json`。AI 关闭时返回合法的 `deep_read_timeline.v1` 空时间轴，缺失主题返回 404，不从公开请求访问数据库。
+- `DIGEST_DEEP_READ_ENABLED=1`、`DIGEST_DEEP_READ_MAX_TOPICS=1`：Kimi 与 TokenHub 密钥仅在服务端配置，已执行真实隔离验收和生产 Kimi 审核。两轮真实候选审核均因引文来源错配判为 `revise`，所以公开 `topic_count=0`；`DIGEST_SEARCH_EMBEDDING_ENABLED=0` 保持正式自动向量化关闭。
+- 只读接口：`GET /deep-read/timeline.json`、`GET /deep-read/timeline.js`、`GET /deep-read/<topic_key>.json`。合法空时间轴同样返回 `deep_read_timeline.v1`，缺失主题返回 404，不从公开请求访问数据库。
 - 深读管线完成输入审计、入库、候选组装和独立 Kimi 终审；只有 `pass` 的内容可发布。上传前整包校验主题键、审核状态与共享时间轴投影，任一不一致则整包拒绝，避免新旧主题混发。同步函数只上传合法且完整的深读产物清单。
 - 回滚：分别关闭对应功能开关，无需删表或改变现有静态发布内容。已应用的数据库迁移不得重放或改写。
 - `scripts/controlled_search.py` 默认仅打印计划。只有 `--live` 才发起一次真实知乎 Search，无自动重试并写现有配额账本；完整 Data 先保存到工作区 `verification/controlled-search-capture.json`。

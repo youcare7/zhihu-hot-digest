@@ -61,10 +61,10 @@
 ### CloudRun 生产接入边界
 
 - `DIGEST_STATE_ENABLED=1` 开启第一期审计影子写入；`DIGEST_SEARCH_ARCHIVE_ENABLED=1` 独立开启搜索归档。两项均已在生产配置，公开页面仍只读 JSON，归档异常不影响知乎搜索响应。
-- `DIGEST_DEEP_READ_ENABLED=0`：深读管线、主题时间轴、审核记录和 JSON 契约已部署，但生产尚无 `MOONSHOT_API_KEY`，不生成、不发布 AI 深读内容；空时间轴是预期结果。
-- `DIGEST_SEARCH_EMBEDDING_ENABLED=0`：生产尚无 `TOKENHUB_API_KEY`，不执行向量化。可选直连时的连接池、超时与最小权限要求仍适用于 `DIGEST_DATABASE_URL`。
+- `DIGEST_DEEP_READ_ENABLED=1`、`DIGEST_DEEP_READ_MAX_TOPICS=1`：Kimi 密钥已配置在服务端，真实隔离验收和生产审核均已执行。两轮真实候选终审均因引文来源错配判为 `revise`，所以公开空时间轴是质量门正常结果，不代表已有正式 AI 内容。
+- `DIGEST_SEARCH_EMBEDDING_ENABLED=0`：TokenHub 密钥已配置，真实 1024 维 Embedding 验收已通过，但常规生产任务不自动向量化。可选直连时的连接池、超时与最小权限要求仍适用于 `DIGEST_DATABASE_URL`。
 - 生产只保存服务端密钥，不写入仓库、日志或前端。数据库不可用时保留旧 JSON；回滚相应开关无需删表。
-- 生产已依次执行 V001 与 `20261206000102`～`20261206000105`。不得重放或合并已应用的迁移；新变更只能新增前向迁移。
+- 生产已依次执行 V001 与 `20261206000102`～`20261206000106`。不得重放或合并已应用的迁移；新变更只能新增前向迁移。
 
 ### 一条真实搜索的受控联调
 
@@ -217,12 +217,12 @@ MOONSHOT_BASE_URL=https://api.moonshot.cn/v1
 MOONSHOT_MODEL=kimi-k3.1-pro
 ```
 
-密钥只允许放在服务端环境。构造客户端不会联网；本轮所有外部模型响应均为 mock，没有真实 TokenHub 或 Kimi 计费调用。
+密钥只允许放在服务端环境。构造客户端不会联网；单元测试使用 mock 保证离线可重复，另行执行的真实 TokenHub／Kimi 验收会按实际调用计费，不得把两类结果混为一谈。
 
 ## 6. 验收与边界
 
-- 测试库和生产库均已执行第二期迁移；生产版本为 `20261205000201`、`20261206000102`～`20261206000105`，不重放已应用 SQL。
+- 测试库和生产库均已执行第二期迁移；生产版本为 `20261205000201`、`20261206000102`～`20261206000106`，不重放已应用 SQL。
 - `verification/apply_phase2_migration.py` 默认只 plan，显式 `--apply` 才迁移固定测试库；生产通过 `apply_authorized_migrations.py --env production --stage phase2-all --apply` 应用经审核的迁移。
 - `verification/accept_cloudbase_phase2.py` 用合成 UUID 数据验收原始字段、幂等、归并、时间、观点来源、公开过滤和原子 JSON，结束后精确清理。
-- 生产搜索归档与运行审计已开启；Kimi 终审和 TokenHub 向量化因无密钥关闭。隔离 RPC 验收通过，未将验收数据发布到时间轴，未回填历史。
-- 终审失败时不会覆盖上一份 JSON；原始搜索与候选仍保留供修正。所有模型响应测试均为 mock，未宣称真实 Kimi 审核或 Embedding 验收完成。
+- 生产搜索归档与运行审计已开启；真实 Kimi 输入分析、独立终审和 TokenHub 1024 维 Embedding 已完成隔离端到端验收，验收数据未发布到时间轴，未回填历史。
+- 生产已对真实证据执行两轮 Kimi 审核，均因引文来源错配判为 `revise`，公开时间轴因此为空。正式自动 Embedding 仍由 `DIGEST_SEARCH_EMBEDDING_ENABLED=0` 关闭；终审失败不会覆盖上一份有效 JSON。

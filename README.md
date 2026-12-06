@@ -131,7 +131,7 @@ MOCK_MODE=1 python app.py
 
 - CloudBase PostgreSQL 保存运行审计、候选与跳过原因、上传和镜像验证，以及知乎搜索原始响应、主题事件、观点和来源关系。公开页面仍只读静态 JSON，数据库故障不清空或阻断原简报。
 - 深读后端提供 `/deep-read/timeline.json`、`/deep-read/timeline.js` 和 `/deep-read/<topic_key>.json`。输入分析、入库、候选组装和独立终审分层处理，只有通过终审的整包产物才可发布。
-- 生产已开启运行审计和搜索归档。由于尚未配置 Kimi 与 Embedding 密钥，AI 深读生成、终审和向量化保持关闭，当前空时间轴是预期状态，不代表已有真实 AI 发布。
+- 生产已开启运行审计、搜索归档和 Kimi 深读审核（单次最多 1 个候选）；Kimi 与 TokenHub 密钥仅在服务端配置。真实候选两次因引文来源错配被判 `revise`，当前空时间轴是质量门正常拦截，不代表已有正式 AI 内容。Embedding 已验证 1024 维连通性，但 `DIGEST_SEARCH_EMBEDDING_ENABLED=0`，正式自动向量化保持关闭。
 - 生成任务每天 09:12、20:12 执行，镜像验证每天 09:30、20:30 执行，均为 Asia/Shanghai；云端运行不依赖本机开机。
 
 ## 测试与验收
@@ -155,6 +155,7 @@ node --test cloudfunctions/zhihu-digest-sync/test.js cloudfunctions/zhihu-digest
 | [运维手册](./docs/ops.md) | 部署、环境变量、缓存、数据库开关与排障 |
 | [第一期数据库设计](./database-phase1/README.md) | 运行审计、候选、上传与镜像验证 |
 | [第二期数据库设计](./database-phase2/README.md) | 搜索归档、主题时间轴接口与审核契约 |
+| [后端变更与联调交接](./docs/后端变更与联调交接_2026-12-05至2026-12-06.md) | 数据库、向量能力、真实模型验收、部署状态与前端接入说明 |
 | [合订本架构](./docs/topic_timeline_architecture.md) | 原有静态合订本设计与历史说明 |
 | [开发与交接记录](./docs/handoff/) | 历史实施与验收记录 |
 
