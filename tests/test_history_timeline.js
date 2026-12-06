@@ -64,6 +64,7 @@ const HT = { events: [
   assert(tl, '必须并入 .v2-timeline 分区');
   let details = null; walk(tl.content, n => { if (n.tag === 'details') details = n; });
   assert(details, 'live 且有事件时必须渲染 details 折叠');
+  assert.strictEqual(details.open, true, '历史脉络须默认展开');
   assert(/历史脉络/.test(details.children[0].textContent), 'summary 标注历史脉络');
   const ol = details.children[1];
   assert(ol.children.length === 2, '事件数=2');
