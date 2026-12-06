@@ -1,0 +1,841 @@
+{
+  "date": "2026-12-07",
+  "source": "cache",
+  "archived_at": "2026-12-07 05:39",
+  "items": [
+    {
+      "rank": 1,
+      "title": "美航逼华人女子从头等舱降舱给白人让座，事后仅额外补偿300美元旅行抵用金，这合理吗？当事人该如何维权？",
+      "question_url": "https://www.zhihu.com/question/2112651933676860863?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "verify",
+      "claim_type": "",
+      "background": "11月27日，华人女子Cindy乘美航从纽约飞芝加哥，已付费入座头等舱后，因两名白人乘客座椅故障被要求降舱让座，机组称“系统决定”并扬言报警。事后她自行追回差价，仅获300美元抵用金，美航未道歉。",
+      "focus": "美航究竟依据什么规则选中她降舱，是系统排序还是种族、年龄等隐性歧视，以及现有补偿是否触及法律底线。",
+      "consensus": "事件核心事实各方一致：付费头等舱被要求让座、机组以报警施压、差价靠当事人自行追回、补偿仅300美元抵用金且无道歉；美航的降舱排序机制存在，但选中原因未公开。",
+      "sides": [],
+      "gap": "美航运输合同（Conditions of Carriage）中非自愿降舱条款原文及本次航班的降舱排序凭证，出处：美航官网条款页或当事人向客户关系部门申请的处理记录。",
+      "reading": [
+        {
+          "reason": "给出美航降舱排序机制与运输条款边界，信息最完整",
+          "title": "美国航空要求付费头等舱华人乘客降舱让座,仅退差价加 300 美元抵用金是否合理? - 知乎",
+          "url": "https://www.zhihu.com/question/2112508065803196410/answer/2112893436978279067?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "当事人第一手陈述，含时间线与补偿细节",
+          "title": "美航逼华人女子从头等舱降舱给白人让座,事后仅额外补偿300美元旅行抵用金,这合理吗?当事人该如何维权? - 知乎",
+          "url": "https://www.zhihu.com/question/2112651933676860863/answer/2113058911607694021?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-07 00:09",
+        "published_at": "2026-12-05",
+        "query": "美航逼华人女子从头等舱降舱给白人让座 事后仅额外补偿300美元旅行抵用金 这… 美航运输合同 Conditions of Carriage 中非自愿降舱条款原…",
+        "source": "www.thepaper.cn",
+        "status": "found",
+        "time_kind": "source_updated",
+        "title": "华人女子买头等舱机票,却被美航要求降舱给白人让座,工作人员称若不配合,整班飞机可能取消_澎湃号·媒体_澎湃新闻-The Paper",
+        "url": "https://www.thepaper.cn/newsDetail_forward_34635650"
+      },
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "美航究竟依据什么规则选中她降舱，是系统排序还是种族、年龄等隐性歧视，以及现有补…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "可核实：11月27日纽约飞芝加哥航班上，Cindy已付费入座头等舱后被要求降舱，美航只退差价并给300美元抵用金、未道歉。降舱是否涉歧视、维权结果尚无定论。",
+        "sources": [
+          {
+            "name": "澎湃新闻",
+            "role": "时间线锚点",
+            "url": "https://www.zhihu.com/question/2112651933676860863/answer/2113058911607694021?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "红星新闻（网易转载）",
+            "role": "规则背景补充",
+            "url": "https://www.zhihu.com/question/2112508065803196410/answer/2112567429364831947?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "verdict": "各平台均围绕降舱事实与补偿是否合理，争议核心一致；缺美航正式解释、其他乘客证词及监管或司法定性，才能把讨论拉回同一层面。",
+        "zhihu": "知乎讨论聚焦降舱规则依据、300美元抵用金是否合理及维权路径，即种族歧视如何举…"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "天真一笑",
+            "excerpt": "11月27日，纽约肯尼迪机场，一架飞往芝加哥奥黑尔的美国航空客机。\n一个二十多岁的华人女孩，网名Cindy，为了带自己的猫一起飞，特意花钱买了头等舱。",
+            "platform": "知乎",
+            "published_at": "2026-12-06",
+            "role": "时间线锚点",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://www.zhihu.com/question/2112651933676860863/answer/2113058911607694021?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "慕容律师",
+            "excerpt": "花钱买的头等舱，却被要求给白人让座！不让座，航空公司还要报警！\n这算不算种族歧视？这名华人女子能不能获得高额赔偿？",
+            "platform": "知乎",
+            "published_at": "2026-12-05",
+            "role": "规则背景补充",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://www.zhihu.com/question/2112508065803196410/answer/2112567429364831947?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 知乎 单平台命中 · 无跨平台温差"
+        ]
+      },
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 2,
+      "title": "成都混团世界杯决赛，中国队以 8:1 战胜劲敌日本队，收获四连冠，如何评价这场对决？",
+      "question_url": "https://www.zhihu.com/question/2112834756408767193?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "consensus",
+      "claim_type": "",
+      "background": "2026年12月6日，成都混团世界杯决赛，中国队以8:1击败日本队，实现四连冠。混团已列入洛杉矶奥运会，本届被视为奥运新项目预演。三盘即锁定胜局，男双、女双未出场。",
+      "focus": "8:1是否等于碾压式完胜，还是被比分掩盖的排阵选择与王楚钦第三局波动更值得讨论。",
+      "consensus": "站内对夺冠结果与三盘收官的基本事实无异议：混双、女单零封，男单仅丢一局，8:1反映的是赛制累计局分而非碾压式过程。",
+      "sides": [],
+      "gap": "国际乒联关于混团世界杯15局8胜、混双不兼单打规则的官方赛制文件，出处为国际乒联官网或赛事技术手册。",
+      "reading": [
+        {
+          "reason": "一图看清三盘局分与胜负手",
+          "title": "成都混团世界杯决赛,中国队以 8:1 战胜劲敌日本队,收获四连冠,如何评价这场对决? - 知乎",
+          "url": "https://www.zhihu.com/question/2112834756408767193/answer/2113051365786370253?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "解释日本混双困局与排阵逻辑",
+          "title": "成都混团世界杯决赛,中国队以 8:1 战胜劲敌日本队,收获四连冠,如何评价这场对决? - 知乎",
+          "url": "https://www.zhihu.com/question/2112834756408767193/answer/2113046653611537968?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-hi.webp",
+        "line": "8:1是否等于碾压式完胜，还是被比分掩盖的排阵选择与王楚钦第三局波动更值得讨论。"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "多源可核实：12月6日晚成都混团世界杯决赛，中国队8:1胜日本队夺冠，实现四连冠、11战全胜；赛况细节与胜负关键环节材料未涉及。",
+        "sources": [
+          {
+            "name": "新华社",
+            "role": "时间线锚点",
+            "url": "https://m.163.com/dy/article/LDGJU1EA05346RC6.html"
+          },
+          {
+            "name": "新京报",
+            "role": "赛果核实",
+            "url": "https://www.bjnews.com.cn/detail/1796564709129293.html"
+          }
+        ],
+        "verdict": "各平台均指向同一事实：中国队8:1夺冠、四连冠、11战全胜，未见分歧；材料未呈现评价性争论，缺乏技战术细节难以深化讨论。"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "新华社",
+            "excerpt": "新华社成都12月6日电(记者陈地)6日晚,在四川成都举行的2026年国际乒联混合团体世界杯迎来最终决战。",
+            "platform": "门户站点",
+            "published_at": "2026-12-06",
+            "role": "时间线锚点",
+            "tier": 2,
+            "time_kind": "source_updated",
+            "url": "https://m.163.com/dy/article/LDGJU1EA05346RC6.html"
+          },
+          {
+            "author": "张磊",
+            "excerpt": "新京报讯(记者孙海光)12月6日晚,2026年国际乒联混合团体世界杯在成都收官,中国队8比1战胜日本队夺冠。",
+            "platform": "其他站点",
+            "published_at": "2026-12-06",
+            "role": "赛果核实",
+            "tier": 3,
+            "time_kind": "source_updated",
+            "url": "https://www.bjnews.com.cn/detail/1796564709129293.html"
+          }
+        ],
+        "multi": true,
+        "temp": [
+          "全网 2 平台在榜",
+          "门户站点 · T2 专业",
+          "其他站点 · T3 民间",
+          "暂缺 T1 权威信源"
+        ]
+      },
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 3,
+      "title": "怎么看抖音 CLI 上线 12 小时后，功能被大幅度削减，核心能力几乎被砍光？",
+      "question_url": "https://www.zhihu.com/question/2112618749786329326?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "dispute",
+      "claim_type": "inference",
+      "background": "12月3日晚，抖音开放平台上线官方命令行工具 douyin-open-cli，配 AI Agent 用 Skill，宣称可代发作品、搜全站、读写评论、建 AI 分身。次日版本迭代至 1.0.12，命令由约47条砍至9条，投稿、搜索、评论、分身等能力下线，服务端返回错误码 28001056。",
+      "focus": "平台为什么在上线一天内就砍掉核心的写操作和搜索能力：是风控底线必须收紧，还是发布流程失控后被迫回滚？",
+      "consensus": "站内对事实层面无异议：命令确实从约47条缩到9条，投稿、搜索、评论、AI 分身等能力下线，服务端返回错误码 28001056，保留的只是查看自己作品、收藏、文…",
+      "sides": [
+        {
+          "claim": "代发、自动评论、批量读他人数据触碰平台风控底线，加上扫码一次授予23项权限，收紧是必要的，问题只在于节奏和规则没提前说清。",
+          "evidence": [
+            {
+              "excerpt": "第一道闸门在客户端，靠的是强制静默自更新。在 macOS 和 Linux 上，只要人或 AI Agent 运行任意一条…",
+              "published_at": "2026-12-06",
+              "time_kind": "answer_updated",
+              "title": "怎么看抖音 CLI 上线 12 小时后,功能被大幅度削减,核心能力几乎被砍光? - 知乎",
+              "url": "https://www.zhihu.com/question/2112618749786329326/answer/2112885184148280267?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "实际上目前确实是这样，比如最近的「小豆」体验下来，还是只能局限在抖音自己的生态，甚至 抖音 CLI 上线 12 小时后…",
+              "published_at": "2026-12-06",
+              "time_kind": "answer_updated",
+              "title": "怎么看MiniMax Code研发负责人说,个人Agent是大厂机会只对了一半,因为对手之间不互通? - 知乎",
+              "url": "https://www.zhihu.com/question/2112911426293601305/answer/2112917668395329205?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "风控收紧派"
+        },
+        {
+          "claim": "这是一次没走完决策流程的草率发布，团队参考竞品一拍脑袋就把接口全包装成命令行，事后才发现与平台自身利益冲突。",
+          "evidence": [
+            {
+              "excerpt": "官方CLI还值得装吗？ 突发事件，昨天才给大家分享了： DeepSeek Harness终于能接管你的抖音了：官方CL…",
+              "published_at": "2026-12-05",
+              "time_kind": "answer_updated",
+              "title": "抖音官方CLI上线仅12小时就被砍,何时才能让自己的本地AI Agent接管抖音啊? - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2112582562484900467?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "留下来的是\"管自己账号\"的只读部分：查自己发的作品、看自己的收藏、拿作品文稿。 比客户端删按钮更彻底的，是服务端关门。",
+              "published_at": "2026-12-06",
+              "time_kind": "answer_updated",
+              "title": "抖音CLI上线一天47条命令只剩9条,平台把钥匙收回去了 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2113008424862668189?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "流程失控派"
+        }
+      ],
+      "gap": "抖音开放平台就 CLI 功能下线的官方公告或说明（含下线原因与是否重启），出处：抖音开放平台官网公告栏、其开发者文档更新日志。",
+      "reading": [
+        {
+          "reason": "逐版核对安装包与命令清单，把事实边界和未实测项分得很清",
+          "title": "47 条命令砍到 9 条:抖音 CLI 上线一天发生了什么 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2113057724187533676?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "兼谈服务端关停机制与授权粒度，并点明官方沉默这一缺口",
+          "title": "怎么看MiniMax Code研发负责人说,个人Agent是大厂机会只对了一半,因为对手之间不互通? - 知乎",
+          "url": "https://www.zhihu.com/question/2112911426293601305/answer/2112917668395329205?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": "门开一天就关，钥匙收得对，收得太难看",
+      "kanshan": {
+        "gif": "assets/ks-ball.webp",
+        "line": "平台为什么在上线一天内就砍掉核心的写操作和搜索能力：是风控底线必须收紧，还是发…"
+      },
+      "lou": {
+        "angle": "别吵风控还是草台班子了，真正的问题是官方工具只给外部Agent一道打包全开的授权门",
+        "personas": {
+          "上班族": "昨晚刚搭好的自动化工作流今早报错，官方通道说关就关，加班时间直接打水漂",
+          "业内人士": "权限一日砍到底说明风险早就存在，我更关心官方什么时候发一份能预期下次的说明",
+          "学生": "刚扫完码教程就废了，还好我只会刷视频，AI替我发作品这事我连门槛都没摸着"
+        },
+        "tips": [
+          "开篇：门开一天就收，收得对不对和关得难不难看是两件事",
+          "拆两层：权限颗粒度和发布流程各归各算，别用一个原因吞掉全部现象",
+          "落点追问：官方公告一天不发，下次谁还敢把工作流押上去"
+        ]
+      },
+      "vote": {
+        "blue": "一次扫码就敢把23项权限交给外部Agent，批量发评读数据的口子本就该堵，问题只在于先开后关",
+        "melon": "公告没等到，教程先过期，降回旧版也没用，这波吃瓜吃到自己身上",
+        "orange": "竞品在那儿摆着就急着上线，风控法务全没上桌，回滚一天不是果断是补课"
+      },
+      "quotes": [
+        "命令名还在，能力没了，旧教程等于白存",
+        "与其一天后关门，不如当初别开这条门"
+      ],
+      "crosscheck": null,
+      "cross_platform": null,
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 4,
+      "title": "新华社发文《国际「油荒」下，中国为何不慌？》，中国是如何抵御全球能源价格波动的？",
+      "question_url": "https://www.zhihu.com/question/2112467866675172567?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "consensus",
+      "claim_type": "",
+      "background": "2026年中东地缘冲突致霍尔木兹海峡运输受阻，国际能源署称全球油气供应遭严重冲击，多国油价飙升、出现燃油短缺。新华社12月发文以国内油价涨幅、工业增速等数据解释中国为何相对平稳，引发站内讨论。",
+      "focus": "中国抵御全球油价冲击的具体机制有哪些，各自起了多大作用，哪些说法有公开数据支撑。",
+      "consensus": "站内基本认同：成品油价格临时调控、多元化进口与储备、新能源替代等因素共同缓冲了外部冲击，中国能源供应和价格总体平稳，未见对立立场。",
+      "sides": [],
+      "gap": "成品油价格临时调控的具体操作文件与调价幅度明细，可查国家发展改革委官网价格司公告及历次调价通知。",
+      "reading": [
+        {
+          "reason": "官方原文含分项数据，是核对各机制口径的起点",
+          "title": "新华社发文《国际「油荒」下,中国为何不慌?》,中国是如何抵御全球能源价格波动的? - 知乎",
+          "url": "https://www.zhihu.com/question/2112467866675172567/answer/2112491322972098567?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "补充煤化工替代规模，量化「多冗余」能力",
+          "title": "油价一涨全世界都慌,为什么中国没那么慌了? - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2015756724095714038?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": "油价涨7.3%对国际翻倍，不是运气，是三道缓冲叠加",
+      "kanshan": {
+        "gif": "assets/ks-hi.webp",
+        "line": "中国抵御全球油价冲击的具体机制有哪些，各自起了多大作用，哪些说法有公开数据支撑。"
+      },
+      "lou": {
+        "angle": "大家争「中国做了什么」，更该问「没做什么」——恐慌囤油时中国反而压减进口、减产保储，这种「逆周期克制」才是关键",
+        "personas": {
+          "上班族": "油价没跟着国际疯涨，通勤成本可控，才知道临时调控和新能源车都在默默分担",
+          "业内人士": "临时调控压涨幅、进口逆势收缩、新能源替代，三道缓冲各司其职，比单一手段更稳",
+          "学生": "看新闻只记住「不慌」，其实背后是调价有机制、进口有节奏、用电有替代，涨知识了"
+        },
+        "tips": [
+          "国际油价涨声一片，国内汽油只涨7.3%——差的不是运气，是三道缓冲",
+          "第一道：临时调控把调价幅度压下来，机制托底而非硬扛",
+          "第二道：进口做减法、储备做加法，恐慌时反而有腾挪空间；第三道：新能源替代从消费端削峰"
+        ]
+      },
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null,
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 5,
+      "title": "「天使女孩」蓝妮妮账号停更数月，家人称孩子大了不愿被拍，但没收入焦虑孩子未来，这种困境有啥办法解决吗？",
+      "question_url": "https://www.zhihu.com/question/2112164665505731398?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "dispute",
+      "claim_type": "inference",
+      "background": "10岁罕见病女孩蓝妮妮智力仅1岁、生活无法自理，其母运营的200万粉丝账号已停更两个月，称孩子长大不愿被拍、停更即断收入，并焦虑自己身后孩子怎么办。",
+      "focus": "账号停更后，围观者争论家长是真心保护孩子还是以退为进博同情，动机之争盖过了保障出路本身。",
+      "consensus": "双方都承认：妮妮无自理能力、家庭失去账号收入、母亲患病无法再生育，家庭照护与经济压力真实存在。",
+      "sides": [
+        {
+          "claim": "家长借高颜值与罕见病变现是为孩子未来疗养攒资本，只要钱用在孩子身上就无可指摘，趁有流量变现是现实选择。",
+          "evidence": [
+            {
+              "excerpt": "窄门餐眼行业数据显示，近一年国内茶饮门店新开约8.9万家，闭店数量超14万家，净减少5.2万家，市场份额持续向头部品牌…",
+              "published_at": "2026-12-04",
+              "time_kind": "answer_updated",
+              "title": "知名品牌突然全线降价,最低5.9元/杯!近一年关店超140家,济南仅剩3家【早报||山东商报山海新闻】 - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/2112084974941758118?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "利益权衡派"
+        },
+        {
+          "claim": "账号长期靠化妆滤镜包装孩子、制造猎奇卖惨博取同情，家长动机不纯，停更与哭诉或许是维持关注的手段。",
+          "evidence": [
+            {
+              "excerpt": "难绷，这对父母给10岁孩子画上妆，加上滤镜，发到网上来说怕孩子因为漂亮被人害。",
+              "published_at": "2026-12-05",
+              "time_kind": "answer_updated",
+              "title": "「天使女孩」蓝妮妮账号停更数月,家人称孩子大了不愿被拍,但没收入焦虑孩子未来,这种困境有啥办法解决吗? - 知乎",
+              "url": "https://www.zhihu.com/question/2112164665505731398/answer/2112252599126726389?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "质疑卖惨派"
+        }
+      ],
+      "gap": "民政部门关于重度智力障碍者托养服务的现行政策文件及蓝妮妮家庭是否已纳入低保、残疾人两项补贴的认定记录，可查民政部官网、中国残联官网及安徽省当地民政公示。",
+      "reading": [
+        {
+          "reason": "呈现「变现换保障」一派的完整论证逻辑",
+          "title": "知名品牌突然全线降价,最低5.9元/杯!近一年关店超140家,济南仅剩3家【早报||山东商报山海新闻】 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2112084974941758118?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "给出托养制度托底的具体路径与数据",
+          "title": "「天使女孩」蓝妮妮账号停更数月,家人称孩子大了不愿被拍,但没收入焦虑孩子未来,这种困境有啥办法解决吗? - 知乎",
+          "url": "https://www.zhihu.com/question/2112164665505731398/answer/2112252599126726389?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-ball.webp",
+        "line": "账号停更后，围观者争论家长是真心保护孩子还是以退为进博同情，动机之争盖过了保障…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null,
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 6,
+      "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗，这一政策落地有哪些难点？警力是否足够支撑？",
+      "question_url": "https://www.zhihu.com/question/2112344261580670145?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "dispute",
+      "claim_type": "inference",
+      "background": "2026年12月4日教育部发布会提出校园安防“四个100%”，其中公安机关“护学岗”设置率须达100%，上下学时段做到“见警察、见警车、见警灯”。此前多地家长护学岗被指变相强制，出现老人顶岗、教师接棒现象。",
+      "focus": "“100%见警察”是按字面每校一警，还是弹性巡逻算达标？警力账能否算平，取决于验收标准。",
+      "consensus": "站内均认可护学责任应回归公安主导、家长和教师不应被摊派；此前家长护学岗普遍异化为强制轮值，也被各方承认。",
+      "sides": [
+        {
+          "claim": "按“每个校门都要有警察在场”字面执行，全国约43.7万所学校对应5.4万个派出所，早高峰一所要同时守8个校门，警车警力从数学上就撑不住。",
+          "evidence": [
+            {
+              "excerpt": "这道题要拆成两问：文件里到底怎么写的，按字面执行账够不够。答案是正文没写、发布会说了。",
+              "published_at": "2026-12-06",
+              "time_kind": "answer_updated",
+              "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗,这一政策落地有哪些难点?警力是否足够支撑? - 知乎",
+              "url": "https://www.zhihu.com/question/2112344261580670145/answer/2112910820833284698?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "“护学岗”不单纯是公安机关要落实，公安机关应该是按照《企业事业单位内部治安保卫条例》督促教育主管部门要落实好“护学岗”…",
+              "published_at": "2026-12-05",
+              "time_kind": "answer_updated",
+              "title": "如何评价教育部从幼儿园到中小学必须设立护学岗,上下学必见警察、必见警车、必见警灯的措施? - 知乎",
+              "url": "https://www.zhihu.com/question/2112499410080886866/answer/2112685436523102416?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "字面执行派"
+        },
+        {
+          "claim": "100%不等于每校固定一名民警，可按风险等级分层：高风险点位民警带辅警定点，低风险点位高峰勤务加流动巡逻，关键是考核是否数责任而非数警车。",
+          "evidence": [
+            {
+              "excerpt": "目前公安机关摊派的外勤任务已经数不过来了，包括环保部门检测机动车尾气的工作都摊派给公安机关很久了。 护学岗，尾气检测点。",
+              "published_at": "2026-12-06",
+              "time_kind": "answer_updated",
+              "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗,这一政策落地有哪些难点?警力是否足够支撑? - 知乎",
+              "url": "https://www.zhihu.com/question/2112344261580670145/answer/2112603931566158577?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            },
+            {
+              "excerpt": "守护学生安全本是学校和交警的职责，如今却转嫁给未经专业培训的家长。",
+              "published_at": "2025-10-14",
+              "time_kind": "answer_updated",
+              "title": "大反转!长沙家长建议取消校门口站岗,有人强烈反对! - 知乎",
+              "url": "https://zhuanlan.zhihu.com/p/1961443824770451139?utm_medium=openapi_platform&utm_source=b38f6831b176"
+            }
+          ],
+          "label": "弹性标准派"
+        }
+      ],
+      "gap": "“四个100%”护学岗的验收考核细则或公安机关勤务标准文件，出处：教育部、公安部后续配套通知及新闻发布会实录。",
+      "reading": [
+        {
+          "reason": "用公报数据算出警力缺口，区分两类口径",
+          "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗,这一政策落地有哪些难点?警力是否足够支撑? - 知乎",
+          "url": "https://www.zhihu.com/question/2112344261580670145/answer/2112910820833284698?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "梳理制度脉络，解释弹性勤务如何落地",
+          "title": "大反转!长沙家长建议取消校门口站岗,有人强烈反对! - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/1961443824770451139?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-stroll.webp",
+        "line": "“100%见警察”是按字面每校一警，还是弹性巡逻算达标？"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": null,
+      "cross_platform": null,
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 7,
+      "title": "东北娃发烧对黄桃罐头有「执念」，这反映了东北地区怎样的饮食文化？",
+      "question_url": "https://www.zhihu.com/question/1990984882067890490?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "verify",
+      "claim_type": "",
+      "background": "东北娃发烧吃黄桃罐头的说法近期被当作地域饮食文化符号热传，站内讨论延伸到它是真文化执念，还是物资匮乏年代留下的习惯与情怀。",
+      "focus": "黄桃罐头与东北退烧场景的关联，究竟是有据可查的地域饮食文化，还是被网络叙事放大的情怀符号。",
+      "consensus": "站内基本认可黄桃罐头在东北承载童年记忆与情感安慰，也普遍承认它并无药效，属于情怀型安慰。",
+      "sides": [],
+      "gap": "缺乏能说明罐头消费与退烧习俗来源的权威材料，可查东北地区罐头消费或物资供应统计年鉴（国家统计局及东北三省统计年鉴），以及营养学界对罐头无药效的科普口径。",
+      "reading": [
+        {
+          "reason": "从物资匮乏角度解释起源，提供不同于情怀叙事的视角",
+          "title": "东北娃发烧对黄桃罐头有「执念」,这反映了东北地区怎样的饮食文化? - 知乎",
+          "url": "https://www.zhihu.com/question/1990984882067890490/answer/2113055444205823330?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "涉及专家与商家对无药效的辟谣及网友情怀回应",
+          "title": "专家、商家辟谣黄桃罐头无药效,网友留言回应「吃的是一种情怀」,这甜蜜的「安慰剂」你吃过吗? - 知乎",
+          "url": "https://www.zhihu.com/question/571792663/answer/2798433196?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-07 00:11",
+        "published_at": "2025-12-12",
+        "query": "东北娃发烧对黄桃罐头有 执念 这反映了东北地区怎样的饮食文化 缺乏能说明罐头消费与退烧习俗来源的权威材料 可查东北地区罐头消费或物资供应统计年鉴 国家统计局及…",
+        "source": "m.thepaper.cn",
+        "status": "found",
+        "time_kind": "source_updated",
+        "title": "没关系,黄桃罐头会出手!_澎湃号·政务_澎湃新闻-The Paper",
+        "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=21129989"
+      },
+      "punch": "罐头治不了病，治的是被记得的那口甜。",
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "黄桃罐头与东北退烧场景的关联，究竟是有据可查的地域饮食文化，还是被网络叙事放大…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "材料可核实：知乎答主多将黄桃罐头执念归于物资匮乏时的哄娃习惯与辽宁黄桃产出，另有归因工业化与实用主义；澎湃报道罐头断货潮。缺东北饮食文化的系统依据。",
+        "sources": [
+          {
+            "name": "知乎答主讨论",
+            "role": "民间体感",
+            "url": "https://www.zhihu.com/question/1990984882067890490/answer/2011076933518124503?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "澎湃新闻",
+            "role": "时间线锚点",
+            "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=21112484"
+          }
+        ],
+        "verdict": "知乎讨论成因，澎湃记录断货现象，并非同一层面；缺少饮食文化层面的可靠材料，难以把讨论拉回同一层面。",
+        "weibo": "材料仅提及黄桃罐头登上热搜，未见站外讨论走向的具体内容。",
+        "zhihu": "知乎答主从物资匮乏、辽宁黄桃产出、工业化与实用主义角度解释执念成因。"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "徐子陵暴怒",
+            "excerpt": "尝过诸多水果罐头里，黄桃是口感最好的。\n其实过去，东北可能消费量最大的，个人感觉是山楂罐头。\n因为这东西能上席：发点银耳，开个山楂罐头，就是个顶级凉菜。",
+            "platform": "知乎",
+            "published_at": "2026-03-01",
+            "role": "民间体感",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://www.zhihu.com/question/1990984882067890490/answer/2011076933518124503?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "澎湃新闻",
+            "excerpt": "当疫情进入了新的阶段,囤货的热潮又再次到来。如今,各式各样的药品成了紧俏商品,而在这数日之间,一种特殊的储备品,却出人意料地最先卖断了货。\n黄桃罐头。",
+            "platform": "主流媒体",
+            "published_at": "2025-12-10",
+            "role": "时间线锚点",
+            "tier": 2,
+            "time_kind": "source_updated",
+            "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=21112484"
+          }
+        ],
+        "multi": true,
+        "temp": [
+          "全网 2 平台在榜",
+          "知乎 · T2 专业",
+          "主流媒体 · T2 专业",
+          "暂缺 T1 权威信源"
+        ]
+      },
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 8,
+      "title": "怎么看谷歌 DeepMind 正在用 AI 大规模审核人类数学论文，发现错误并构造反例？",
+      "question_url": "https://www.zhihu.com/question/2112841219906736396?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "verify",
+      "claim_type": "",
+      "background": "2026年12月，DeepMind在GitHub上线Formal Papers项目，用Gemini 4将约2.8万篇arXiv数学与计算机论文转写为Lean 4代码，Lean内核标注1109篇关键结论在形式化表述下不成立，全部记录标注未联系原作者。",
+      "focus": "这些号称被AI证伪的结论，究竟是真漏洞，还是形式化转写环节的语义偏差？",
+      "consensus": "站内一致确认：Lean只验证代码内部推导，无法保证形式化命题忠实于原文；1109条标记未经原作者确认，不等于论文被推翻。",
+      "sides": [],
+      "gap": "DeepMind Formal Papers仓库Issue区及README中作者逐条回应记录，或原论文作者对1109条标记申诉与人工仲裁的公开说明",
+      "reading": [
+        {
+          "reason": "拆解三环节成本，点明人工核对缺位",
+          "title": "倒反天罡!谷歌AI狂查28000篇人类论文,重验2300年人类数学史 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2112870718388039974?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "用实际统计核对数据，纠正常见夸大",
+          "title": "谷歌AI转写2.8万篇论文,\"2300年数学史\"的仓库是空的 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2113058857568178867?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-07 00:12",
+        "query": "怎么看谷歌 DeepMind 正在用 AI 大规模审核人类数学论文 发现错误… DeepMind Formal Papers仓库Issue区及README中作…",
+        "status": "error"
+      },
+      "punch": "1109个红标，更像是AI先给自己出了张考卷，不是给数学史判了刑",
+      "kanshan": {
+        "gif": "assets/ks-idle.webp",
+        "line": "这些号称被AI证伪的结论，究竟是真漏洞，还是形式化转写环节的语义偏差？"
+      },
+      "lou": {
+        "angle": "别争AI有没有证伪数学，先问一句：被证伪的那个命题，还是原作者写的那个命题吗",
+        "personas": {
+          "上班族": "AI审论文跟AI审代码一个道理，先别急着信红标",
+          "业内人士": "形式化忠实度是老大难，1109条没人工仲裁前都是待定项",
+          "学生": "看着挺唬人，但转写错了也算错？我更关心原作者怎么回"
+        },
+        "tips": [
+          "开篇：Lean只认代码，不认作者原意——红标先验的是转写，不是论文",
+          "拆解：1109个标记全部未联系原作者，属于AI内部结论，不是学界裁定",
+          "收束：真漏洞和语义偏差的账，得等原作者逐条回应才算得清"
+        ]
+      },
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "材料可核实到 Formal Papers 项目含约2.8万篇论文的 Lean 4 形式化代码、源于 GitHub，审查标注为 agent-reviewed、未…",
+        "sources": [
+          {
+            "name": "机器之心",
+            "role": "项目结构拆解",
+            "url": "https://zhuanlan.zhihu.com/p/2112989858549519752?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "新智元",
+            "role": "审查状态标注",
+            "url": "https://zhuanlan.zhihu.com/p/2112870718388039974?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "verdict": "讨论焦点不一：一说 AI 大规模查错造反例，一说只是转写形式化、仓库为空。",
+        "zhihu": "站内问答聚焦项目规模、论文来源及审查是否经原作者确认"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "机器之心",
+            "excerpt": "Formal Papers 由一个核心库 PaperLib 和 42 个按年代分组的子仓库组成。",
+            "platform": "知乎",
+            "published_at": "2026-12-06",
+            "role": "项目结构拆解",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://zhuanlan.zhihu.com/p/2112989858549519752?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "新智元",
+            "excerpt": "agent-reviewed：由智能体审查。 \nnot-contacted：尚未联系原论文作者。\n也就是说，这批成果尚未得到原作者的逐一确认。",
+            "platform": "知乎",
+            "published_at": "2026-12-06",
+            "role": "审查状态标注",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://zhuanlan.zhihu.com/p/2112870718388039974?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          }
+        ],
+        "multi": false,
+        "temp": [
+          "仅 知乎 单平台命中 · 无跨平台温差"
+        ]
+      },
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 9,
+      "title": "网友拆快递手脚脸被玻璃纤维扎伤，商家赔600元，合理吗？暴露了背后哪些问题？被玻璃纤维扎伤后应怎么办？",
+      "question_url": "https://www.zhihu.com/question/2111855711206630187?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "verify",
+      "claim_type": "",
+      "background": "有网友称拆网购快递时被包装内玻璃纤维扎伤手脚和脸，深夜辗转两家医院、丢弃衣服，最终商家赔偿600元了结。事件引发对赔偿是否合理、商家警示义务及玻璃纤维伤害处置的讨论。",
+      "focus": "600元赔偿是否覆盖实际损失，以及伤者自述的伤情与玻璃纤维播散程度能否被证实。",
+      "consensus": "站内均认可玻璃纤维可造成皮肤刺痛，处理上应冲洗、用胶带粘取而非针挑挤压；商家对可能危及人身安全的商品负有说明警示义务。",
+      "sides": [],
+      "gap": "事件一手材料：当事人就诊病历、医疗费票据及快递拆包现场照片，可向当事人社交账号或接诊医院核实。",
+      "reading": [
+        {
+          "reason": "逐项拆解赔偿范围与消法、民法典依据，判断600元是否偏低",
+          "title": "网友拆快递手脚脸被玻璃纤维扎伤,商家赔600元,合理吗?暴露了背后哪些问题?被玻璃纤维扎伤后应怎么办? - 知乎",
+          "url": "https://www.zhihu.com/question/2111855711206630187/answer/2113042267346841642?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "从玻纤数量与入血说法切入，提示伤情自述可能夸大",
+          "title": "玻璃纤维丝扎手了怎么办 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/670431659?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": {
+        "checked_at": "2026-12-07 00:12",
+        "published_at": "2026-06-01",
+        "query": "网友拆快递手脚脸被玻璃纤维扎伤 商家赔600元 合理吗 暴露了背后哪些问题… 事件一手材料 当事人就诊病历 医疗费票据及快递拆包现场照片 可向当事人社交账号或…",
+        "source": "www.sohu.com",
+        "status": "found",
+        "time_kind": "source_updated",
+        "title": "医学生网购3元美工刀,拆快递时被割伤手神经,缝合手术花5000元,“职业对手精细度要求很高,现在完全没知觉”;平台回应_费先生_商家",
+        "url": "https://www.sohu.com/a/1030600108_122009386"
+      },
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-sleepy.webp",
+        "line": "600元赔偿是否覆盖实际损失，以及伤者自述的伤情与玻璃纤维播散程度能否被证实。"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "材料可核实：确有人拆快递被玻璃纤维扎伤并就医；600元赔偿仅见于知乎回答，缺官方或当事双方确认，伤情与费用细节无法核实。",
+        "sources": [
+          {
+            "name": "知乎·法职萤光",
+            "role": "当事人视角",
+            "url": "https://www.zhihu.com/question/2111855711206630187/answer/2111924471263250300?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "中国宁波网",
+            "role": "时间线锚点",
+            "url": "https://www.kepuchina.cn/article/articleinfo?ar_id=587761&business_type=100&classify=0"
+          }
+        ],
+        "verdict": "各平台聚焦玻璃纤维伤人风险与处置，但赔偿600元仅知乎讨论，事实层面未闭合，需当事双方或平台调解信息才能回到同一层面。",
+        "zhihu": "围绕600元赔偿是否够医疗误工等费用、责任如何认定展开法律与伤情讨论"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "法职萤光",
+            "excerpt": "就因为一个六块钱的快递，导致消费者手脚和面部被玻璃纤维扎伤、深夜辗转两家医院、衣服当场丢弃、身体里可能残留着肉眼不可见的微米级玻璃纤维碎屑，600块钱的赔偿金…",
+            "platform": "知乎",
+            "published_at": "2026-12-03",
+            "role": "当事人视角",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://www.zhihu.com/question/2111855711206630187/answer/2111924471263250300?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "网易健康",
+            "excerpt": "宁波的夏先生因拆快递遭遇了一场惊心动魄的意外。\n据宁波晚报报道,数月前,夏先生因为工作需要,在网上购买了一些 弹性支架 。",
+            "platform": "其他站点",
+            "published_at": "2025-03-14",
+            "role": "时间线锚点",
+            "tier": 3,
+            "time_kind": "source_updated",
+            "url": "https://www.kepuchina.cn/article/articleinfo?ar_id=587761&business_type=100&classify=0"
+          }
+        ],
+        "multi": true,
+        "temp": [
+          "全网 2 平台在榜",
+          "知乎 · T2 专业",
+          "其他站点 · T3 民间",
+          "暂缺 T1 权威信源"
+        ]
+      },
+      "deep_article": null,
+      "history_timeline": null
+    },
+    {
+      "rank": 10,
+      "title": "沈海高速吉坑隧道车祸，货车车轮起火引燃车载编织袋，造成大量浓烟，轮胎起火可能原因是啥？暴露出哪些问题？",
+      "question_url": "https://www.zhihu.com/question/2112573170251329924?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "topic_key": null,
+      "type": "verify",
+      "claim_type": "",
+      "background": "12月5日凌晨，沈海高速福建宁德福鼎段吉坑隧道内，一辆重型半挂牵引车轮胎起火，引燃车载编织袋等塑料制品，浓烟致后方鲁BC3986大客车内26人死亡、10人受伤。国务院安委会已挂牌督办，福建省政府成立调查组，货车司机、客车司机等5人已被控制。",
+      "focus": "起火原因与货车司机解挂弃车等关键事实尚未查清，站内讨论多基于片段信息推测，焦点在于调查结论缺位。",
+      "consensus": "轮胎起火引燃塑料货物，隧道内浓烟快速积聚，是造成伤亡的直接原因；26名遇难者均在大客车上。",
+      "sides": [],
+      "gap": "福建省政府事故调查组的事故调查报告（含轮胎起火技术鉴定、司机处置时间线），出自福建省政府或应急管理部发布的督办结果文件。",
+      "reading": [
+        {
+          "reason": "从气制动原理反驳「为保车头弃挂车」，提供了司机行为的另一种…",
+          "title": "沈海高速吉坑隧道车祸,货车车轮起火引燃车载编织袋,造成大量浓烟,轮胎起火可能原因是啥?暴露出哪些问题? - 知乎",
+          "url": "https://www.zhihu.com/question/2112573170251329924/answer/2112627067766547428?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "reason": "梳理官方通报、幸存者说法分歧与隧道管理待查环节，信息较完整。",
+          "title": "简单说几句沈海高速隧道内死人事件 - 知乎",
+          "url": "https://zhuanlan.zhihu.com/p/2112947411765274464?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ],
+      "web_evidence": null,
+      "punch": null,
+      "kanshan": {
+        "gif": "assets/ks-idle.webp",
+        "line": "起火原因与货车司机解挂弃车等关键事实尚未查清，站内讨论多基于片段信息推测，焦点…"
+      },
+      "lou": null,
+      "vote": null,
+      "quotes": null,
+      "crosscheck": {
+        "fact": "初步核查确认无碰撞、车轮起火引燃编织袋塑料制品致大量浓烟，26名遇难者均为鲁BC3986客车乘客，5名驾驶员被控制；车轮起火具体原因未公布。",
+        "sources": [
+          {
+            "name": "宁德市应急处置指挥部通报",
+            "role": "时间线锚点",
+            "url": "https://www.zhihu.com/question/2112573170251329924/answer/2112627067766547428?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "name": "知乎答主分析",
+            "role": "机理推测",
+            "url": "https://news.qq.com/rain/a/20261205A0CK9M00"
+          }
+        ],
+        "verdict": "各平台均围绕同一起事故，但追问分散在起火原因、两名司机处置与隧道设施三条线。",
+        "weibo": "材料提及微博帖讨论红叉灯与疏散门，但明言属网传未获官方确认。",
+        "zhihu": "站内围绕轮胎起火机理与司机责任分线讨论，起火原因均称以官方调查为准。"
+      },
+      "cross_platform": {
+        "evidence": [
+          {
+            "author": "黄河边儿",
+            "excerpt": "没有发生车辆碰撞，仅仅是行驶过程中车轮起火，最终却造成了26人遇难。\n根据央视新闻12月5日下午的报道[1]，货车车轮起火后引燃了车载编织袋等塑料制品，产生大…",
+            "platform": "知乎",
+            "published_at": "2026-12-05",
+            "role": "时间线锚点",
+            "tier": 2,
+            "time_kind": "answer_updated",
+            "url": "https://www.zhihu.com/question/2112573170251329924/answer/2112627067766547428?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          {
+            "author": "发布于上海",
+            "excerpt": "12月5日0时许,沈海高速宁德福鼎段吉坑隧道内,一辆重型半挂货车车轮起火,引燃车载的编织袋等塑料制品,产生大量浓烟,已造成26人遇难。",
+            "platform": "门户站点",
+            "published_at": "2026-12-05",
+            "role": "机理推测",
+            "tier": 2,
+            "time_kind": "source_updated",
+            "url": "https://news.qq.com/rain/a/20261205A0CK9M00"
+          }
+        ],
+        "multi": true,
+        "temp": [
+          "全网 2 平台在榜",
+          "知乎 · T2 专业",
+          "门户站点 · T2 专业",
+          "暂缺 T1 权威信源"
+        ]
+      },
+      "deep_article": null,
+      "history_timeline": null
+    }
+  ]
+}

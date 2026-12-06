@@ -1,19 +1,40 @@
 {
   "dates": [
+    "2026-12-07",
     "2026-12-06",
     "2026-12-05",
     "2026-12-04",
     "2026-12-02",
-    "2026-12-01",
-    "2026-11-30"
+    "2026-12-01"
   ],
   "days_count": 6,
   "type_counts": {
-    "dispute": 19,
-    "consensus": 13,
+    "dispute": 18,
+    "consensus": 14,
     "verify": 28
   },
   "top_disputes": [
+    {
+      "date": "2026-12-07",
+      "title": "怎么看抖音 CLI 上线 12 小时后，功能被大幅度削减，核心能力几乎被砍光？",
+      "focus": "平台为什么在上线一天内就砍掉核心的写操作和搜索能力：是风控底线必须收紧，还是发布流程失控后被迫回滚？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112618749786329326?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-07",
+      "title": "「天使女孩」蓝妮妮账号停更数月，家人称孩子大了不愿被拍，但没收入焦虑孩子未来，这种困境有啥办法解决吗？",
+      "focus": "账号停更后，围观者争论家长是真心保护孩子还是以退为进博同情，动机之争盖过了保障出路本身。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112164665505731398?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-07",
+      "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗，这一政策落地有哪些难点？警力是否足够支撑？",
+      "focus": "“100%见警察”是按字面每校一警，还是弹性巡逻算达标？警力账能否算平，取决于验收标准。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112344261580670145?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-06",
       "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万，已经拿下 12 月票房冠军？",
@@ -97,27 +118,6 @@
       "focus": "以「天条」还是以「反抗压迫」为评判尺度，决定猴哥闹天宫是否正当。",
       "claim_type": "value",
       "url": "https://www.zhihu.com/question/469971014?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-02",
-      "title": "西蒙斯走了、芒格走了、巴菲特也走了，这是否意味着一个投资时代的落幕？",
-      "focus": "三人离世究竟终结的是被传奇人物定义的特定历史阶段，还是价值投资与量化方法本身的有效性？",
-      "claim_type": "impression",
-      "url": "https://www.zhihu.com/question/2111375914898384865?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-01",
-      "title": "如何看待云南瑞丽中缅跨国半程马拉松首次要求选手佩戴GPS定位，部分赛道在缅甸境内，官方称安全有保障？",
-      "focus": "官方“安全有保障”的定性表态，与全员强制配GPS这一新增动作之间，到底该信哪一边。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2110686990966449367?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-01",
-      "title": "贵州「猪屎坪」改名为「珠饰坪」，四川「杀人坳、屙屎梁」等多地也将改名，这背后有哪些考量？你支持改名吗？",
-      "focus": "改掉刺耳旧称是进步，还是把民间记忆和地名里的历史一并抹去？",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2110781875212109621?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }

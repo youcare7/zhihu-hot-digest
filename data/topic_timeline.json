@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-06 05:46",
-  "archive_files": 13,
-  "tracked_days": 16,
+  "generated_at": "2026-12-07 05:39",
+  "archive_files": 14,
+  "tracked_days": 17,
   "missing_dates": [
     "2026-11-22",
     "2026-11-23",
@@ -107,6 +107,69 @@
       "question_url": "https://www.zhihu.com/question/2108601916930225865"
     },
     {
+      "topic_id": "entity:幼儿园",
+      "origin": "auto_archive",
+      "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗，这一政策落地有哪些难点？警力是否足够支撑？",
+      "question_id": "2112344261580670145",
+      "question_ids": [
+        "2112344261580670145"
+      ],
+      "days": 2,
+      "appearances": 2,
+      "dates": [
+        "2026-11-24",
+        "2026-12-07"
+      ],
+      "state_changes": 0,
+      "has_state_change": false,
+      "state_label": "有真分歧",
+      "latest_state_label": "有真分歧",
+      "status_flow": [
+        "dispute",
+        "dispute"
+      ],
+      "entities": [
+        "幼儿园"
+      ],
+      "key_answer": {
+        "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗,这一政策落地有哪些难点?警力是否足够支撑? - 知乎",
+        "url": "https://www.zhihu.com/question/2112344261580670145/answer/2112910820833284698?utm_medium=openapi_platform&utm_source=b38f6831b176"
+      },
+      "ext_ref": [],
+      "nodes": [
+        {
+          "date": "2026-11-24",
+          "date_label": "11月24日",
+          "rank": 3,
+          "title": "幼儿园要招两岁孩子了，新政策支持幼儿园改造扩建，举办两至三岁幼儿的托班，该举措对家长和孩子有哪些好处？",
+          "question_id": "",
+          "state": "dispute",
+          "status": "dispute",
+          "state_label": "有真分歧",
+          "hook": "争的是两岁入园这件事本身：是解放双职工家庭的普惠",
+          "key_answer": null,
+          "ext_ref": []
+        },
+        {
+          "date": "2026-12-07",
+          "date_label": "12月7日",
+          "rank": 6,
+          "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗，这一政策落地有哪些难点？警力是否足够支撑？",
+          "question_id": "2112344261580670145",
+          "state": "dispute",
+          "status": "dispute",
+          "state_label": "有真分歧",
+          "hook": "“100%见警察”是按字面每校一警，还是弹性巡逻",
+          "key_answer": {
+            "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗,这一政策落地有哪些难点?警力是否足够支撑? - 知乎",
+            "url": "https://www.zhihu.com/question/2112344261580670145/answer/2112910820833284698?utm_medium=openapi_platform&utm_source=b38f6831b176"
+          },
+          "ext_ref": []
+        }
+      ],
+      "question_url": "https://www.zhihu.com/question/2112344261580670145"
+    },
+    {
       "topic_id": "entity:m4",
       "origin": "auto_archive",
       "title": "如何评价minimax M4登顶国模sota，前端能力比肩opus5.5，算是有力反驳了蒸馏论吗？",
@@ -176,6 +239,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-07",
+      "date_label": "12月7日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 3,
+        "consensus": 2,
+        "verify": 5
+      },
+      "items": [
+        {
+          "title": "美航逼华人女子从头等舱降舱给白人让座，事后仅额外补偿300美元旅行抵用金，这合理吗？当事人该如何维权？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112651933676860863?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "成都混团世界杯决赛，中国队以 8:1 战胜劲敌日本队，收获四连冠，如何评价这场对决？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2112834756408767193?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "怎么看抖音 CLI 上线 12 小时后，功能被大幅度削减，核心能力几乎被砍光？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112618749786329326?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "新华社发文《国际「油荒」下，中国为何不慌？》，中国是如何抵御全球能源价格波动的？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2112467866675172567?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "「天使女孩」蓝妮妮账号停更数月，家人称孩子大了不愿被拍，但没收入焦虑孩子未来，这种困境有啥办法解决吗？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112164665505731398?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "教育部宣布中小学幼儿园全面设置公安机关护学岗，这一政策落地有哪些难点？警力是否足够支撑？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112344261580670145?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "东北娃发烧对黄桃罐头有「执念」，这反映了东北地区怎样的饮食文化？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/1990984882067890490?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "怎么看谷歌 DeepMind 正在用 AI 大规模审核人类数学论文，发现错误并构造反例？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112841219906736396?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "网友拆快递手脚脸被玻璃纤维扎伤，商家赔600元，合理吗？暴露了背后哪些问题？被玻璃纤维扎伤后应怎么办？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2111855711206630187?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "沈海高速吉坑隧道车祸，货车车轮起火引燃车载编织袋，造成大量浓烟，轮胎起火可能原因是啥？暴露出哪些问题？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112573170251329924?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-06",
       "date_label": "12月6日",
