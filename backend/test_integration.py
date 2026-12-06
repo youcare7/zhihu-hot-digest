@@ -284,6 +284,23 @@ class IntegrationTests(unittest.TestCase):
             self.assertIsNotNone(integ._last_report)
         finally:
             integ.stop()
+    def test_lazy_trigger_fires_on_fresh_monotonic_clock(self):
+        # 回归：新启动 runner 的 time.monotonic() 基数可能 < interval_seconds，
+        # 限频哨兵若为 0.0 会把首次惰性触发误吞（CI 间歇挂红根因）。
+        app, integ = _make(
+            self._tmp.name, legacy_used=42,
+            attach_get_brief=True, interval_seconds=30)
+        try:
+            with patch("backend.app_integration.time.monotonic", return_value=5.0):
+                self.assertTrue(integ.maybe_trigger())
+            deadline = time.monotonic() + 60
+            for th in threading.enumerate():
+                if th.name == "enrichment-once":
+                    th.join(timeout=max(0.0, deadline - time.monotonic()))
+            self.assertIsNotNone(integ._last_report)
+        finally:
+            integ.stop()
+
     def test_run_offline_repeats_item_limited_rounds(self):
         app, integ = _make(self._tmp.name, legacy_used=42)
         with patch.object(integ, "run_once", wraps=integ.run_once) as run:

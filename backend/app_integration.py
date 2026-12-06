@@ -237,7 +237,9 @@ class Integration:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._last_report: Any = None
-        self._last_trigger = 0.0
+        # 哨兵用 -inf：maybe_trigger 以 time.monotonic() 计限频，而单调时钟基数
+        # 在新启动的 CI runner 上可能 < interval，若初值 0.0 会把首次触发误吞。
+        self._last_trigger = float("-inf")
         self._trigger_lock = threading.Lock()
 
     # ------------------------------------------------------------ 执行
