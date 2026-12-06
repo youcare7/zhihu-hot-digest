@@ -261,5 +261,52 @@ class HistoryTimelineTest(unittest.TestCase):
         self.assertEqual(rep.published, 0)  # P1 失败 fail-closed，不发布未经终审结果
 
 
+    # ---------------- 判定逻辑优化：core 提取 / 场景分流 / 空格归一 ----------------
+    def test_core_strips_media_lead_opinion_and_ent_tail(self):
+        c5 = ht.history_title_core("据路透社报道，试验33号卫星发射成功")
+        self.assertIn("试验33号卫星", c5)
+        self.assertNotIn("路透社", c5)
+        self.assertEqual(ht.history_title_core("钟南山不认同未来医生会失业"), "钟南山")
+        c2 = ht.history_title_core("《复仇者联盟 5》预售首日不及预期")
+        self.assertIn("复仇者联盟", c2)
+        self.assertNotIn("预售", c2)
+        c6 = ht.history_title_core(" AI 剧里的人脸长得都很像")
+        self.assertTrue(c6.startswith("AI"))
+        self.assertNotIn("人脸", c6)
+
+    def test_core_strips_time_and_harm_tail(self):
+        c5 = ht.history_title_core("据路透社报道，试验33号卫星在今年十月完成发射")
+        self.assertEqual(c5, "试验33号卫星")
+        c10 = ht.history_title_core("小林制药保健品致数百人死亡")
+        self.assertEqual(c10, "小林制药保健品")
+
+    def test_scene_gate_covers_health_and_biz_entities(self):
+        ok, kind = ht.scene_gate("小林制药保健品致数百人死亡")
+        self.assertTrue(ok)
+        self.assertEqual(kind, "health")
+        ok2, kind2 = ht.scene_gate("张雪宣布新厂将开工，投资超百亿")
+        self.assertTrue(ok2)
+        self.assertEqual(kind2, "finance")
+
+    def test_templates_per_scene_keep_rule_kind(self):
+        self.assertEqual(ht.templates_for("finance"), ht._TEMPLATES)
+        self.assertEqual(ht.templates_for("finance")[0][1], "up")
+        for scene in ("tech", "ent", "sports", "health"):
+            tpls = ht.templates_for(scene)
+            self.assertEqual(len(tpls), 4)
+            self.assertTrue(all(k in ("up", "down", "policy", "milestone") for _, k in tpls))
+        self.assertEqual(ht.templates_for("unknown"), ht._TEMPLATES)
+
+    def test_structure_entity_match_ignores_spaces(self):
+        app, _, _ = self._fake_app()
+        sch = ht.HistoryScheduler(app, self._cfg(), self.tmp, lambda *a: None)
+        raw = [({"Url": "https://zhuanlan.zhihu.com/p/9",
+                 "Title": "2023年 AI剧 人脸回顾", "ContentText": "2023年 AI剧 人脸回顾",
+                 "VoteCount": 5}, "milestone")]
+        cand, same_q = sch._structure(raw, "AI 剧", "")
+        self.assertEqual(same_q, 0)
+        self.assertEqual(len(cand), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
