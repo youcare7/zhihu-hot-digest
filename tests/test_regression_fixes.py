@@ -198,6 +198,9 @@ class TestRegressionFixes(AppStateTestCase):
         item = app.process_item(1, {"Title": "测试热点", "Url": "https://www.zhihu.com/question/1"})
         self.assertIsInstance(item.get("kanshan"), dict)
         self.assertTrue(item["kanshan"]["gif"].startswith("assets/ks-"))
+        self.assertEqual(item["kanshan"]["gif"], item["kanshan"]["actions"][0])
+        self.assertEqual(len(item["kanshan"]["actions"]), 3)
+        self.assertEqual(item["kanshan"]["actions"][-1], "assets/ks-idle.webp")
         self.assertTrue(item["kanshan"]["line"])
         self.assertFalse(app._is_enriched({"items": [item]}))
         # punch / crosscheck 都已由管线自动产出，单独存在不得冻结后台刷新（防数据变陈）；

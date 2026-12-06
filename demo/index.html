@@ -2750,6 +2750,7 @@ function closeReading() {
     resetShareImage();
     resetReferenceFocus();
     readingEntrance.clear();
+    v2ActiveKanshanMotion?.stop();
     detail.close();
     delete detail.dataset.closing;
     closing = false;
@@ -2971,15 +2972,152 @@ function v2LinkedCard(url, className) {
   return card;
 }
 
+const v2DeepReadOrigin = location.protocol === 'file:'
+  ? 'https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com'
+  : location.origin;
+let v2PublishedTopicsRequest;
+const v2TopicDetailCache = new Map();
+const v2TopicDetailRequests = new Map();
+
+// 看山动作全部来自本地预生成素材；只调度与预加载，不调用运行时生成接口。
+const v2KanshanActionDurations = {
+  'assets/ks-ball.webp': 4000,
+  'assets/ks-hi.webp': 4000,
+  'assets/ks-idle.webp': 5000,
+  'assets/ks-pc.webp': 6000,
+  'assets/ks-sleepy.webp': 5000,
+  'assets/ks-stroll.webp': 3000,
+};
+const v2KanshanActionsByType = {
+  dispute: ['assets/ks-stroll.webp', 'assets/ks-ball.webp', 'assets/ks-idle.webp'],
+  consensus: ['assets/ks-hi.webp', 'assets/ks-pc.webp', 'assets/ks-idle.webp'],
+  verify: ['assets/ks-pc.webp', 'assets/ks-stroll.webp', 'assets/ks-sleepy.webp'],
+};
+const v2KanshanAssetCache = new Map();
+let v2ActiveKanshanMotion;
+
+function v2KanshanActions(story) {
+  const supplied = Array.isArray(story.kanshan?.actions)
+    ? story.kanshan.actions.filter(action => typeof action === 'string' && Object.hasOwn(v2KanshanActionDurations, action))
+    : [];
+  const legacy = briefText(story.kanshan?.gif);
+  const contextual = v2KanshanActionsByType[story.type];
+  const actions = supplied.length ? [...supplied]
+    : contextual ? [...contextual]
+      : Object.hasOwn(v2KanshanActionDurations, legacy) ? [legacy] : [];
+  // 旧快照没有 actions 时也在前端轮换前两个动作，不必等待下一次内容生成。
+  if (!supplied.length && actions.length > 2) {
+    const offset = (Math.max(Number(story.rank) || 1, 1) - 1) % 2;
+    const leads = actions.slice(0, 2);
+    actions.splice(0, 2, ...leads.slice(offset), ...leads.slice(0, offset));
+  }
+  return [...new Set(actions)];
+}
+
+function v2LoadKanshanAction(action) {
+  if (!Object.hasOwn(v2KanshanActionDurations, action)) return Promise.resolve(null);
+  if (v2KanshanAssetCache.has(action)) return v2KanshanAssetCache.get(action);
+  const url = `${v2DeepReadOrigin}/${action}`;
+  const image = new Image();
+  image.decoding = 'async';
+  const request = new Promise((resolve, reject) => {
+    // 监听必须先于 src；缓存命中时 load 也可能很快触发。
+    image.addEventListener('load', () => {
+      // Chrome 对脱离文档的动画 WebP 可能让 decode() 长期等待。
+      // load 已保证完整资源可用，异步解码交给浏览器，绝不阻塞后续队列。
+      resolve({ url, duration: v2KanshanActionDurations[action] });
+    }, { once: true });
+    image.addEventListener('error', () => reject(new Error('看山动画加载失败')), { once: true });
+    image.src = url;
+  }).catch(() => {
+    // 失败不保留坏缓存；当前实例回退静态图，下次打开可以重试。
+    v2KanshanAssetCache.delete(action);
+    return null;
+  });
+  v2KanshanAssetCache.set(action, request);
+  return request;
+}
+
+function v2ScheduleKanshanPreload() {
+  const connection = navigator.connection;
+  if (reducedMotion.matches || connection?.saveData || /(^|-)2g/.test(connection?.effectiveType || '')) return;
+  const queue = [];
+  for (const story of [stories[active], ...stories]) {
+    for (const action of v2KanshanActions(story || {})) {
+      if (!queue.includes(action)) queue.push(action);
+    }
+  }
+  const schedule = typeof window.requestIdleCallback === 'function'
+    ? window.requestIdleCallback.bind(window) : callback => setTimeout(callback, 250);
+  function next() {
+    if (!queue.length || reducedMotion.matches) return;
+    const action = queue.shift();
+    schedule(() => { v2LoadKanshanAction(action).finally(next); }, { timeout: 1800 });
+  }
+  next();
+}
+
+function v2StartKanshanMotion(portrait, story) {
+  v2ActiveKanshanMotion?.stop();
+  const actions = v2KanshanActions(story);
+  let cancelled = false;
+  let timer = 0;
+  let index = 0;
+  const onReducedMotion = () => { if (reducedMotion.matches) controller.stop(); };
+  const onError = () => controller.stop('fallback');
+  const controller = {
+    stop(state = 'static') {
+      if (cancelled) return;
+      cancelled = true;
+      clearTimeout(timer);
+      reducedMotion.removeEventListener('change', onReducedMotion);
+      portrait.removeEventListener('error', onError);
+      portrait.src = mascot;
+      delete portrait.dataset.motion;
+      portrait.dataset.motionState = state;
+      if (v2ActiveKanshanMotion === controller) v2ActiveKanshanMotion = undefined;
+    },
+  };
+  portrait.src = mascot;
+  portrait.dataset.motionState = actions.length && !reducedMotion.matches ? 'loading' : 'static';
+  if (!actions.length || reducedMotion.matches) return controller;
+  v2ActiveKanshanMotion = controller;
+  reducedMotion.addEventListener('change', onReducedMotion);
+  portrait.addEventListener('error', onError);
+  async function play() {
+    if (cancelled || index >= actions.length) return;
+    const action = actions[index++];
+    portrait.dataset.motionState = 'loading';
+    const loaded = await v2LoadKanshanAction(action);
+    if (cancelled) return;
+    if (!loaded) return controller.stop('fallback');
+    if (reducedMotion.matches) return controller.stop();
+    portrait.src = loaded.url;
+    portrait.dataset.motion = action;
+    portrait.dataset.motionState = 'playing';
+    timer = setTimeout(() => {
+      if (cancelled) return;
+      portrait.src = mascot;
+      delete portrait.dataset.motion;
+      if (index < actions.length) {
+        // 动作间留白：阅读开始后不久给第二个动作，长读时再给第三个。
+        portrait.dataset.motionState = 'resting';
+        timer = setTimeout(play, index === 1 ? 1200 : 5200);
+      } else {
+        controller.stop();
+      }
+    }, loaded.duration);
+  }
+  play();
+  return controller;
+}
+
 function v2RenderLede(story, highlights, original) {
   const lede = v2LinkedCard(original, 'reading-lede v2-lede');
   const guide = element('div', 'v2-guide');
   const portrait = element('img');
-  const kanshanGif = briefText(story.kanshan?.gif);
-  const animatedMascot = !reducedMotion.matches && /^assets\/ks-[a-z0-9-]+\.webp$/i.test(kanshanGif)
-    ? `${v2DeepReadOrigin}/${kanshanGif}` : '';
-  portrait.src = animatedMascot || mascot;
-  portrait.addEventListener('error', () => { portrait.src = mascot; }, { once: true });
+  portrait.decoding = 'async';
+  portrait.src = mascot;
   portrait.alt = '';
   guide.append(portrait, element('span', '', '看山锐评'));
   const points = element('div', 'v2-points');
@@ -2999,14 +3137,8 @@ function v2RenderLede(story, highlights, original) {
   }
   lede.append(guide, points);
   article.prepend(lede);
+  v2StartKanshanMotion(portrait, story);
 }
-
-const v2DeepReadOrigin = location.protocol === 'file:'
-  ? 'https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com'
-  : location.origin;
-let v2PublishedTopicsRequest;
-const v2TopicDetailCache = new Map();
-const v2TopicDetailRequests = new Map();
 
 function v2LoadPublishedTopics() {
   if (v2PublishedTopicsRequest) return v2PublishedTopicsRequest;
@@ -4002,6 +4134,9 @@ function v2Start() {
     const rect = detail.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeReading();
   });
+  // 首屏资源完成后再闲时预取；省流量与慢速 2G 不增加后台下载。
+  if (document.readyState === 'complete') v2ScheduleKanshanPreload();
+  else window.addEventListener('load', v2ScheduleKanshanPreload, { once: true });
 }
 
 new ResizeObserver(renderStage).observe(stage);

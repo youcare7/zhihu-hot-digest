@@ -152,16 +152,16 @@ assert(!html.includes('archiveRepo'), '归档不得依赖 GitHub 源码地址');
 assert(!html.includes("repo + '/data/archive/'"), '归档不得使用内嵌旧提交');
 console.log('PASS 真实归档站内路由');
 
-// 看山按条目恢复动画，归档使用根域名资源，并为减少动态效果与加载失败保留静态图。
-assert(html.includes('!reducedMotion.matches && /^assets\\/ks-[a-z0-9-]+\\.webp$/i.test(kanshanGif)'),
-  '看山动画必须校验本地 WebP 路径并尊重减少动态效果偏好');
-assert(html.includes('? `${v2DeepReadOrigin}/${kanshanGif}` : \'\';'),
-  '看山动画必须在首页、归档和独立 HTML 中使用可达资源根路径');
-assert(html.includes('portrait.src = animatedMascot || mascot;'),
-  '看山必须优先使用条目动画并保留静态图兜底');
-assert(html.includes("portrait.addEventListener('error'"),
-  '看山动画加载失败必须回退静态图');
-console.log('PASS 看山按条目播放动画且可安全降级');
+// 看山先显示静态图，空闲预取并按语境调度；加载失败、关闭详情和减少动态效果均可停止。
+assert(html.includes('function v2KanshanActions(story)') && html.includes('function v2ScheduleKanshanPreload()'),
+  '看山必须保留按语境动作序列与闲时预加载');
+assert(html.includes("image.addEventListener('load'") && !html.includes('await image.decode()'),
+  '看山动画必须以 load 推进队列，不能让 decode 永久等待阻塞播放');
+assert(html.includes('portrait.src = mascot;') && html.includes("controller.stop('fallback')"),
+  '看山必须优先显示静态图并在加载失败时安全降级');
+assert(html.includes('v2ActiveKanshanMotion?.stop();') && html.includes("reducedMotion.removeEventListener('change'"),
+  '看山必须在关闭详情或减少动态效果时停止并清理监听');
+console.log('PASS 看山闲时预加载、多动作调度与安全降级');
 
 assert(html.includes('.insight{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:24px}'),
   '窄屏必须保留今日洞察并改为单列，不得隐藏');

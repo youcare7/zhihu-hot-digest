@@ -36,6 +36,7 @@ function node(tag, className = '', text = '') {
     briefText: value => typeof value === 'string' ? value.trim() : '',
     highlightedText(target, text) { target.textContent = text; return target; },
     v2LinkedCard(url, className) { const result = node('a', className); result.href = url; return result; },
+    v2StartKanshanMotion(target, story) { target.dataset.motion = story.kanshan.gif; },
   };
   vm.createContext(context);
   vm.runInContext(extract('v2RenderLede') + '\nthis.render = v2RenderLede;', context);
@@ -47,8 +48,10 @@ function node(tag, className = '', text = '') {
   assert.deepStrictEqual(primary.style.values, { '--spot-x': '37px', '--spot-y': '39px' });
   primary.listeners.pointermove({ pointerType: 'touch', clientX: 200, clientY: 200 });
   assert.deepStrictEqual(primary.style.values, { '--spot-x': '37px', '--spot-y': '39px' });
-  assert.strictEqual(article.children[0].children[0].children[0].src, 'https://example.com/assets/ks-idle.webp');
-  console.log('PASS 动态荧光笔真实坐标、触摸隔离与刘看山动画');
+  const portrait = article.children[0].children[0].children[0];
+  assert.strictEqual(portrait.src, 'https://example.com/mascot.svg', '解码前先显示静态看山');
+  assert.strictEqual(portrait.dataset.motion, 'assets/ks-idle.webp', '当前条目必须交给动作调度器');
+  console.log('PASS 动态荧光笔真实坐标、触摸隔离与看山调度入口');
 }
 
 // 模拟异步索引与详情返回：插入时间轴后必须重新观察，长摘要分段后也必须重新观察。

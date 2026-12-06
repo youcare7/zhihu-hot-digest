@@ -3265,23 +3265,27 @@ def _hot_list_unchanged(hot_items: list, cached: dict) -> bool:
 
 
 _KANSHAN_GIFS = {
-    TYPE_DISPUTE: ("assets/ks-ball.webp", "assets/ks-stroll.webp"),
-    TYPE_CONSENSUS: ("assets/ks-pc.webp", "assets/ks-hi.webp"),
-    TYPE_VERIFY: ("assets/ks-sleepy.webp", "assets/ks-idle.webp"),
+    # 前两个动作按排名轮换，最后进入休息；全部为本地预生成素材。
+    TYPE_DISPUTE: ("assets/ks-stroll.webp", "assets/ks-ball.webp", "assets/ks-idle.webp"),
+    TYPE_CONSENSUS: ("assets/ks-hi.webp", "assets/ks-pc.webp", "assets/ks-idle.webp"),
+    TYPE_VERIFY: ("assets/ks-pc.webp", "assets/ks-stroll.webp", "assets/ks-sleepy.webp"),
 }
 
 
 def _build_kanshan(item_type: str, focus: str, gap: str, rank: int) -> dict:
-    """为实时生成的简报条目配齐看山动态表情与导读短句，零额外模型配额消耗。"""
+    """配齐按语境调度的看山动作与导读短句，零额外模型配额消耗。"""
     gifs = _KANSHAN_GIFS.get(item_type, ("assets/ks-idle.webp",))
-    gif = gifs[(max(rank, 1) - 1) % len(gifs)]
+    offset = (max(rank, 1) - 1) % min(2, len(gifs))
+    actions = list(gifs[:2])
+    actions = actions[offset:] + actions[:offset] + list(gifs[2:])
     if focus and focus != EMPTY_FOCUS:
         line = _clip(focus, 40)
     elif gap and gap != EMPTY_GAP:
         line = _clip(f"关键拼图：{gap}", 40)
     else:
         line = "先看核心争议与已知事实，再决定要不要点进原回答。"
-    return {"gif": gif, "line": line}
+    # gif 保留给旧客户端；actions 让新前端播放短序列而非无限重复同一动作。
+    return {"gif": actions[0], "actions": actions, "line": line}
 
 
 def _is_enriched(data: dict) -> bool:
