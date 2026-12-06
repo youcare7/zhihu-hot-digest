@@ -138,32 +138,42 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name app -p 5000:5000 -e MOCK_MODE=1 zhihu-hot-digest:ci
+          # 启动竞态/连接瞬断重试：服务本身健康，避免 curl 偶发 23/56 误报冒烟失败
+          fetch() { curl -fsS --retry 6 --retry-connrefused --retry-all-errors --retry-delay 1 "$@"; }
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5000/healthz > /tmp/healthz.json; then break; fi
+            if fetch http://127.0.0.1:5000/healthz -o /tmp/healthz.json; then break; fi
             sleep 1
           done
           echo "healthz: $(cat /tmp/healthz.json)"
           grep -q '"status": "ok"' /tmp/healthz.json
 
-          curl -fsS http://127.0.0.1:5000/ -o /tmp/index.html
+          fetch http://127.0.0.1:5000/ -o /tmp/index.html
           grep -q '<script src="data.js' /tmp/index.html
 
-          curl -fsS http://127.0.0.1:5000/data.js -o /tmp/data.js
+          fetch http://127.0.0.1:5000/data.js -o /tmp/data.js
           grep -q '^window.BRIEF_DATA = ' /tmp/data.js
 
-          curl -fsS http://127.0.0.1:5000/timeline.js | grep -q '^window.TIMELINE_DATA = '
-          curl -fsS http://127.0.0.1:5000/weekly/data.js | grep -q '^window.WEEKLY_DATA = '
+          # 先落盘再 grep：避免 curl | grep -q 在 pipefail 下因 grep 提前退出触发 SIGPIPE 偶发 exit 23
+          fetch http://127.0.0.1:5000/timeline.js -o /tmp/timeline.js
+          grep -q '^window.TIMELINE_DATA = ' /tmp/timeline.js
+          fetch http://127.0.0.1:5000/weekly/data.js -o /tmp/weekly.js
+          grep -q '^window.WEEKLY_DATA = ' /tmp/weekly.js
 
           # 深读时间轴：空时间轴也是合法状态，路由必须存在且变量名正确
-          curl -fsS http://127.0.0.1:5000/deep-read/timeline.js | grep -q '^window.DEEP_READ_TIMELINE_DATA = '
-          curl -fsS http://127.0.0.1:5000/deep-read/timeline.json | grep -q '"schema_version": "deep_read_timeline.v1"'
+          fetch http://127.0.0.1:5000/deep-read/timeline.js -o /tmp/dr_timeline.js
+          grep -q '^window.DEEP_READ_TIMELINE_DATA = ' /tmp/dr_timeline.js
+          fetch http://127.0.0.1:5000/deep-read/timeline.json -o /tmp/dr_timeline.json
+          grep -q '"schema_version": "deep_read_timeline.v1"' /tmp/dr_timeline.json
 
           # 功能示例页：人工整理快照必须带「功能示例」标记，与首页数据分开
-          curl -fsS http://127.0.0.1:5000/showcase/ | grep -q '<script src="data.js'
-          curl -fsS http://127.0.0.1:5000/showcase/data.js | grep -q '"showcase": true'
+          fetch http://127.0.0.1:5000/showcase/ -o /tmp/showcase.html
+          grep -q '<script src="data.js' /tmp/showcase.html
+          fetch http://127.0.0.1:5000/showcase/data.js -o /tmp/showcase.js
+          grep -q '"showcase": true' /tmp/showcase.js
 
           # 吉祥物资源必须在镜像里且 MIME 正确（iOS Safari / 微信对 nosniff 很严格）
-          curl -fsSI http://127.0.0.1:5000/assets/ks-idle.webp | grep -qi '^content-type: image/webp'
+          fetch -I http://127.0.0.1:5000/assets/ks-idle.webp -o /tmp/webp.headers
+          grep -qi '^content-type: image/webp' /tmp/webp.headers
           echo "冒烟通过"
 
       - name: 容器日志

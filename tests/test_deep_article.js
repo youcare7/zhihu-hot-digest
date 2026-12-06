@@ -1,5 +1,5 @@
-// 深读文章详情区块门禁：渲染顺序、编号引用直链、链接校验与示例降级、
-// 证据边界保留、XSS（零 innerHTML）、与 deep_read 边界、以及 test:frontend 链接线（防漏接）。
+// 深读文章详情区块门禁：渲染顺序、编号引用直链（带答主/赞数提示）、链接校验与示例降级、
+// 证据边界保留、折叠式来源索引、XSS（零 innerHTML）、与 deep_read 边界、test:frontend 接线。
 // 运行：node tests/test_deep_article.js
 const fs = require('fs');
 const path = require('path');
@@ -105,11 +105,11 @@ const validStory = {
   assert.strictEqual(h.sectionCalls.length, 0, '无内容不得渲染区块');
 }
 
-// 2. 正常渲染：来源列表移除后仅正文一个区块，免责声明与证据边界常驻
+// 2. 正常渲染：正文＋折叠来源内嵌于单一区块，免责声明与证据边界常驻
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  assert.strictEqual(h.sectionCalls.length, 1, '来源列表移除后只渲染正文一个区块');
+  assert.strictEqual(h.sectionCalls.length, 1, '折叠来源内嵌正文，仅一个 section 区块');
   assert.strictEqual(h.sectionCalls[0].label, '深读文章');
   assert.strictEqual(h.sectionCalls[0].className, 'deep-article');
   const body = h.sectionCalls[0].content;
@@ -131,7 +131,7 @@ const validStory = {
   assert.deepStrictEqual(refs.map((b) => b.tag), ['a', 'a'], '引用须为可点击链接而非按钮');
 }
 
-// 4. 合法引用 → https zhihu 直链，noopener，且不依赖底部来源列表
+// 4. 合法引用 → https zhihu 直链，noopener；来源以折叠索引内嵌，不另起 section
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
@@ -140,7 +140,7 @@ const validStory = {
   assert.strictEqual(refs[1].href, 'https://zhuanlan.zhihu.com/p/2');
   assert.strictEqual(refs[0].target, '_blank');
   assert.strictEqual(refs[0].rel, 'noopener noreferrer');
-  assert.strictEqual(h.sectionCalls.length, 1, '不得再渲染依据/来源区块');
+  assert.strictEqual(h.sectionCalls.length, 1, '来源折叠内嵌，不另起 section 区块');
 }
 
 // 5. 证据边界保留：boundary 文本原样渲染在正文区块内
@@ -197,6 +197,27 @@ const validStory = {
   assert.strictEqual(scriptNode, null, '不得把脚本解析成元素节点');
 }
 
+// 9. 折叠式来源索引：details 默认收起、带来源条数与答主/赞数；[n] 直链带 title/aria 提示
+{
+  const h = makeContext(false);
+  h.ctx.renderDeepArticle(validStory);
+  const body = h.sectionCalls[0].content;
+  let details = null;
+  walk(body, (n) => { if (n.tag === 'details') details = n; });
+  assert.ok(details, '须渲染折叠式来源索引 details');
+  assert.strictEqual(details.className, 'deep-article-sources-wrap');
+  const summary = details.children.find((n) => n.tag === 'summary');
+  assert.ok(summary && summary.textContent.includes('2'), 'summary 须带来源条数');
+  const sourceLinks = [];
+  walk(details, (n) => { if (n.className === 'deep-source-link') sourceLinks.push(n); });
+  assert.strictEqual(sourceLinks.length, 2, '两条来源各一个链接');
+  assert.strictEqual(sourceLinks[0].href, 'https://www.zhihu.com/question/1/answer/1');
+  assert.strictEqual(sourceLinks[0].target, '_blank');
+  const refs = collectButtons(body);
+  assert.ok(refs[0].title && refs[0].title.includes('甲'), '[n] 直链须带答主 title 提示');
+  assert.ok(refs[0].ariaLabel, '[n] 直链须带 aria-label');
+}
+
 // ---- 接线静态断言（防漏接 / 防越界）----
 assert(html.includes('renderDeepArticle(story);'), 'renderArticle 内必须调用 renderDeepArticle');
 assert(html.includes('deep_article: briefObject(item.deep_article)'), 'stories 归一化必须带 deep_article');
@@ -205,4 +226,4 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert(pkg.scripts['test:frontend'].includes('test_deep_article.js'),
   'test_deep_article.js 必须接入 test:frontend 链（防漏接教训）');
 
-console.log('PASS 深读文章区块：渲染顺序/引用直链/链接校验/示例降级/证据边界/零innerHTML/与deep_read隔离/门禁接线');
+console.log('PASS 深读文章区块：渲染顺序/引用直链带提示/链接校验/示例降级/证据边界/折叠来源/零innerHTML/与deep_read隔离/门禁接线');
