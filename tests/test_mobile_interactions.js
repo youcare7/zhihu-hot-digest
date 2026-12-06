@@ -162,3 +162,12 @@ assert(html.includes('portrait.src = animatedMascot || mascot;'),
 assert(html.includes("portrait.addEventListener('error'"),
   '看山动画加载失败必须回退静态图');
 console.log('PASS 看山按条目播放动画且可安全降级');
+
+assert(html.includes('.insight{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:24px}'),
+  '窄屏必须保留今日洞察并改为单列，不得隐藏');
+assert(!html.includes('.insight{display:none}'), '今日洞察不得再被移动端 CSS 隐藏');
+assert(html.includes("const today = element('a', 'v2-archive-back', '← 返回今日热榜');"),
+  '往期归档详情必须提供返回今日入口');
+assert(html.includes("today.href = hasServiceBrief && location.protocol !== 'file:' ? '/' : '#today';"),
+  '归档返回必须回到线上根路由或离线今日页');
+console.log('PASS 手机今日洞察、归档返回今日入口');

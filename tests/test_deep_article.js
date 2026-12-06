@@ -40,6 +40,12 @@ function collectButtons(rootNode) {
   walk(rootNode, (n) => { if (n.className === 'deep-ref-btn') out.push(n); });
   return out;
 }
+function articleBody(h) {
+  let body = null;
+  walk(h.sectionCalls[0].content, (n) => { if (n.className === 'deep-article-body') body = n; });
+  assert(body, '长文正文必须位于外层折叠详情内');
+  return body;
+}
 
 function makeContext(isDemo) {
   const article = makeNode('article');
@@ -110,9 +116,9 @@ const validStory = {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
   assert.strictEqual(h.sectionCalls.length, 1, '折叠来源内嵌正文，仅一个 section 区块');
-  assert.strictEqual(h.sectionCalls[0].label, '深读文章');
+  assert.strictEqual(h.sectionCalls[0].label, '补充 AI 综述');
   assert.strictEqual(h.sectionCalls[0].className, 'deep-article');
-  const body = h.sectionCalls[0].content;
+  const body = articleBody(h);
   const disclaimer = body.children[0];
   assert.strictEqual(disclaimer.className, 'deep-article-disclaimer');
   assert.ok(disclaimer.textContent.includes('3'), '免责声明须带回答条数');
@@ -125,7 +131,7 @@ const validStory = {
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  const refs = collectButtons(h.sectionCalls[0].content);
+  const refs = collectButtons(articleBody(h));
   assert.strictEqual(refs.length, 2, '两个 [n] 应各生成一个引用');
   assert.deepStrictEqual(refs.map((b) => b.textContent), ['[1]', '[2]']);
   assert.deepStrictEqual(refs.map((b) => b.tag), ['a', 'a'], '引用须为可点击链接而非按钮');
@@ -135,7 +141,7 @@ const validStory = {
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  const refs = collectButtons(h.sectionCalls[0].content);
+  const refs = collectButtons(articleBody(h));
   assert.strictEqual(refs[0].href, 'https://www.zhihu.com/question/1/answer/1');
   assert.strictEqual(refs[1].href, 'https://zhuanlan.zhihu.com/p/2');
   assert.strictEqual(refs[0].target, '_blank');
@@ -147,7 +153,7 @@ const validStory = {
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  const body = h.sectionCalls[0].content;
+  const body = articleBody(h);
   const boundary = body.children.find((n) => n.className === 'deep-article-boundary');
   assert.ok(boundary, '须保留证据边界');
   assert.strictEqual(boundary.textContent, '核心分歧在于事实认定，仍缺一手数据。');
@@ -163,7 +169,7 @@ const validStory = {
   ];
   h.ctx.renderDeepArticle(story);
   const links = []; const spans = [];
-  walk(h.sectionCalls[0].content, (n) => { if (n.tag === 'a') links.push(n); if (n.tag === 'span' && n.className === 'deep-ref-btn is-demo') spans.push(n); });
+  walk(articleBody(h), (n) => { if (n.tag === 'a') links.push(n); if (n.tag === 'span' && n.className === 'deep-ref-btn is-demo') spans.push(n); });
   assert.strictEqual(links.length, 0, '非法链接不得渲染为 a');
   assert.strictEqual(spans.length, 2, '非法链接应降级为占位 span');
   assert.ok(spans[0].textContent.startsWith('[1]'), '占位须保留编号');
@@ -174,7 +180,7 @@ const validStory = {
   const h = makeContext(true);
   h.ctx.renderDeepArticle(validStory);
   const links = [];
-  walk(h.sectionCalls[0].content, (n) => { if (n.tag === 'a') links.push(n); });
+  walk(articleBody(h), (n) => { if (n.tag === 'a') links.push(n); });
   assert.strictEqual(links.length, 0, '示例模式不得渲染真实外链');
 }
 
@@ -192,7 +198,7 @@ const validStory = {
     if (node.tag === 'script') scriptNode = node;
     if (typeof node.textContent === 'string' && node.textContent) texts.push(node.textContent);
     for (const c of node.children || []) collectText(c);
-  })(h.sectionCalls[0].content);
+  })(articleBody(h));
   assert.ok(texts.some((t) => t.includes('<script>alert(1)</script>')), '脚本标签须原样作为文本保留');
   assert.strictEqual(scriptNode, null, '不得把脚本解析成元素节点');
 }
@@ -201,7 +207,7 @@ const validStory = {
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  const body = h.sectionCalls[0].content;
+  const body = articleBody(h);
   let details = null;
   walk(body, (n) => { if (n.tag === 'details') details = n; });
   assert.ok(details, '须渲染折叠式来源索引 details');
@@ -218,12 +224,38 @@ const validStory = {
   assert.ok(refs[0].ariaLabel, '[n] 直链须带 aria-label');
 }
 
+// 10. 整篇长文默认折叠，打开前只显示补充说明，不抢占原帖阅读路径
+{
+  const h = makeContext(false);
+  h.ctx.renderDeepArticle(validStory);
+  const fold = h.sectionCalls[0].content;
+  assert.strictEqual(fold.tag, 'details');
+  assert.strictEqual(fold.className, 'deep-article-fold');
+  assert.notStrictEqual(fold.open, true, '不得通过 open 属性默认展开长文');
+  const summary = fold.children.find((n) => n.tag === 'summary');
+  assert(summary && summary.textContent.includes('AI') && summary.textContent.includes('知乎原帖'));
+  assert.strictEqual(fold.children[1], articleBody(h));
+}
+
 // ---- 接线静态断言（防漏接 / 防越界）----
+const renderStart = html.indexOf('function renderArticle(story) {');
+const renderEnd = html.indexOf('\nfunction openReading(', renderStart);
+const renderSource = html.slice(renderStart, renderEnd);
 assert(html.includes('renderDeepArticle(story);'), 'renderArticle 内必须调用 renderDeepArticle');
 assert(html.includes('deep_article: briefObject(item.deep_article)'), 'stories 归一化必须带 deep_article');
-assert(html.includes("['.deep-article', '深读文章'"), 'readingChapters 必须登记深读文章章节');
+assert(html.includes("['.deep-article', '补充 AI 综述'"), 'readingChapters 必须登记深读文章章节');
+for (const required of ['v2RenderLede(story', 'v2Timeline(story', 'v2Discussion();', 'renderDeepArticle(story)']) {
+  assert(renderSource.includes(required), '缺少或错接 ' + required);
+}
+assert(renderSource.indexOf('v2Discussion();') < renderSource.indexOf('renderDeepArticle(story);'),
+  '长文必须位于看山锐评、时间轴、双方引证和讨论区之后');
+assert(renderSource.indexOf('v2Timeline(story') < renderSource.indexOf('v2Discussion();'),
+  '时间轴必须优先于长文');
+const chapterSource = html.slice(html.indexOf('function readingChapters(story) {'), html.indexOf('function v2HeadlineLine('));
+assert(chapterSource.indexOf("['.v2-timeline'") < chapterSource.indexOf("['.deep-article'"),
+  '章节目录也必须把长文放在时间轴之后');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 assert(pkg.scripts['test:frontend'].includes('test_deep_article.js'),
   'test_deep_article.js 必须接入 test:frontend 链（防漏接教训）');
 
-console.log('PASS 深读文章区块：渲染顺序/引用直链带提示/链接校验/示例降级/证据边界/折叠来源/零innerHTML/与deep_read隔离/门禁接线');
+console.log('PASS 深读文章底部默认折叠、原帖优先顺序、引用直链、证据边界、XSS 防线与门禁接线');

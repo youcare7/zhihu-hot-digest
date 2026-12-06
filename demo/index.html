@@ -594,7 +594,8 @@ dialog[data-presentation="card"] .shell{width:calc(100% - 64px)}
   .deck-hint,.hero-foot{font-size:.73rem}
   .hero-foot{margin-block-start:12px}
   .sides{grid-template-columns:minmax(0,1fr)}
-  .insight{display:none}
+  .insight{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:24px}
+  .insight > div,.insight-breakdown{grid-column:1}
   .section-head h2,.archive h2,.sources h2{font-size:clamp(1.9rem,8vw,2.2rem)}
   .reading-lede,.share-preview{grid-template-columns:minmax(0,1fr)}
   .article{padding-block:24px 48px;font-size:1rem}
@@ -1369,6 +1370,8 @@ dialog#detail::backdrop {
   background: var(--glass-panel);
   box-shadow: var(--glass-rim);
 }
+.deep-article-fold > summary { min-height: 44px; padding-block: 10px; color: var(--accent-ink); cursor: pointer; font-weight: 750; }
+.deep-article-fold > .deep-article-body { margin-top: 18px; }
 .deep-article-body { display: grid; gap: 17px; max-width: 68ch; }
 .deep-article-body p { max-width: 68ch; margin: 0; }
 .deep-article-disclaimer { padding-inline-start: 11px; border-inline-start: 3px solid var(--card-rule); color: var(--muted); font-size: .82rem; }
@@ -2676,7 +2679,9 @@ function renderDeepArticle(story) {
     details.append(list);
     content.append(details);
   }
-  section('深读文章', content, 'deep-article');
+  const fold = element('details', 'deep-article-fold');
+  fold.append(element('summary', '', '展开补充 AI 综述（建议先读时间轴与知乎原帖）'), content);
+  section('补充 AI 综述', fold, 'deep-article');
 }
 
 function renderArticle(story) {
@@ -2689,7 +2694,6 @@ function renderArticle(story) {
   article.replaceChildren();
   const original = safeZhihuLink(story.question_url);
   v2RenderLede(story, highlights, original);
-  renderDeepArticle(story);
   v2RenderSynthesis(story);
   v2Timeline(story, highlights, original);
   renderWebEvidence(story);
@@ -2698,6 +2702,7 @@ function renderArticle(story) {
   if (story.lou?.angle) renderCreator(story.lou, original);
   if (twoSidedDispute) renderShare(story);
   v2Discussion();
+  renderDeepArticle(story);
 }
 
 let returnFocus;
@@ -2935,12 +2940,12 @@ function readingChapters(story) {
   }];
   const entries = [
     ['.reading-lede', '看山锐评', '先看重点', highlights.punch?.join(' / '), 'strong'],
-    ['.deep-article', '深读文章', 'AI 综合知乎回答', '', 'soft'],
     ['.v2-synthesis', '深读', '审核后的主题摘要', '', 'soft'],
     ['.v2-timeline', '话题时间轴', '回看讨论脉络', '', 'soft'],
     ['.v2-opinions', '双方观点', '看双方怎么说', story.sides?.map((side) => side.label).join(' / '), 'paper'],
     ['.v2-gap', '证据缺口', '还缺什么证据', highlights.gap?.join(' / '), 'strong'],
     ['.v2-discuss', '参与讨论', '站队、写作与分享', '', 'soft'],
+    ['.deep-article', '补充 AI 综述', '默认折叠 · 不替代知乎原帖', '', 'soft'],
   ];
   for (const [selector, label, value, note, tone] of entries) {
     const node = article.querySelector(selector);
