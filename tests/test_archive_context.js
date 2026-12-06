@@ -8,6 +8,10 @@ const assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'demo', 'index.html'), 'utf8');
 const source = html.match(/function updateIssueContext\(\) \{[\s\S]*?\n\}/);
 assert(source, '找不到 updateIssueContext');
+assert(source[0].includes("document.getElementById('guard-summary')"),
+  '初始化阶段不得提前访问尚未初始化的 byId，否则整页脚本会因 TDZ 中断');
+assert(!source[0].includes("byId('guard-summary')"),
+  '防幻觉摘要必须在完整页面上安全初始化');
 
 function render(pathname) {
   const nodes = {

@@ -1672,7 +1672,8 @@ function updateIssueContext() {
   if (isSubpath) {
     for (const link of document.querySelectorAll('.wordmark, #home-nav a[href="#today"]')) link.href = '/';
   }
-  const guard = byId('guard-summary');
+  // 此函数早于 byId 的 const 初始化执行，直接使用 DOM 避免 TDZ 中断整页脚本。
+  const guard = document.getElementById('guard-summary');
   const guardText = briefText(serviceDigest?.guard_summary);
   guard.textContent = guardText ? '主动防幻觉战报 · ' + guardText : '';
   guard.hidden = !guardText;
