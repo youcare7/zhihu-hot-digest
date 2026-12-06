@@ -1,13 +1,16 @@
-"""历史脉络时间轴（单实体纵向历史事件）。
+"""历史脉络时间轴（单实体纵向历史事件）· 定稿版（D1-D6）。
 
 与 deep_article / deep_read 完全隔离的只读富化模块：
-- 确定性检索 + 结构化做重活；P0 不调模型，相关性靠实体命中 + 场景闸门。
-- 日期只从候选 Title + ContentText 抽取"真实发生年份/年月"（支持 19xx / YYYY年），
-  严禁 EditTime 兜底；统一 (sort_key, display_date, precision) 排序。
+- P0 确定性检索 + 规则相关性（零模型）；P1 Kimi 终审只判"留/弃"，
+  输出契约 {keep:[{index,kind}]}，kind 由规则推出、模型不得生成（AI 零自由复述）。
+- D4：不设固定天数窗口；候选 question_id 与当前 item 相同→结构化阶段即丢弃
+  （同一事件本身不算历史）；不同 question_id 不再叠加日期下限。
+- 日期只从候选 Title + ContentText 抽真实发生年/月/日（19xx/YYYY年，月份补零），
+  抽不到即丢弃（不拿 EditTime 冒充发生时间）；统一 (sort_key, display_date, precision)。
 - 独立 timeline_grounding_ok：数字/年份必须命中所引候选 Title+ContentText 或标题。
-- 严格 budget_seconds（默认 75s）+ 独立 state 文件 + search/history 阶段配额，
-  时间不够快速让步，绝不拖死 zhihu-digest-sync 的 780s 红线。
-- 失败隐藏自己：空池/全拒/异常一律不写字段，绝不阻断主简报与深读。
+- 严格 budget_seconds（默认 75s）+ 独立 state + search/history 与 kimi/history 双阶段
+  配额 fail-closed；时间不够快速让步，绝不拖死 zhihu-digest-sync 的 780s 红线。
+- 失败隐藏自己：空池/全拒/P1 失败/异常一律不写字段，绝不阻断主简报与深读。
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ import json
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
@@ -24,8 +27,9 @@ STATE_NAME = "history_timeline_state.json"
 AUDIT_DIR = "history_audit"
 _NUM_TOKEN_RE = re.compile(r"\d+(?:\.\d+)?%?")
 _ZHIHU_HOST_RE = re.compile(r"^https://([a-z0-9-]+\.)*zhihu\.com/", re.I)
+_QID_RE = re.compile(r"/question/(\d+)")
 
-# 真实发生时间抽取：日 → 月 → 年 精度递减；月份统一补零。严禁 EditTime 兜底。
+# 真实发生时间抽取：日 → 月 → 年 精度递减；月份统一补零。
 _OCCURRENCE_RES: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"((?:19|20)\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日"), "day"),
     (re.compile(r"((?:19|20)\d{2})-(\d{1,2})-(\d{1,2})"), "day"),
@@ -33,6 +37,20 @@ _OCCURRENCE_RES: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"((?:19|20)\d{2})-(\d{1,2})(?!\d)"), "month"),
     (re.compile(r"((?:19|20)\d{2})\s*年"), "year"),
     (re.compile(r"\b((?:19|20)\d{2})\b"), "year"),
+)
+
+# 查询模板 → 规则 kind（D2/P1：kind 完全由规则推出，模型不生成）
+_TEMPLATES: tuple[tuple[str, str], ...] = (
+    ("历史 大涨", "up"),
+    ("历史 暴跌", "down"),
+    ("政策 监管", "policy"),
+    ("减半 里程碑", "milestone"),
+)
+_KIND_FALLBACK: tuple[tuple[str, re.Pattern], ...] = (
+    ("up", re.compile(r"大涨|暴涨|新高|飙升")),
+    ("down", re.compile(r"暴跌|大跌|崩盘|跌破|闪崩")),
+    ("policy", re.compile(r"政策|监管|禁令|获批|立法|央行")),
+    ("milestone", re.compile(r"减半|ETF|里程碑|暴雷|上线|诞生")),
 )
 
 
@@ -60,6 +78,16 @@ def extract_occurrence(text: str) -> tuple[str, str, str] | None:
     return None
 
 
+def rule_kind(text: str, template_kind: str = "") -> str:
+    """kind 完全由规则推出：优先命中查询模板词，其次文本关键词。"""
+    if template_kind:
+        return template_kind
+    for name, rx in _KIND_FALLBACK:
+        if rx.search(str(text or "")):
+            return name
+    return "other"
+
+
 def clip_words(text: str, limit: int) -> str:
     """词边界截断：不斩断英文/数字词 run，不残留未闭合引用括号，优先句界。"""
     s = str(text or "").strip()
@@ -68,7 +96,6 @@ def clip_words(text: str, limit: int) -> str:
     if len(s) <= limit:
         return s
     cut = s[:limit]
-    # 英文/数字词 run 边界回退
     if cut and cut[-1].isascii() and cut[-1].isalnum():
         j = len(cut)
         while j > 0 and cut[j - 1].isascii() and cut[j - 1].isalnum():
@@ -93,14 +120,13 @@ _CLAUSE_SPLIT_RE = re.compile(r"[，。？！?!,：:；;「」“”]")
 
 
 def history_title_core(title: str) -> str:
-    """去媒介导语 + 去价格尾句后的实体主干（修 _title_core 首句截断丢实体的问题）。"""
+    """去媒介导语 + 去价格尾句后的实体主干。"""
     t = str(title or "").strip().lstrip("「“\"'《【")
     t = _LEAD_RE.sub("", t)
     clauses = [c for c in _CLAUSE_SPLIT_RE.split(t) if c.strip()]
     while len(clauses) > 1 and _PRICE_TAIL_RE.search(clauses[-1]):
         clauses.pop()
     core = "，".join(clauses[:2]) if clauses else t
-    # 单句内的价格/数字尾句也剥离（"比特币跌破69000美元"→"比特币"）
     core = re.sub(r"(跌破|涨破|突破|报价|报|日内|跌超|涨超)?\s*\d+(?:\.\d+)?\s*(?:美元|元|万|亿|%|％).*$", "", core)
     return core[:16].strip("，")
 
@@ -111,7 +137,7 @@ _SCENE_KINDS: tuple[tuple[str, re.Pattern], ...] = (
     ("ent", re.compile(r"电影|剧|预售|票房|导演|演员|综艺|专辑|演唱会|动漫|游戏|复联|流浪地球")),
     ("sports", re.compile(r"足球|篮球|世界杯|奥运|联赛|球队|球员|教练|夺冠|电竞|斯诺克|乒乓")),
 )
-_BRAIN_TEASER_RE = re.compile(r"如果|假设|脑洞|穿越|你会|给你|重来| choosing|选择|还是")
+_BRAIN_TEASER_RE = re.compile(r"如果|假设|脑洞|穿越|你会|给你|重来|选择|还是")
 
 
 def scene_gate(title: str) -> tuple[bool, str]:
@@ -125,10 +151,15 @@ def scene_gate(title: str) -> tuple[bool, str]:
             kind = name
             break
     if _BRAIN_TEASER_RE.search(title) and not kind:
-        return False, ""  # 无类型锚点的一次性脑洞话题，无历史可追溯
+        return False, ""
     if not kind:
-        return False, ""  # 无可追溯类型锚点→跳过（宁缺毋滥）
+        return False, ""
     return True, kind
+
+
+def question_id_of(url: str) -> str:
+    m = _QID_RE.search(str(url or ""))
+    return m.group(1) if m else ""
 
 
 def timeline_grounding_ok(events: list, candidates: list, title: str) -> bool:
@@ -157,26 +188,29 @@ def timeline_grounding_ok(events: list, candidates: list, title: str) -> bool:
 @dataclass
 class HistoryConfig:
     enabled: bool = False
+    p1_enabled: bool = True
     budget: int = 5
     budget_seconds: float = 75.0
+    kimi_history_budget: int = 10
     max_topics: int = 10
     event_chars: int = 60
     total_chars: int = 360
     min_candidates: int = 2
-    window_days: int = 30
     max_attempts_per_item: int = 3
-    base_backoff_seconds: float = 300.0
-    max_backoff_seconds: float = 3600.0
+    kimi_timeout: int = 60
+    retry_times: int = 2
     read_only: bool = False
 
 
 def default_config() -> HistoryConfig:
     return HistoryConfig(
         enabled=os.environ.get("HISTORY_TIMELINE_ENABLED", "0") == "1",
+        p1_enabled=os.environ.get("HISTORY_P1_ENABLED", "1") == "1",
         budget=int(os.environ.get("HISTORY_EVENT_BUDGET", "5")),
         budget_seconds=float(os.environ.get("HISTORY_BUDGET_SECONDS", "75")),
+        kimi_history_budget=int(os.environ.get("KIMI_HISTORY_BUDGET", "10")),
         max_topics=int(os.environ.get("HISTORY_MAX_TOPICS", "10")),
-        window_days=int(os.environ.get("HISTORY_WINDOW_DAYS", "30")),
+        kimi_timeout=int(os.environ.get("MOONSHOT_TIMEOUT", "60")),
         read_only=os.environ.get("READ_ONLY_WEB", "").strip().lower() in ("1", "true", "yes", "on"),
     )
 
@@ -187,17 +221,22 @@ class HistoryReport:
     published: int = 0
     skipped: int = 0
     skipped_scenes: int = 0
+    skipped_same_question: int = 0
     failed: int = 0
     dropped_events: int = 0
+    p0_hits: int = 0
+    p1_calls: int = 0
     stop_reason: str = ""
     chars: int = 0
 
     def to_dict(self) -> dict:
         return {
             "scanned": self.scanned, "published": self.published, "skipped": self.skipped,
-            "skipped_scenes": self.skipped_scenes, "failed": self.failed,
-            "dropped_events": self.dropped_events, "stop_reason": self.stop_reason,
-            "chars": self.chars,
+            "skipped_scenes": self.skipped_scenes,
+            "skipped_same_question": self.skipped_same_question,
+            "failed": self.failed, "dropped_events": self.dropped_events,
+            "p0_hits": self.p0_hits, "p1_calls": self.p1_calls,
+            "stop_reason": self.stop_reason, "chars": self.chars,
         }
 
 
@@ -250,38 +289,43 @@ class HistoryScheduler:
         self.data_dir = data_dir
         self.state = _ItemState(data_dir / STATE_NAME, config.max_attempts_per_item)
         self.last_report = HistoryReport()
+        self.last_model_raw: dict = {}
 
-    # ---------------------------------------------------- 配额（search/history）
-    def _stage_left(self) -> int:
+    # ---------------------------------------------------- 配额（search/history + kimi/history）
+    def _stage_left(self, resource: str = "search", stage: str = "history") -> int:
         ledger = getattr(self.app, "_QUOTA", None)
         if ledger is None:
             return 0
         try:
             if not hasattr(ledger, "snapshot") or not hasattr(ledger, "remaining"):
                 return 0
-            remaining = ledger.remaining("search")
+            remaining = ledger.remaining(resource)
             if remaining <= 0:
                 return 0
             snap = ledger.snapshot()
-            stages = (snap.get("resources", {}).get("search", {}) or {}).get("stages", {})
-            used = int((stages.get("history") or {}).get("attempts", 0))
-            return max(0, min(remaining, self.config.budget * self.config.max_topics - used))
+            stages = (snap.get("resources", {}).get(resource, {}) or {}).get("stages", {})
+            used = int((stages.get(stage) or {}).get("attempts", 0))
+            cap = (self.config.budget * self.config.max_topics if resource == "search"
+                   else self.config.kimi_history_budget)
+            return max(0, min(remaining, cap - used))
         except Exception:
             return 0  # fail-closed
 
-    def _stage_ctx(self):
+    def _stage_ctx(self, resource: str = "search", stage: str = "history"):
         ledger = getattr(self.app, "_QUOTA", None)
-        stage = getattr(ledger, "stage", None)
-        if callable(stage):
-            return stage("history")
+        fn = getattr(ledger, "stage", None)
+        if callable(fn):
+            return fn(stage)
         return contextlib.nullcontext()
 
     def health(self) -> dict:
         out = self.last_report.to_dict()
         out["enabled"] = self.config.enabled
+        out["p1_enabled"] = self.config.p1_enabled
         out["budget"] = self.config.budget
         out["budget_seconds"] = self.config.budget_seconds
         out["stage_left"] = self._stage_left() if self.config.enabled else 0
+        out["kimi_stage_left"] = self._stage_left("kimi") if self.config.enabled else 0
         return out
 
     # ---------------------------------------------------- 执行
@@ -313,7 +357,6 @@ class HistoryScheduler:
         ordered = sorted(items, key=lambda it: (it.get("type") != "dispute", it.get("rank") or 999))
         ordered = ordered[: self.config.max_topics]
         deadline = time.monotonic() + self.config.budget_seconds
-        cutoff = self._cutoff_key(today)
 
         for item in ordered:
             if time.monotonic() >= deadline:
@@ -335,7 +378,7 @@ class HistoryScheduler:
                 continue
             report.scanned += 1
             try:
-                payload = self._process_item(app, item, kind, deadline, cutoff, report)
+                payload = self._process_item(app, item, kind, deadline, report)
                 if payload:
                     self._write_back(app, item, payload)
                     self._audit(app, item, payload)
@@ -351,34 +394,40 @@ class HistoryScheduler:
         self.last_report = report
         return report
 
-    def _cutoff_key(self, today: str) -> str:
-        import datetime
-        d = datetime.date.fromisoformat(today) - datetime.timedelta(days=self.config.window_days)
-        return d.isoformat()
-
     def _process_item(self, app: Any, item: dict, kind: str, deadline: float,
-                      cutoff: str, report: HistoryReport) -> dict | None:
+                      report: HistoryReport) -> dict | None:
         title = str(item.get("title") or "")
         core = history_title_core(title)
-        queries = [f"{core} 历史 大涨", f"{core} 历史 暴跌",
-                   f"{core} 政策 监管", f"{core} 减半 里程碑"]
-        raw: list[dict] = []
-        for q in queries:
+        item_qid = question_id_of(item.get("question_url") or "")
+        raw: list[tuple[dict, str]] = []
+        for suffix, tkind in _TEMPLATES:
             if time.monotonic() >= deadline:
                 break
             try:
                 with self._stage_ctx():
-                    raw.extend(app.api_search(q, 8, archive=False))
+                    for r in app.api_search(f"{core} {suffix}", 8, archive=False):
+                        raw.append((r, tkind))
             except Exception as exc:
-                self.log(f"历史轴：搜索失败（{q}）：{exc}")
-        candidates = self._structure(raw, core, cutoff)
+                self.log(f"历史轴：搜索失败（{core} {suffix}）：{exc}")
+        candidates, same_q = self._structure(raw, core, item_qid)
+        report.skipped_same_question += same_q
         if len(candidates) < self.config.min_candidates:
             return None
-        events = self._select(candidates, kind)
+        events = self._select(candidates)
         events = [ev for ev in events if timeline_grounding_ok([ev], candidates, title)]
-        report.dropped_events += max(0, len(self._select(candidates, kind)) - len(events))
+        report.p0_hits += len(events)
         if len(events) < self.config.min_candidates:
             return None
+        # P1 Kimi 终审：只判留/弃；失败 fail-closed 跳过（不发布未经终审结果）
+        model_raw: dict = {}
+        if self.config.p1_enabled:
+            reviewed, calls, model_raw = self._p1_review(app, item, events, deadline)
+            report.p1_calls += calls
+            if reviewed is None:
+                return None
+            events = reviewed
+            if len(events) < self.config.min_candidates:
+                return None
         events.sort(key=lambda ev: ev["sort_key"])
         total = 0
         kept = []
@@ -390,24 +439,33 @@ class HistoryScheduler:
             total += n
         if len(kept) < self.config.min_candidates:
             return None
+        self.last_model_raw = model_raw
         return {
             "schema_version": 1,
-            "engine": "deterministic",
+            "engine": "rules+kimi-review" if self.config.p1_enabled else "deterministic",
             "scene": kind,
             "generated_at": time.strftime("%Y-%m-%d %H:%M"),
             "events": kept,
-            "gate": {"candidates": len(candidates), "kept": len(kept)},
+            "gate": {"candidates": len(candidates), "kept": len(kept),
+                     "same_question_dropped": same_q},
             "chars": total,
         }
 
-    def _structure(self, raw: list[dict], core: str, cutoff: str) -> list[dict]:
+    def _structure(self, raw: list[tuple[dict, str]], core: str,
+                   item_qid: str) -> tuple[list[dict], int]:
         seen: set[str] = set()
         out: list[dict] = []
-        for r in raw:
+        same_q = 0
+        for r, tkind in raw:
             if not isinstance(r, dict):
                 continue
             url = str(r.get("Url") or r.get("url") or "").split("?")[0]
             if not _ZHIHU_HOST_RE.match(url + "/") and not _ZHIHU_HOST_RE.match(url):
+                continue
+            # D4：同一 question_id＝当前事件本身，不是历史→结构化阶段即丢弃
+            qid = question_id_of(url)
+            if item_qid and qid and qid == item_qid:
+                same_q += 1
                 continue
             if url in seen:
                 continue
@@ -416,10 +474,8 @@ class HistoryScheduler:
             ctext = str(r.get("ContentText") or r.get("content") or r.get("Excerpt") or "")
             occ = extract_occurrence(ctitle + " " + ctext)
             if not occ:
-                continue  # 严禁 EditTime 兜底：抽不到真实发生时间即丢弃
+                continue  # 抽不到真实发生时间即丢弃（不拿 EditTime 冒充）
             sort_key, display, precision = occ
-            if sort_key >= cutoff:
-                continue  # 历史轴要"旧"：排除近 window_days 天新闻
             body = ctext or ctitle
             if core and core not in body and core not in ctitle:
                 continue  # 实体命中（零模型相关性）
@@ -427,24 +483,104 @@ class HistoryScheduler:
                 "title": ctitle, "text": body, "url": url,
                 "votes": int(r.get("VoteCount") or r.get("votes") or 0),
                 "sort_key": sort_key, "display_date": display, "precision": precision,
+                "kind": rule_kind(body + ctitle, tkind),
             })
-        return out
+        return out, same_q
 
-    def _select(self, candidates: list[dict], kind: str) -> list[dict]:
+    def _select(self, candidates: list[dict]) -> list[dict]:
         scored = sorted(candidates, key=lambda c: -c["votes"])
         picked: list[dict] = []
         for c in scored:
             if len(picked) >= self.config.budget:
                 break
-            ev = {
+            picked.append({
                 "sort_key": c["sort_key"], "display_date": c["display_date"],
-                "precision": c["precision"],
+                "precision": c["precision"], "kind": c["kind"],
                 "text": clip_words(c["text"], self.config.event_chars),
                 "url": c["url"], "author": "", "votes": c["votes"],
                 "source_index": candidates.index(c) + 1,
-            }
-            picked.append(ev)
+            })
         return picked
+
+    # ---------------------------------------------------- P1 Kimi 终审
+    def _kimi_settings(self, app: Any) -> tuple[str, str, str]:
+        base = (getattr(app, "MOONSHOT_BASE_URL", None)
+                or os.environ.get("MOONSHOT_BASE_URL", "https://api.moonshot.cn/v1")).rstrip("/")
+        model = (getattr(app, "MOONSHOT_MODEL", None)
+                 or os.environ.get("MOONSHOT_MODEL", "kimi-k3.1-pro"))
+        key = (getattr(app, "MOONSHOT_API_KEY", None)
+               or os.environ.get("MOONSHOT_API_KEY", "")).strip()
+        return base, model, key
+
+    def _p1_review(self, app: Any, item: dict, events: list,
+                   deadline: float) -> tuple[list | None, int, dict]:
+        """模型只回答留/弃；kind 由规则给定、模型不得改。返回 (kept|None, calls, raw)。"""
+        base, model, key = self._kimi_settings(app)
+        if not key:
+            self.log("历史轴：MOONSHOT_API_KEY 未配置，P1 终审 fail-closed 跳过")
+            return None, 0, {}
+        if self._stage_left("kimi") <= 0 or time.monotonic() >= deadline:
+            return None, 0, {}
+        lines = [f"{i}. [{ev['kind']}] {ev['display_date']} {ev['text']}"
+                 for i, ev in enumerate(events, 1)]
+        prompt = (
+            "你是历史脉络相关性终审。下面是已编号的候选历史事件（kind 已由规则给定，不可修改）。\n"
+            f"当前热搜实体：{history_title_core(str(item.get('title') or ''))}\n"
+            + "\n".join(lines) + "\n"
+            "只判断每条与当前实体是否相关（留/弃）。仅输出 JSON："
+            '{"keep":[{"index":编号,"kind":"与给定完全一致"}]}，不要输出其它文字。'
+        )
+        url = base + "/chat/completions"
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        payload = {"model": model, "messages": [{"role": "user", "content": prompt}],
+                   "stream": False, "thinking": {"type": "disabled"}}
+        calls = 0
+        for attempt in range(1, max(1, self.config.retry_times) + 1):
+            if time.monotonic() >= deadline or self._stage_left("kimi") <= 0:
+                return None, calls, {}
+            with self._stage_ctx("kimi"):
+                ledger = getattr(app, "_QUOTA", None)
+                if ledger is not None and not ledger.attempt("kimi"):
+                    return None, calls, {}
+                calls += 1
+                try:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return None, calls, {}
+                    timeout = max(10, min(self.config.kimi_timeout, int(remaining)))
+                    text = app._chat(url, headers, payload, "历史轴P1终审(Kimi)", timeout=timeout)
+                except Exception as exc:
+                    msg = str(exc)
+                    transient = ("429" in msg or "timeout" in msg.lower()
+                                 or any(c in msg for c in ("500", "502", "503", "504")))
+                    if not transient or attempt >= self.config.retry_times:
+                        return None, calls, {}
+                    wait = min(30, 5 * (2 ** (attempt - 1)))
+                    if time.monotonic() + wait >= deadline:
+                        return None, calls, {}
+                    time.sleep(wait)
+                    continue
+            try:
+                parsed = app.extract_json(text)
+            except Exception:
+                return None, calls, {}
+            keep = parsed.get("keep") if isinstance(parsed, dict) else None
+            if not isinstance(keep, list):
+                return None, calls, {}
+            kept, indices = [], []
+            for entry in keep:
+                if not isinstance(entry, dict):
+                    continue
+                idx = entry.get("index")
+                if not isinstance(idx, int) or isinstance(idx, bool) or not (1 <= idx <= len(events)):
+                    continue
+                # kind 必须与规则给定一致；模型改 kind＝越权→丢弃该条
+                if entry.get("kind") != events[idx - 1]["kind"]:
+                    continue
+                kept.append(events[idx - 1])
+                indices.append(idx)
+            return kept, calls, {"keep_indices": indices}
+        return None, calls, {}
 
     # ---------------------------------------------------- 写回 / 审计
     def _write_back(self, app: Any, item: dict, payload: dict) -> None:
@@ -498,7 +634,8 @@ class HistoryScheduler:
             d = self.data_dir / AUDIT_DIR
             d.mkdir(parents=True, exist_ok=True)
             rec = {"rank": item.get("rank"), "title": item.get("title"),
-                   "payload": payload, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+                   "payload": payload, "model_raw": self.last_model_raw,
+                   "at": time.strftime("%Y-%m-%d %H:%M:%S")}
             with open(d / f"{app.today_str()}.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         except Exception:

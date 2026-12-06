@@ -23,6 +23,9 @@ class _Ledger:
     def remaining(self, resource):
         return self._remaining
 
+    def attempt(self, resource):
+        return True
+
     def snapshot(self):
         return {"resources": {"search": {"stages": self.stages}}}
 
@@ -124,11 +127,16 @@ class HistoryTimelineTest(unittest.TestCase):
             _BRIEF_CACHE_KEY="k",
             _BRIEF_CACHE_DATA={"x": 1},
             _log=lambda *a, **k: None,
+            MOONSHOT_API_KEY="",
+            MOONSHOT_BASE_URL="https://api.moonshot.cn/v1",
+            MOONSHOT_MODEL="kimi-k3.1-pro",
+            _chat=lambda *a, **k: "",
+            extract_json=lambda t: json.loads(t),
         )
         return app, calls, cache
 
     def _cfg(self, **kw):
-        c = ht.HistoryConfig(enabled=True, budget_seconds=75.0)
+        c = ht.HistoryConfig(enabled=True, budget_seconds=75.0, p1_enabled=False)
         for k, v in kw.items():
             setattr(c, k, v)
         return c
@@ -186,6 +194,71 @@ class HistoryTimelineTest(unittest.TestCase):
         sch._write_back(app, item, {"events": [1], "chars": 10})  # 更弱→保留强
         saved = json.loads(cache.read_text(encoding="utf-8"))
         self.assertEqual(len(saved["items"][0]["history_timeline"]["events"]), 3)
+
+
+    # ---------------- 定稿 D4 / P1 / kind ----------------
+    def test_rule_kind_from_template_and_keyword(self):
+        self.assertEqual(ht.rule_kind("随便", "policy"), "policy")
+        self.assertEqual(ht.rule_kind("比特币暴跌闪崩", ""), "down")
+        self.assertEqual(ht.rule_kind("比特币大涨新高", ""), "up")
+
+    def test_same_question_id_dropped_at_structuring(self):
+        def search(q, count):
+            return [{"Url": "https://www.zhihu.com/question/123/answer/1", "Title": "2024年1月10日 比特币ETF",
+                     "ContentText": "2024年1月10日 比特币ETF 价格69000美元", "VoteCount": 10},
+                    {"Url": "https://www.zhihu.com/question/456/answer/2", "Title": "2017年12月 比特币大牛市",
+                     "ContentText": "2017年12月 比特币大牛市 价格20000美元", "VoteCount": 50},
+                    {"Url": "https://www.zhihu.com/question/789/answer/3", "Title": "2020年3月 比特币暴跌",
+                     "ContentText": "2020年3月 比特币暴跌 价格4000美元", "VoteCount": 40}]
+        app, calls, cache = self._fake_app(
+            items=[{"rank": 1, "title": "比特币跌破69000美元", "type": "dispute",
+                    "question_url": "https://www.zhihu.com/question/123/answer/9"}],
+            ledger=_Ledger(), api_search=search)
+        sch = ht.HistoryScheduler(app, self._cfg(), self.tmp, lambda *a: None)
+        rep = sch.run_once()
+        self.assertGreaterEqual(rep.skipped_same_question, 1)  # 同 question_id 结构化即丢
+        self.assertEqual(rep.published, 1)
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        urls = [e["url"] for e in saved["items"][0]["history_timeline"]["events"]]
+        self.assertTrue(all("/question/123/" not in u for u in urls))
+
+    def test_p1_keep_contract_index_kind_only(self):
+        def search(q, count):
+            return [{"Url": "https://zhuanlan.zhihu.com/p/1", "Title": "2024年1月10日 比特币现货ETF获批",
+                     "ContentText": "2024年1月10日 比特币现货ETF获批，价格69000美元", "VoteCount": 100},
+                    {"Url": "https://zhuanlan.zhihu.com/p/2", "Title": "2017年12月 比特币大牛市",
+                     "ContentText": "2017年12月 比特币大牛市 价格20000美元", "VoteCount": 50}]
+        app, calls, cache = self._fake_app(items=[{"rank": 1, "title": "比特币跌破69000美元", "type": "dispute"}],
+                                          ledger=_Ledger(), api_search=search)
+        app.MOONSHOT_API_KEY = "test-key"
+        # 模型只给 index+kind；第二条 kind 与规则不符→越权丢弃
+        app._chat = lambda *a, **k: json.dumps({"keep": [{"index": 1, "kind": "up"},
+                                                          {"index": 2, "kind": "WRONG"}]})
+        sch = ht.HistoryScheduler(app, self._cfg(p1_enabled=True, min_candidates=1), self.tmp, lambda *a: None)
+        rep = sch.run_once()
+        self.assertEqual(rep.p1_calls, 1)
+        self.assertEqual(rep.published, 1)
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        evs = saved["items"][0]["history_timeline"]["events"]
+        self.assertEqual(len(evs), 1)
+        self.assertEqual(sch.last_model_raw, {"keep_indices": [1]})
+
+    def test_p1_fail_closed_on_error(self):
+        def search(q, count):
+            return [{"Url": "https://zhuanlan.zhihu.com/p/1", "Title": "2024年1月10日 比特币现货ETF获批",
+                     "ContentText": "2024年1月10日 比特币现货ETF获批，价格69000美元", "VoteCount": 100},
+                    {"Url": "https://zhuanlan.zhihu.com/p/2", "Title": "2017年12月 比特币大牛市",
+                     "ContentText": "2017年12月 比特币大牛市 价格20000美元", "VoteCount": 50}]
+        app, calls, cache = self._fake_app(items=[{"rank": 1, "title": "比特币跌破69000美元", "type": "dispute"}],
+                                          ledger=_Ledger(), api_search=search)
+        app.MOONSHOT_API_KEY = "test-key"
+
+        def boom(*a, **k):
+            raise RuntimeError("500")
+        app._chat = boom
+        sch = ht.HistoryScheduler(app, self._cfg(p1_enabled=True), self.tmp, lambda *a: None)
+        rep = sch.run_once()
+        self.assertEqual(rep.published, 0)  # P1 失败 fail-closed，不发布未经终审结果
 
 
 if __name__ == "__main__":
