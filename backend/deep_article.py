@@ -506,9 +506,10 @@ def validate_and_renumber(article: dict, n_sources: int) -> dict | None:
 _NUM_TOKEN_RE = re.compile(r"\d+(?:\.\d+)?%?")
 
 
-def grounding_ok(article: dict, candidates: list) -> bool:
-    """零模型确定性地面校验：正文出现的数字/百分比/年份必须能在该节所引候选摘要中找到，
-    否则判为疑似编造数据，触发重写。仅校验显式数字，避免误杀纯定性论述。"""
+def grounding_ok(article: dict, candidates: list, given_text: str = "") -> bool:
+    """零模型确定性地面校验：正文出现的数字/百分比/年份必须能在该节所引候选摘要
+    或给定事实文本（given_text，通常为热榜标题）中找到，否则判为疑似编造数据，触发重写。
+    标题数字属编辑给定事实而非编造，故纳入地面；仅校验显式数字，避免误杀纯定性论述。"""
     remap = article.get("_remap", {}) or {}
     inv = {new: old for old, new in remap.items()}
     for sec in article.get("sections", []):
@@ -517,7 +518,7 @@ def grounding_ok(article: dict, candidates: list) -> bool:
         nums = set(_NUM_TOKEN_RE.findall(body))
         if not nums:
             continue
-        ref_text = ""
+        ref_text = str(given_text or "")
         for r in sec.get("refs", []):
             old = inv.get(r, r)
             if 1 <= old <= len(candidates):
@@ -844,7 +845,8 @@ class DeepArticleScheduler:
             if article is None:
                 continue
             cand = validate_and_renumber(article, len(candidates))
-            if cand is not None and grounding_ok(cand, candidates):
+            if cand is not None and grounding_ok(
+                    cand, candidates, given_text=item.get("title") or ""):
                 validated = cand
                 break
             self.log(f"深读：第 {item.get('rank')} 条结构/地面校验未过，重试合成")

@@ -427,6 +427,20 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(report.published, 1)
         self.assertEqual(len(app.chat_calls), 2)
 
+    def test_number_heavy_title_publishes_via_given_text(self):
+        # 端到端回归：数字密集标题（摘要无该数字）应能过地面校验发表，而非两轮耗尽退避。
+        app = FakeApp(self.tmp)
+        app._write_cache({"date": app.today_str(), "items": [
+            {"rank": 1, "type": "dispute", "title": "测试话题增长率高达37.5%引关注"}]})
+        art = good_article()
+        art["sections"][0]["body"] = ("测试话题的第一派认为应当谨慎看待[1]，因为增长率高达37.5%，"
+                                      "远超预期，需要补充一手数据核验，不宜过早下结论以免误导围观者。")
+        app.chat_script = [json.dumps(art, ensure_ascii=False)]
+        _, sched = self.make_scheduler(app)
+        report = sched.run_once()
+        self.assertEqual(report.published, 1)
+        self.assertEqual(len(app.chat_calls), 1)  # 一轮过，不烧重试
+
     def test_kimi_payload_disables_thinking(self):
         app, sched = self.make_scheduler()
         sched.run_once()
@@ -654,6 +668,30 @@ class AuditFixTest(unittest.TestCase):
         v = da.validate_and_renumber(art, len(cands))
         self.assertIsNotNone(v)
         self.assertTrue(da.grounding_ok(v, cands))
+
+    def test_grounding_accepts_title_given_number(self):
+        # 回归：标题给定数字（不在搜索摘要内）不应被判编造（比特币条挂红根因）。
+        cands, _ = da.filter_candidates(
+            [make_result(), make_result(url="https://www.zhihu.com/question/123/answer/457")],
+            TITLE_CORE, GAP_AFTER, GAP_DRAFT)
+        art = good_article()
+        art["sections"][0]["body"] = ("测试话题的第一派认为应当谨慎看待[1]，因为增长率高达37.5%，"
+                                      "远超预期，需要补充一手数据核验，不宜过早下结论以免误导围观者。")
+        v = da.validate_and_renumber(art, len(cands))
+        self.assertIsNotNone(v)
+        self.assertFalse(da.grounding_ok(v, cands))  # 默认旧语义仍拒
+        self.assertTrue(da.grounding_ok(v, cands, given_text="测试话题增长率高达37.5%引关注"))
+
+    def test_grounding_still_rejects_number_outside_title_and_source(self):
+        cands, _ = da.filter_candidates(
+            [make_result(), make_result(url="https://www.zhihu.com/question/123/answer/457")],
+            TITLE_CORE, GAP_AFTER, GAP_DRAFT)
+        art = good_article()
+        art["sections"][0]["body"] = ("测试话题的第一派认为应当谨慎看待[1]，因为增长率高达37.5%，"
+                                      "远超预期，需要补充一手数据核验，不宜过早下结论以免误导围观者。")
+        v = da.validate_and_renumber(art, len(cands))
+        self.assertIsNotNone(v)
+        self.assertFalse(da.grounding_ok(v, cands, given_text="测试话题引发关注"))
 
     def test_clip_keeps_ref_marker_intact(self):
         out = da._clip("这是一段没有任何标点的长文字[10]结尾在这里啊", 16)
