@@ -1,5 +1,5 @@
-// 深读文章详情区块门禁：渲染顺序、引用编号按钮、来源链接校验与示例降级、
-// 点击滚动、XSS（零 innerHTML）、与 deep_read 边界、以及 test:frontend 链接线（防漏接）。
+// 深读文章详情区块门禁：渲染顺序、编号引用直链、链接校验与示例降级、
+// 证据边界保留、XSS（零 innerHTML）、与 deep_read 边界、以及 test:frontend 链接线（防漏接）。
 // 运行：node tests/test_deep_article.js
 const fs = require('fs');
 const path = require('path');
@@ -105,63 +105,55 @@ const validStory = {
   assert.strictEqual(h.sectionCalls.length, 0, '无内容不得渲染区块');
 }
 
-// 2. 正常渲染：正文区块先于依据区块，免责声明常驻
+// 2. 正常渲染：来源列表移除后仅正文一个区块，免责声明与证据边界常驻
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  assert.strictEqual(h.sectionCalls.length, 2, '应渲染正文与依据两个区块');
+  assert.strictEqual(h.sectionCalls.length, 1, '来源列表移除后只渲染正文一个区块');
   assert.strictEqual(h.sectionCalls[0].label, '深读文章');
   assert.strictEqual(h.sectionCalls[0].className, 'deep-article');
-  assert.strictEqual(h.sectionCalls[1].label, '深读文章 · 依据');
-  assert.strictEqual(h.sectionCalls[1].className, 'deep-article-sources-section');
   const body = h.sectionCalls[0].content;
   const disclaimer = body.children[0];
   assert.strictEqual(disclaimer.className, 'deep-article-disclaimer');
   assert.ok(disclaimer.textContent.includes('3'), '免责声明须带回答条数');
   assert.ok(disclaimer.textContent.includes('AI'), '免责声明须标明 AI 生成');
   assert.ok(body.children.some((n) => n.className === 'deep-article-lead'), '须渲染导语');
-  assert.ok(body.children.some((n) => n.className === 'deep-article-boundary'), '须渲染结语');
+  assert.ok(body.children.some((n) => n.className === 'deep-article-boundary'), '须渲染证据边界');
 }
 
-// 3. 引用编号按钮：dataset.refTarget 与文本正确
+// 3. 编号引用 → 直链知乎原文（a 标签，文本与编号正确）
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  const buttons = collectButtons(h.sectionCalls[0].content);
-  assert.strictEqual(buttons.length, 2, '两个 [n] 应各生成一个按钮');
-  assert.deepStrictEqual(buttons.map((b) => b.dataset.refTarget), ['1', '2']);
-  assert.deepStrictEqual(buttons.map((b) => b.textContent), ['[1]', '[2]']);
-  assert.strictEqual(buttons[0].type, 'button');
+  const refs = collectButtons(h.sectionCalls[0].content);
+  assert.strictEqual(refs.length, 2, '两个 [n] 应各生成一个引用');
+  assert.deepStrictEqual(refs.map((b) => b.textContent), ['[1]', '[2]']);
+  assert.deepStrictEqual(refs.map((b) => b.tag), ['a', 'a'], '引用须为可点击链接而非按钮');
 }
 
-// 4. 点击引用按钮 → 停滚 + 定位滚动到对应来源
-{
-  const h = makeContext(false);
-  const target = makeNode('li');
-  h.docTargets['deep-ref-1'] = target;
-  h.ctx.renderDeepArticle(validStory);
-  const btn = collectButtons(h.sectionCalls[0].content)[0];
-  btn._listeners.click();
-  assert.strictEqual(h.getStopWheelCalls(), 1, '点击须先停滚');
-  assert.strictEqual(target._scrolled, true, '须滚动到 deep-ref-1');
-}
-
-// 5. 合法来源 → 可点击链接（https zhihu，noopener）
+// 4. 合法引用 → https zhihu 直链，noopener，且不依赖底部来源列表
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
-  const list = h.sectionCalls[1].content;
-  const links = [];
-  walk(list, (n) => { if (n.tag === 'a') links.push(n); });
-  assert.strictEqual(links.length, 2, '两条合法来源都应是链接');
-  assert.strictEqual(links[0].href, 'https://www.zhihu.com/question/1/answer/1');
-  assert.strictEqual(links[0].target, '_blank');
-  assert.strictEqual(links[0].rel, 'noopener noreferrer');
-  const rows = list.children.filter((n) => n.tag === 'li');
-  assert.deepStrictEqual(rows.map((r) => r.id), ['deep-ref-1', 'deep-ref-2']);
+  const refs = collectButtons(h.sectionCalls[0].content);
+  assert.strictEqual(refs[0].href, 'https://www.zhihu.com/question/1/answer/1');
+  assert.strictEqual(refs[1].href, 'https://zhuanlan.zhihu.com/p/2');
+  assert.strictEqual(refs[0].target, '_blank');
+  assert.strictEqual(refs[0].rel, 'noopener noreferrer');
+  assert.strictEqual(h.sectionCalls.length, 1, '不得再渲染依据/来源区块');
 }
 
-// 6. 非法来源（javascript: / 站外）→ 不可点击占位，编号连续
+// 5. 证据边界保留：boundary 文本原样渲染在正文区块内
+{
+  const h = makeContext(false);
+  h.ctx.renderDeepArticle(validStory);
+  const body = h.sectionCalls[0].content;
+  const boundary = body.children.find((n) => n.className === 'deep-article-boundary');
+  assert.ok(boundary, '须保留证据边界');
+  assert.strictEqual(boundary.textContent, '核心分歧在于事实认定，仍缺一手数据。');
+}
+
+// 6. 非法来源（javascript: / 站外）→ 引用降级为不可点击占位，编号保留
 {
   const h = makeContext(false);
   const story = JSON.parse(JSON.stringify(validStory));
@@ -170,9 +162,8 @@ const validStory = {
     { n: 2, title: '站外', url: 'https://example.com/x' },
   ];
   h.ctx.renderDeepArticle(story);
-  const list = h.sectionCalls[1].content;
   const links = []; const spans = [];
-  walk(list, (n) => { if (n.tag === 'a') links.push(n); if (n.tag === 'span' && n.className === 'citation-card is-demo') spans.push(n); });
+  walk(h.sectionCalls[0].content, (n) => { if (n.tag === 'a') links.push(n); if (n.tag === 'span' && n.className === 'deep-ref-btn is-demo') spans.push(n); });
   assert.strictEqual(links.length, 0, '非法链接不得渲染为 a');
   assert.strictEqual(spans.length, 2, '非法链接应降级为占位 span');
   assert.ok(spans[0].textContent.startsWith('[1]'), '占位须保留编号');
@@ -183,7 +174,7 @@ const validStory = {
   const h = makeContext(true);
   h.ctx.renderDeepArticle(validStory);
   const links = [];
-  walk(h.sectionCalls[1].content, (n) => { if (n.tag === 'a') links.push(n); });
+  walk(h.sectionCalls[0].content, (n) => { if (n.tag === 'a') links.push(n); });
   assert.strictEqual(links.length, 0, '示例模式不得渲染真实外链');
 }
 
@@ -214,4 +205,4 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert(pkg.scripts['test:frontend'].includes('test_deep_article.js'),
   'test_deep_article.js 必须接入 test:frontend 链（防漏接教训）');
 
-console.log('PASS 深读文章区块：渲染顺序/引用按钮/来源校验/示例降级/点击滚动/零innerHTML/与deep_read隔离/门禁接线');
+console.log('PASS 深读文章区块：渲染顺序/引用直链/链接校验/示例降级/证据边界/零innerHTML/与deep_read隔离/门禁接线');

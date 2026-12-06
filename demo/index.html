@@ -2120,15 +2120,19 @@ function renderDeepArticle(story) {
     while ((match = refPattern.exec(text)) !== null) {
       if (match.index > lastIndex) frag.append(text.slice(lastIndex, match.index));
       const n = Number(match[1]);
-      const btn = element('button', 'deep-ref-btn', `[${n}]`);
-      btn.type = 'button';
-      btn.dataset.refTarget = String(n);
-      btn.addEventListener('click', () => {
-        if (typeof stopWheelScroll === 'function') stopWheelScroll();
-        const target = document.getElementById(`deep-ref-${n}`);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-      frag.append(btn);
+      const src = Array.isArray(deep.sources) ? deep.sources.find((s) => s && s.n === n) : null;
+      const url = src ? safeZhihuLink(src.url) : null;
+      if (url && !isDemo) {
+        // 编号引用直接指向知乎原文，不再依赖底部来源列表
+        const link = element('a', 'deep-ref-btn', `[${n}]`);
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        frag.append(link);
+      } else {
+        // 示例模式/链接不合法：降级为不可点击占位，保留编号
+        frag.append(element('span', 'deep-ref-btn is-demo', `[${n}]`));
+      }
       lastIndex = match.index + match[0].length;
     }
     if (lastIndex < text.length) frag.append(text.slice(lastIndex));
@@ -2146,29 +2150,6 @@ function renderDeepArticle(story) {
   });
   if (deep.boundary) content.append(element('p', 'deep-article-boundary', deep.boundary));
   section('深读文章', content, 'deep-article');
-
-  if (Array.isArray(deep.sources) && deep.sources.length) {
-    const sourceList = element('ul', 'deep-article-sources');
-    deep.sources.forEach((src) => {
-      if (!src || typeof src.n !== 'number') return;
-      const row = element('li');
-      row.id = `deep-ref-${src.n}`;
-      const url = safeZhihuLink(src.url);
-      if (url && !isDemo) {
-        const link = element('a', 'citation-card', `[${src.n}] ${src.title || '知乎回答'}`);
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        row.append(link);
-      } else {
-        // 示例模式/链接不合法：渲染不可点击占位卡片，保持编号连续
-        row.append(element('span', 'citation-card is-demo', `[${src.n}] ${src.title || '知乎回答'}`));
-      }
-      if (src.author) row.append(element('span', 'deep-source-author', src.author));
-      sourceList.append(row);
-    });
-    section('深读文章 · 依据', sourceList, 'deep-article-sources-section');
-  }
 }
 
 function renderArticle(story) {
