@@ -55,9 +55,12 @@ def archive_item(qid, title, state="verify", focus="可核验材料", gap="公�
 
 # 1. Docker allowlist
 dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
 check("dockerignore topic_timeline", "!data/topic_timeline.json" in dockerignore)
 check("dockerignore archive", "!data/archive/" in dockerignore)
 check("dockerignore timeline js", "!demo/timeline.js" in dockerignore)
+check("dockerignore runtime scripts", "!scripts/" in dockerignore and "!scripts/**" in dockerignore)
+check("docker image contains runtime scripts", "COPY --chown=appuser:appuser scripts ./scripts" in dockerfile)
 
 # 2. daily archive reject gates
 tempdir = pathlib.Path(tempfile.mkdtemp(prefix="timeline-test-"))

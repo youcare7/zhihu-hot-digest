@@ -13,6 +13,7 @@ COPY --chown=appuser:appuser data ./data
 COPY --chown=appuser:appuser backend ./backend
 COPY --chown=appuser:appuser core ./core
 COPY --chown=appuser:appuser jobs ./jobs
+COPY --chown=appuser:appuser scripts ./scripts
 COPY --chown=appuser:appuser storage ./storage
 COPY --chown=appuser:appuser web ./web
 
