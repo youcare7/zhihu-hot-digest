@@ -27,6 +27,7 @@ function deepReadTimeline(topics) {
 
 async function fixtureServer({ failArchive = "", deepReadTopics = [deepReadTopicKey] } = {}) {
   const drTimeline = deepReadTimeline(deepReadTopics.map((topicKey) => ({ topic_key: topicKey })));
+  const drIndex = deepReadTimeline(deepReadTopics.map((topicKey) => ({ topic_key: topicKey, index_only: true })));
   const server = http.createServer((request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (route === "/" || route === "/index.html" || /^\/archive\/\d{4}-\d{2}-\d{2}\/$/.test(route)) {
@@ -50,7 +51,7 @@ async function fixtureServer({ failArchive = "", deepReadTopics = [deepReadTopic
       return;
     }
     if (route === "/deep-read/timeline.json") {
-      response.end(JSON.stringify(drTimeline));
+      response.end(JSON.stringify(drIndex));
       return;
     }
     if (/^\/deep-read\/[A-Za-z0-9_-]+\.json$/.test(route)) {
