@@ -274,15 +274,33 @@ class IntegrationTests(unittest.TestCase):
             self.assertTrue(callable(app.get_brief))
             data = app.get_brief()          # 请求路径：不阻塞、不抛异常
             self.assertIsInstance(data, dict)
-            # CI 共享 runner 偶发调度抖动：后台线程完成首轮可能超过 2.5s，
-            # 放宽到 10s 窗口仍严格验证「非阻塞 + 最终触发」语义。
-            for _ in range(100):
-                if integ._last_report is not None:
-                    break
-                time.sleep(0.1)
+            # 确定性等待：join 真正的后台工作线程（enrichment-once），
+            # 而非固定墙钟轮询。CI 共享 runner 上首轮（含懒加载导入）可能
+            # 超过任意固定窗口，join 以实际完成为准，消除间歇性误报。
+            deadline = time.monotonic() + 60
+            for th in threading.enumerate():
+                if th.name == "enrichment-once":
+                    th.join(timeout=max(0.0, deadline - time.monotonic()))
             self.assertIsNotNone(integ._last_report)
         finally:
             integ.stop()
+    def test_lazy_trigger_fires_on_fresh_monotonic_clock(self):
+        # 回归：新启动 runner 的 time.monotonic() 基数可能 < interval_seconds，
+        # 限频哨兵若为 0.0 会把首次惰性触发误吞（CI 间歇挂红根因）。
+        app, integ = _make(
+            self._tmp.name, legacy_used=42,
+            attach_get_brief=True, interval_seconds=30)
+        try:
+            with patch("backend.app_integration.time.monotonic", return_value=5.0):
+                self.assertTrue(integ.maybe_trigger())
+            deadline = time.monotonic() + 60
+            for th in threading.enumerate():
+                if th.name == "enrichment-once":
+                    th.join(timeout=max(0.0, deadline - time.monotonic()))
+            self.assertIsNotNone(integ._last_report)
+        finally:
+            integ.stop()
+
     def test_run_offline_repeats_item_limited_rounds(self):
         app, integ = _make(self._tmp.name, legacy_used=42)
         with patch.object(integ, "run_once", wraps=integ.run_once) as run:
