@@ -196,6 +196,7 @@ class HistoryConfig:
     event_chars: int = 60
     total_chars: int = 360
     min_candidates: int = 2
+    min_published: int = 1
     max_attempts_per_item: int = 3
     kimi_timeout: int = 60
     retry_times: int = 2
@@ -426,7 +427,7 @@ class HistoryScheduler:
             if reviewed is None:
                 return None
             events = reviewed
-            if len(events) < self.config.min_candidates:
+            if len(events) < self.config.min_published:
                 return None
         events.sort(key=lambda ev: ev["sort_key"])
         total = 0
@@ -437,7 +438,7 @@ class HistoryScheduler:
                 break
             kept.append(ev)
             total += n
-        if len(kept) < self.config.min_candidates:
+        if len(kept) < self.config.min_published:
             return None
         self.last_model_raw = model_raw
         return {
