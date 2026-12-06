@@ -121,6 +121,10 @@ def _build_ledger(app: Any, data_dir: Path, log: Callable[[str], None]) -> Quota
         "kimi": {
             "deep": int(getattr(app, "KIMI_DEEP_BUDGET", 25)),
         },
+        # 历史脉络时间轴只烧搜索配额，独立 history 阶段，fail-closed 不挤占 main/enrich
+        "search": {
+            "history": int(getattr(app, "HISTORY_SEARCH_BUDGET", 40)),
+        },
     }
     ledger = QuotaLedger(
         path=data_dir / LEDGER_NAME,

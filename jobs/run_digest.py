@@ -20,9 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="热榜深潜简报离线生成任务")
     parser.add_argument(
         "--mode",
-        choices=("full", "morning", "evening", "enrich", "deep"),
+        choices=("full", "morning", "evening", "enrich", "deep", "history"),
         default="full",
-        help="full/morning=生成当日简报；evening=增量更新；enrich=仅补齐富化字段；deep=仅深度文章",
+        help="full/morning=生成当日简报；evening=增量更新；enrich=仅补齐富化字段；deep=仅深度文章；history=仅历史脉络时间轴",
     )
     args = parser.parse_args(argv)
 
@@ -62,6 +62,23 @@ def main(argv: list[str] | None = None) -> int:
         }, ensure_ascii=False))
         return 0
 
+    if args.mode == "history":
+        # 历史脉络时间轴受 HISTORY_TIMELINE_ENABLED 门控；关闭是正常态，退出码 0。
+        if os.environ.get("HISTORY_TIMELINE_ENABLED", "0") != "1":
+            print(json.dumps({"ok": True, "mode": "history", "skipped": "disabled"}, ensure_ascii=False))
+            return 0
+        hist = getattr(app, "_HISTORY_TIMELINE", None)
+        if hist is None:
+            from backend.history_timeline import install as install_history_timeline
+            hist = install_history_timeline(app)
+        report = hist.run_once()
+        print(json.dumps({
+            "ok": True,
+            "mode": "history",
+            "report": report.to_dict() if report else None,
+        }, ensure_ascii=False))
+        return 0
+
     brief = app.generate_and_cache()
     items = brief.get("items") or []
     ok_count = app._count_ok(brief)
@@ -78,6 +95,19 @@ def main(argv: list[str] | None = None) -> int:
                 ok_count = app._count_ok(brief)
             except Exception as exc:
                 print(json.dumps({"deep_article_error": str(exc)[:200]}, ensure_ascii=False))
+    # 历史脉络时间轴钩子（独立开关；严格预算快速让步，失败不影响简报结果）
+    hist_report = None
+    if os.environ.get("HISTORY_TIMELINE_ENABLED", "0") == "1":
+        hist = getattr(app, "_HISTORY_TIMELINE", None)
+        if hist is not None:
+            try:
+                hreport = hist.run_once()
+                hist_report = hreport.to_dict() if hreport else None
+                brief = app.load_today_cache() or brief
+                items = brief.get("items") or []
+                ok_count = app._count_ok(brief)
+            except Exception as exc:
+                print(json.dumps({"history_timeline_error": str(exc)[:200]}, ensure_ascii=False))
     print(json.dumps({
         "ok": ok_count > 0,
         "mode": args.mode,
@@ -85,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         "total_items": len(items),
         "ok_items": ok_count,
         "deep_article": deep_report,
+        "history_timeline": hist_report,
     }, ensure_ascii=False))
     return 0 if ok_count > 0 else 1
 

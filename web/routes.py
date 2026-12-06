@@ -119,6 +119,12 @@ def register_routes(flask_app, api: Any) -> None:
                     payload["deep_article"] = deep.health()
                 except Exception as exc:
                     payload["deep_article_health_error"] = str(exc)[:120]
+            hist = getattr(api, "_HISTORY_TIMELINE", None)
+            if hist is not None:
+                try:
+                    payload["history_timeline"] = hist.health()
+                except Exception as exc:
+                    payload["history_timeline_health_error"] = str(exc)[:120]
         return Response(
             json.dumps(payload, ensure_ascii=False),
             mimetype="application/json",
@@ -188,6 +194,7 @@ def register_routes(flask_app, api: Any) -> None:
             "generation": state.get("generation"),
             "deep_article": state.get("deep_article"),
             "deep_read": state.get("deep_read"),
+            "history_timeline": state.get("history_timeline"),
         })
 
     def state_report_response(result: dict):

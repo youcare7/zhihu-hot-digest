@@ -1064,6 +1064,10 @@ body[data-page="sources"] main { position: relative; isolation: isolate; backgro
   background: var(--paper);
 }
 .article .v2-timeline .v2-history-link { gap: 7px; border-inline-start: 3px solid var(--timeline-lane-a); }
+.v2-timeline details.v2-history-fold > summary { cursor: pointer; list-style: none; }
+.v2-timeline details.v2-history-fold > summary::-webkit-details-marker { display: none; }
+.v2-timeline details.v2-history-fold > summary::after { content: '＋'; margin-inline-start: 6px; }
+.v2-timeline details.v2-history-fold[open] > summary::after { content: '－'; }
 .article .v2-timeline :is(.v2-event-date, .v2-day-date) {
   color: var(--timeline-lane-a);
   font-family: var(--display);
@@ -3202,6 +3206,29 @@ function v2TimelineOpinions(story) {
   return step;
 }
 
+function v2HistoryFold(ht) {
+  // 历史脉络折叠分区：复用 .v2-timeline / .v2-event / .v2-history-link 生态，
+  // 不另起竖向时间轴、不新增顶部导航胶囊、无长度计量条、无空抽屉（无事件不渲染）。
+  const step = element('li', 'v2-step v2-history');
+  step.dataset.step = 'history';
+  const fold = element('details', 'v2-history-fold');
+  fold.append(element('summary', 'v2-step-title', '历史脉络（' + ht.events.length + ' 个历史节点）'));
+  const ol = element('ol', 'v2-events');
+  for (const ev of ht.events) {
+    const addr = safeZhihuLink(ev.url);
+    const point = {
+      url: addr ? addr.href : '',
+      date: ev.precision === 'day' ? ev.sort_key : '',
+      source: '站内历史',
+      title: (ev.precision === 'day' ? '' : (ev.display_date || '') + '｜') + (ev.text || ''),
+    };
+    ol.append(v2HistoryCard(point));
+  }
+  fold.append(ol);
+  step.append(fold);
+  return step;
+}
+
 function v2Timeline(story, highlights, original) {
   const list = element('ol', 'v2-events');
   if (story.background) list.append(v2TimelineNote('background', 'v2-background', '讨论背景', story.background));
@@ -3210,6 +3237,7 @@ function v2Timeline(story, highlights, original) {
     story.type === 'verify' ? '目前看到的线索' : '本次讨论的共识',
     story.consensus || '现有材料暂未形成明确共识。', highlights.consensus));
   if (story.sides?.length) list.append(v2TimelineOpinions(story));
+  if (!isDemo && story.history_timeline?.events?.length) list.append(v2HistoryFold(story.history_timeline));
   section('话题时间轴', list, 'v2-timeline');
   section('还缺什么证据',
     highlightedText(element('p'), story.gap || '本期暂无可明确列出的证据缺口。', highlights.gap),

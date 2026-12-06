@@ -10,6 +10,8 @@ data/enrichment_state.json
 data/enrichment_run.lock
 data/deep_article_state.json
 data/deep_article_audit/
+data/history_timeline_state.json
+data/history_audit/
 data/deep_read/
 data/*.tmp
 data/*.lock

@@ -1,0 +1,534 @@
+"""历史脉络时间轴（单实体纵向历史事件）。
+
+与 deep_article / deep_read 完全隔离的只读富化模块：
+- 确定性检索 + 结构化做重活；P0 不调模型，相关性靠实体命中 + 场景闸门。
+- 日期只从候选 Title + ContentText 抽取"真实发生年份/年月"（支持 19xx / YYYY年），
+  严禁 EditTime 兜底；统一 (sort_key, display_date, precision) 排序。
+- 独立 timeline_grounding_ok：数字/年份必须命中所引候选 Title+ContentText 或标题。
+- 严格 budget_seconds（默认 75s）+ 独立 state 文件 + search/history 阶段配额，
+  时间不够快速让步，绝不拖死 zhihu-digest-sync 的 780s 红线。
+- 失败隐藏自己：空池/全拒/异常一律不写字段，绝不阻断主简报与深读。
+"""
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+STATE_NAME = "history_timeline_state.json"
+AUDIT_DIR = "history_audit"
+_NUM_TOKEN_RE = re.compile(r"\d+(?:\.\d+)?%?")
+_ZHIHU_HOST_RE = re.compile(r"^https://([a-z0-9-]+\.)*zhihu\.com/", re.I)
+
+# 真实发生时间抽取：日 → 月 → 年 精度递减；月份统一补零。严禁 EditTime 兜底。
+_OCCURRENCE_RES: tuple[tuple[re.Pattern, str], ...] = (
+    (re.compile(r"((?:19|20)\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日"), "day"),
+    (re.compile(r"((?:19|20)\d{2})-(\d{1,2})-(\d{1,2})"), "day"),
+    (re.compile(r"((?:19|20)\d{2})\s*年\s*(\d{1,2})\s*月"), "month"),
+    (re.compile(r"((?:19|20)\d{2})-(\d{1,2})(?!\d)"), "month"),
+    (re.compile(r"((?:19|20)\d{2})\s*年"), "year"),
+    (re.compile(r"\b((?:19|20)\d{2})\b"), "year"),
+)
+
+
+def extract_occurrence(text: str) -> tuple[str, str, str] | None:
+    """返回 (sort_key, display_date, precision)；抽不到真实发生时间→None（丢弃候选）。"""
+    s = str(text or "")
+    for rx, precision in _OCCURRENCE_RES:
+        m = rx.search(s)
+        if not m:
+            continue
+        y = m.group(1)
+        mo = m.group(2) if m.lastindex and m.lastindex >= 2 else None
+        d = m.group(3) if m.lastindex and m.lastindex >= 3 else None
+        if precision == "day":
+            mo_i, d_i = int(mo), int(d)
+            if not (1 <= mo_i <= 12 and 1 <= d_i <= 31):
+                continue
+            return (f"{y}-{mo_i:02d}-{d_i:02d}", f"{y}-{mo_i:02d}-{d_i:02d}", "day")
+        if precision == "month":
+            mo_i = int(mo)
+            if not 1 <= mo_i <= 12:
+                continue
+            return (f"{y}-{mo_i:02d}-00", f"{y}年{mo_i}月", "month")
+        return (f"{y}-00-00", f"{y}年", "year")
+    return None
+
+
+def clip_words(text: str, limit: int) -> str:
+    """词边界截断：不斩断英文/数字词 run，不残留未闭合引用括号，优先句界。"""
+    s = str(text or "").strip()
+    if limit <= 0:
+        return ""
+    if len(s) <= limit:
+        return s
+    cut = s[:limit]
+    # 英文/数字词 run 边界回退
+    if cut and cut[-1].isascii() and cut[-1].isalnum():
+        j = len(cut)
+        while j > 0 and cut[j - 1].isascii() and cut[j - 1].isalnum():
+            j -= 1
+        if j > 0 and j >= limit * 0.5:
+            cut = cut[:j].rstrip()
+    for punct in ("。", "！", "？", "；", "，"):
+        idx = cut.rfind(punct)
+        if idx >= limit * 0.6:
+            cut = cut[: idx + 1]
+            break
+    open_br = cut.rfind("[")
+    if open_br >= 0 and "]" not in cut[open_br:]:
+        cut = cut[:open_br]
+    return cut.rstrip()
+
+
+_LEAD_RE = re.compile(
+    r"^(如何看待|怎么看|怎样看待|如何评价|据报道|据悉|网友|媒体|曝|突发|最新|刚刚|热搜|为什么|为啥|是否|能不能|会不会)+")
+_PRICE_TAIL_RE = re.compile(r"(美元|元/|万元|亿元|跌破|涨破|报价|跌幅|涨幅|%|％|\d+\s*万|\d+\s*亿)")
+_CLAUSE_SPLIT_RE = re.compile(r"[，。？！?!,：:；;「」“”]")
+
+
+def history_title_core(title: str) -> str:
+    """去媒介导语 + 去价格尾句后的实体主干（修 _title_core 首句截断丢实体的问题）。"""
+    t = str(title or "").strip().lstrip("「“\"'《【")
+    t = _LEAD_RE.sub("", t)
+    clauses = [c for c in _CLAUSE_SPLIT_RE.split(t) if c.strip()]
+    while len(clauses) > 1 and _PRICE_TAIL_RE.search(clauses[-1]):
+        clauses.pop()
+    core = "，".join(clauses[:2]) if clauses else t
+    # 单句内的价格/数字尾句也剥离（"比特币跌破69000美元"→"比特币"）
+    core = re.sub(r"(跌破|涨破|突破|报价|报|日内|跌超|涨超)?\s*\d+(?:\.\d+)?\s*(?:美元|元|万|亿|%|％).*$", "", core)
+    return core[:16].strip("，")
+
+
+_SCENE_KINDS: tuple[tuple[str, re.Pattern], ...] = (
+    ("finance", re.compile(r"比特币|以太坊|币|股|基金|财报|利润|营收|央行|利率|关税|ETF|减半|黄金|汇率|上市|融资")),
+    ("tech", re.compile(r"AI|模型|芯片|量子|加密|算法|开源|手机|系统|卫星|火箭|电池|算力|互联网|软件")),
+    ("ent", re.compile(r"电影|剧|预售|票房|导演|演员|综艺|专辑|演唱会|动漫|游戏|复联|流浪地球")),
+    ("sports", re.compile(r"足球|篮球|世界杯|奥运|联赛|球队|球员|教练|夺冠|电竞|斯诺克|乒乓")),
+)
+_BRAIN_TEASER_RE = re.compile(r"如果|假设|脑洞|穿越|你会|给你|重来| choosing|选择|还是")
+
+
+def scene_gate(title: str) -> tuple[bool, str]:
+    """类型分流 + 一次性社会脑洞跳过。返回 (是否可做历史轴, 场景 kind)。"""
+    core = history_title_core(title)
+    if len(core) < 2:
+        return False, ""
+    kind = ""
+    for name, rx in _SCENE_KINDS:
+        if rx.search(title):
+            kind = name
+            break
+    if _BRAIN_TEASER_RE.search(title) and not kind:
+        return False, ""  # 无类型锚点的一次性脑洞话题，无历史可追溯
+    if not kind:
+        return False, ""  # 无可追溯类型锚点→跳过（宁缺毋滥）
+    return True, kind
+
+
+def timeline_grounding_ok(events: list, candidates: list, title: str) -> bool:
+    """解耦地面校验：事件文本数字/年份必须命中所引候选 Title+ContentText 或标题。"""
+    given = str(title or "")
+    for ev in events:
+        idx = ev.get("source_index")
+        if not isinstance(idx, int) or isinstance(idx, bool) or not (1 <= idx <= len(candidates)):
+            return False
+        cand = candidates[idx - 1]
+        ref = str(cand.get("title") or "") + str(cand.get("text") or "")
+        body = re.sub(r"\[\d+\]", "", str(ev.get("text") or ""))
+        for tok in set(_NUM_TOKEN_RE.findall(body)):
+            if tok.rstrip("%") not in ref and tok.rstrip("%") not in given:
+                return False
+        disp = str(ev.get("display_date") or "")
+        if disp:
+            ref_occ = extract_occurrence(ref)
+            same = (disp in ref) or (ref_occ is not None and (
+                ref_occ[1] == disp or ref_occ[0] == ev.get("sort_key")))
+            if not same:
+                return False
+    return True
+
+
+@dataclass
+class HistoryConfig:
+    enabled: bool = False
+    budget: int = 5
+    budget_seconds: float = 75.0
+    max_topics: int = 10
+    event_chars: int = 60
+    total_chars: int = 360
+    min_candidates: int = 2
+    window_days: int = 30
+    max_attempts_per_item: int = 3
+    base_backoff_seconds: float = 300.0
+    max_backoff_seconds: float = 3600.0
+    read_only: bool = False
+
+
+def default_config() -> HistoryConfig:
+    return HistoryConfig(
+        enabled=os.environ.get("HISTORY_TIMELINE_ENABLED", "0") == "1",
+        budget=int(os.environ.get("HISTORY_EVENT_BUDGET", "5")),
+        budget_seconds=float(os.environ.get("HISTORY_BUDGET_SECONDS", "75")),
+        max_topics=int(os.environ.get("HISTORY_MAX_TOPICS", "10")),
+        window_days=int(os.environ.get("HISTORY_WINDOW_DAYS", "30")),
+        read_only=os.environ.get("READ_ONLY_WEB", "").strip().lower() in ("1", "true", "yes", "on"),
+    )
+
+
+@dataclass
+class HistoryReport:
+    scanned: int = 0
+    published: int = 0
+    skipped: int = 0
+    skipped_scenes: int = 0
+    failed: int = 0
+    dropped_events: int = 0
+    stop_reason: str = ""
+    chars: int = 0
+
+    def to_dict(self) -> dict:
+        return {
+            "scanned": self.scanned, "published": self.published, "skipped": self.skipped,
+            "skipped_scenes": self.skipped_scenes, "failed": self.failed,
+            "dropped_events": self.dropped_events, "stop_reason": self.stop_reason,
+            "chars": self.chars,
+        }
+
+
+class _ItemState:
+    def __init__(self, path: Path, max_attempts: int):
+        self.path = path
+        self.max_attempts = max_attempts
+        self._data: dict = {}
+        try:
+            self._data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            self._data = {}
+
+    def _save(self) -> None:
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self._data, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, self.path)
+        except Exception:
+            pass
+
+    def should_skip(self, key: str, today: str, now: float) -> bool:
+        rec = self._data.get(key) or {}
+        if rec.get("day") != today:
+            return False
+        if int(rec.get("attempts", 0)) >= self.max_attempts:
+            return True
+        return now < float(rec.get("next_try", 0))
+
+    def record_failure(self, key: str, today: str, now: float, reason: str) -> None:
+        rec = self._data.get(key) or {}
+        attempts = int(rec.get("attempts", 0)) + 1 if rec.get("day") == today else 1
+        backoff = min(3600.0, 300.0 * (2 ** (attempts - 1)))
+        self._data[key] = {"day": today, "attempts": attempts,
+                           "next_try": now + backoff, "reason": str(reason)[:120]}
+        self._save()
+
+    def record_success(self, key: str, today: str) -> None:
+        self._data[key] = {"day": today, "attempts": 0, "next_try": 0}
+        self._save()
+
+
+class HistoryScheduler:
+    def __init__(self, app: Any, config: HistoryConfig, data_dir: Path,
+                 log: Callable[[str], None]):
+        self.app = app
+        self.config = config
+        self.log = log
+        self.data_dir = data_dir
+        self.state = _ItemState(data_dir / STATE_NAME, config.max_attempts_per_item)
+        self.last_report = HistoryReport()
+
+    # ---------------------------------------------------- 配额（search/history）
+    def _stage_left(self) -> int:
+        ledger = getattr(self.app, "_QUOTA", None)
+        if ledger is None:
+            return 0
+        try:
+            if not hasattr(ledger, "snapshot") or not hasattr(ledger, "remaining"):
+                return 0
+            remaining = ledger.remaining("search")
+            if remaining <= 0:
+                return 0
+            snap = ledger.snapshot()
+            stages = (snap.get("resources", {}).get("search", {}) or {}).get("stages", {})
+            used = int((stages.get("history") or {}).get("attempts", 0))
+            return max(0, min(remaining, self.config.budget * self.config.max_topics - used))
+        except Exception:
+            return 0  # fail-closed
+
+    def _stage_ctx(self):
+        ledger = getattr(self.app, "_QUOTA", None)
+        stage = getattr(ledger, "stage", None)
+        if callable(stage):
+            return stage("history")
+        return contextlib.nullcontext()
+
+    def health(self) -> dict:
+        out = self.last_report.to_dict()
+        out["enabled"] = self.config.enabled
+        out["budget"] = self.config.budget
+        out["budget_seconds"] = self.config.budget_seconds
+        out["stage_left"] = self._stage_left() if self.config.enabled else 0
+        return out
+
+    # ---------------------------------------------------- 执行
+    def run_once(self) -> HistoryReport:
+        report = HistoryReport()
+        app = self.app
+        if not self.config.enabled:
+            report.stop_reason = "disabled"
+            self.last_report = report
+            return report
+        try:
+            data = app.load_today_cache()
+        except Exception as exc:
+            self.log(f"历史轴：读缓存失败 {exc}")
+            report.stop_reason = "no_cache"
+            self.last_report = report
+            return report
+        if not isinstance(data, dict) or not (data.get("items") or []):
+            report.stop_reason = "no_cache"
+            self.last_report = report
+            return report
+        if data.get("provenance") == "curated":
+            report.stop_reason = "curated"
+            self.last_report = report
+            return report
+
+        today = app.today_str()
+        items = [it for it in data["items"] if isinstance(it, dict)]
+        ordered = sorted(items, key=lambda it: (it.get("type") != "dispute", it.get("rank") or 999))
+        ordered = ordered[: self.config.max_topics]
+        deadline = time.monotonic() + self.config.budget_seconds
+        cutoff = self._cutoff_key(today)
+
+        for item in ordered:
+            if time.monotonic() >= deadline:
+                report.stop_reason = "deadline_yield"  # 快速让步，保 780s 同步红线
+                break
+            if self._stage_left() <= 0:
+                report.stop_reason = "quota_exhausted"
+                break
+            if item.get("history_timeline"):
+                continue
+            ok_scene, kind = scene_gate(str(item.get("title") or ""))
+            if not ok_scene:
+                report.skipped_scenes += 1
+                continue
+            key = str(item.get("question_url") or item.get("title") or "")[:80]
+            now = time.time()
+            if self.state.should_skip(key, today, now):
+                report.skipped += 1
+                continue
+            report.scanned += 1
+            try:
+                payload = self._process_item(app, item, kind, deadline, cutoff, report)
+                if payload:
+                    self._write_back(app, item, payload)
+                    self._audit(app, item, payload)
+                    report.published += 1
+                    report.chars += int(payload.get("chars", 0))
+                    self.state.record_success(key, today)
+                else:
+                    report.skipped += 1
+            except Exception as exc:
+                report.failed += 1
+                self.state.record_failure(key, today, now, str(exc))
+                self.log(f"历史轴：第 {item.get('rank')} 条异常（已跳过）：{exc}")
+        self.last_report = report
+        return report
+
+    def _cutoff_key(self, today: str) -> str:
+        import datetime
+        d = datetime.date.fromisoformat(today) - datetime.timedelta(days=self.config.window_days)
+        return d.isoformat()
+
+    def _process_item(self, app: Any, item: dict, kind: str, deadline: float,
+                      cutoff: str, report: HistoryReport) -> dict | None:
+        title = str(item.get("title") or "")
+        core = history_title_core(title)
+        queries = [f"{core} 历史 大涨", f"{core} 历史 暴跌",
+                   f"{core} 政策 监管", f"{core} 减半 里程碑"]
+        raw: list[dict] = []
+        for q in queries:
+            if time.monotonic() >= deadline:
+                break
+            try:
+                with self._stage_ctx():
+                    raw.extend(app.api_search(q, 8, archive=False))
+            except Exception as exc:
+                self.log(f"历史轴：搜索失败（{q}）：{exc}")
+        candidates = self._structure(raw, core, cutoff)
+        if len(candidates) < self.config.min_candidates:
+            return None
+        events = self._select(candidates, kind)
+        events = [ev for ev in events if timeline_grounding_ok([ev], candidates, title)]
+        report.dropped_events += max(0, len(self._select(candidates, kind)) - len(events))
+        if len(events) < self.config.min_candidates:
+            return None
+        events.sort(key=lambda ev: ev["sort_key"])
+        total = 0
+        kept = []
+        for ev in events:
+            n = len(ev["text"])
+            if total + n > self.config.total_chars:
+                break
+            kept.append(ev)
+            total += n
+        if len(kept) < self.config.min_candidates:
+            return None
+        return {
+            "schema_version": 1,
+            "engine": "deterministic",
+            "scene": kind,
+            "generated_at": time.strftime("%Y-%m-%d %H:%M"),
+            "events": kept,
+            "gate": {"candidates": len(candidates), "kept": len(kept)},
+            "chars": total,
+        }
+
+    def _structure(self, raw: list[dict], core: str, cutoff: str) -> list[dict]:
+        seen: set[str] = set()
+        out: list[dict] = []
+        for r in raw:
+            if not isinstance(r, dict):
+                continue
+            url = str(r.get("Url") or r.get("url") or "").split("?")[0]
+            if not _ZHIHU_HOST_RE.match(url + "/") and not _ZHIHU_HOST_RE.match(url):
+                continue
+            if url in seen:
+                continue
+            seen.add(url)
+            ctitle = str(r.get("Title") or r.get("title") or "")
+            ctext = str(r.get("ContentText") or r.get("content") or r.get("Excerpt") or "")
+            occ = extract_occurrence(ctitle + " " + ctext)
+            if not occ:
+                continue  # 严禁 EditTime 兜底：抽不到真实发生时间即丢弃
+            sort_key, display, precision = occ
+            if sort_key >= cutoff:
+                continue  # 历史轴要"旧"：排除近 window_days 天新闻
+            body = ctext or ctitle
+            if core and core not in body and core not in ctitle:
+                continue  # 实体命中（零模型相关性）
+            out.append({
+                "title": ctitle, "text": body, "url": url,
+                "votes": int(r.get("VoteCount") or r.get("votes") or 0),
+                "sort_key": sort_key, "display_date": display, "precision": precision,
+            })
+        return out
+
+    def _select(self, candidates: list[dict], kind: str) -> list[dict]:
+        scored = sorted(candidates, key=lambda c: -c["votes"])
+        picked: list[dict] = []
+        for c in scored:
+            if len(picked) >= self.config.budget:
+                break
+            ev = {
+                "sort_key": c["sort_key"], "display_date": c["display_date"],
+                "precision": c["precision"],
+                "text": clip_words(c["text"], self.config.event_chars),
+                "url": c["url"], "author": "", "votes": c["votes"],
+                "source_index": candidates.index(c) + 1,
+            }
+            picked.append(ev)
+        return picked
+
+    # ---------------------------------------------------- 写回 / 审计
+    def _write_back(self, app: Any, item: dict, payload: dict) -> None:
+        try:
+            path = app.cache_path()
+            current = json.loads(Path(path).read_text(encoding="utf-8"))
+        except Exception:
+            return
+        if not isinstance(current, dict) or current.get("provenance") == "curated":
+            return
+        key_url, key_title = item.get("question_url"), item.get("title")
+        matched = False
+        for it in current.get("items", []):
+            if not isinstance(it, dict):
+                continue
+            if (key_url and it.get("question_url") == key_url) or (
+                    not key_url and it.get("title") == key_title):
+                old = it.get("history_timeline")
+                if isinstance(old, dict) and (len(old.get("events") or []), old.get("chars", 0)) > (
+                        len(payload.get("events") or []), payload.get("chars", 0)):
+                    return  # 防退化
+                it["history_timeline"] = payload
+                matched = True
+                break
+        if not matched:
+            return
+        stamp = None
+        try:
+            st = Path(path).stat()
+            stamp = (st.st_atime_ns, st.st_mtime_ns)
+        except OSError:
+            pass
+        app.atomic_write_json(path, current)
+        if stamp is not None:
+            with contextlib.suppress(OSError):
+                os.utime(path, ns=stamp)
+        lock = getattr(app, "_STATE_LOCK", None)
+        try:
+            if lock is not None:
+                with lock:
+                    app._BRIEF_CACHE_KEY = None
+                    app._BRIEF_CACHE_DATA = None
+            else:
+                app._BRIEF_CACHE_KEY = None
+                app._BRIEF_CACHE_DATA = None
+        except Exception:
+            pass
+
+    def _audit(self, app: Any, item: dict, payload: dict) -> None:
+        try:
+            d = self.data_dir / AUDIT_DIR
+            d.mkdir(parents=True, exist_ok=True)
+            rec = {"rank": item.get("rank"), "title": item.get("title"),
+                   "payload": payload, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+            with open(d / f"{app.today_str()}.jsonl", "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+
+
+class Integration:
+    def __init__(self, scheduler: HistoryScheduler | None, config: HistoryConfig,
+                 data_dir: Path, log: Callable[[str], None]):
+        self.scheduler = scheduler
+        self.config = config
+        self.data_dir = data_dir
+        self.log = log
+
+    def run_once(self) -> HistoryReport | None:
+        if self.scheduler is None:
+            return None
+        return self.scheduler.run_once()
+
+    def health(self) -> dict:
+        if self.scheduler is None:
+            return {"enabled": False}
+        return self.scheduler.health()
+
+
+def install(app: Any) -> Integration:
+    config = default_config()
+    data_dir = Path(getattr(app, "DATA_DIR", Path("data")))
+    log = getattr(app, "_log", print)
+    if not config.enabled:
+        return Integration(None, config, data_dir, log)
+    scheduler = HistoryScheduler(app, config, data_dir, log)
+    return Integration(scheduler, config, data_dir, log)
