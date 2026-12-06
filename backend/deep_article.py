@@ -64,9 +64,11 @@ class DeepArticleConfig:
     interval_seconds: int = 300
     budget_seconds: float = 300.0
     hard_chars: int = 1000
-    retry_times: int = 2
+    retry_times: int = 3
     max_attempts_per_item: int = 2
     read_only: bool = False
+    kimi_timeout: int = 180
+    kimi_disable_thinking: bool = True
 
 
 def default_config() -> DeepArticleConfig:
@@ -79,7 +81,10 @@ def default_config() -> DeepArticleConfig:
         interval_seconds=_env_int("DEEP_INTERVAL_SECONDS", 300, minimum=30),
         budget_seconds=float(_env_int("DEEP_BUDGET_SECONDS", 300, minimum=0)),
         hard_chars=_env_int("DEEP_HARD_CHARS", 1000, minimum=200),
+        retry_times=_env_int("DEEP_RETRY_TIMES", 3, minimum=1),
         read_only=os.environ.get("READ_ONLY_WEB", "").strip().lower() in ("1", "true", "yes", "on"),
+        kimi_timeout=_env_int("MOONSHOT_TIMEOUT", 180, minimum=10),
+        kimi_disable_thinking=os.environ.get("DEEP_KIMI_DISABLE_THINKING", "1") == "1",
     )
 
 
@@ -763,13 +768,22 @@ class DeepArticleScheduler:
             report.stop_reason = "quota_exhausted"
             return False
 
-        article = self._synthesize(app, item, candidates, deadline)
-        if article is None:
-            # 生成失败要进退避（record_failure），避免每轮反复烧配额重试坏条目。
-            raise RuntimeError("深读生成失败（Kimi 重试耗尽或配额不足）")
-        validated = validate_and_renumber(article, len(candidates))
+        # 合成＋结构校验最多两轮：Kimi 偶发引用越界/敷衍输出时给一次重写机会，
+        # 仍受 deep 阶段配额与局部 deadline 约束，避免反复烧配额。
+        validated = None
+        for _ in range(2):
+            if self._stage_left() <= 0 or time.monotonic() >= deadline:
+                break
+            article = self._synthesize(app, item, candidates, deadline)
+            if article is None:
+                continue
+            validated = validate_and_renumber(article, len(candidates))
+            if validated is not None:
+                break
+            self.log(f"深读：第 {item.get('rank')} 条结构校验未过，重试合成")
         if validated is None:
-            raise RuntimeError("深读结构校验未通过（引用越界或正文过短）")
+            # 生成/校验失败要进退避（record_failure），避免每轮反复烧配额重试坏条目。
+            raise RuntimeError("深读生成或结构校验重试耗尽（引用越界或正文过短）")
         report.refs_dropped += validated["_dropped"]["refs"]
         report.sections_dropped += validated["_dropped"]["sections"]
 
@@ -845,6 +859,9 @@ class DeepArticleScheduler:
         payload = {"model": model,
                    "messages": [{"role": "user", "content": prompt}],
                    "stream": False}
+        # 写文是受约束的结构化任务，关闭思考链大幅提速（kimi-k3.1-pro 实测支持）。
+        if self.config.kimi_disable_thinking:
+            payload["thinking"] = {"type": "disabled"}
         attempts = max(1, self.config.retry_times)
         for attempt in range(1, attempts + 1):
             if time.monotonic() >= deadline or self._stage_left() <= 0:
@@ -854,15 +871,17 @@ class DeepArticleScheduler:
                 if ledger is not None and not ledger.attempt("kimi"):
                     return None
                 try:
-                    return app._chat(url, headers, payload, "深读生成(Kimi)")
+                    return app._chat(url, headers, payload, "深读生成(Kimi)",
+                                     timeout=self.config.kimi_timeout)
                 except Exception as exc:
                     msg = str(exc)
                     transient = ("429" in msg or "timeout" in msg.lower()
+                                 or "timed out" in msg.lower()
                                  or any(code in msg for code in ("500", "502", "503", "504")))
                     if not transient or attempt >= attempts:
                         self.log(f"深读：Kimi 调用失败（已达重试上限）：{exc}")
                         return None
-                    wait = min(30, 2 * (2 ** (attempt - 1)))
+                    wait = min(60, 5 * (2 ** (attempt - 1)))
                     if time.monotonic() + wait >= deadline:
                         return None
                     time.sleep(wait)
@@ -896,6 +915,7 @@ class DeepArticleScheduler:
             "",
             "硬性要求：",
             "- 每个论断必须标注来源编号 [n]，编号必须真实存在于上面素材中，不得编造新编号",
+            f"- refs 为整数数组，编号取值 1 到 {len(candidates)}，须与上面素材编号一一对应",
             "- 不得编造素材中没有的观点、数据、人名；材料不足处如实留白",
             "- 素材是搜索摘要而非全文，不得假装读过全文、不得引用摘要之外的细节",
             "- 存在对立观点时两派都要呈现；某观点只有一条支持时如实写「有答主认为」",

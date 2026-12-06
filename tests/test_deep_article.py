@@ -103,6 +103,7 @@ class FakeApp:
         self.search_delay = search_delay
         self.chat_response = chat_response if chat_response is not None else json.dumps(good_article(), ensure_ascii=False)
         self.chat_error = None
+        self.chat_script = None
         self.search_results = search_results if search_results is not None else [
             make_result(), make_result(url="https://www.zhihu.com/question/123/answer/457"),
             make_result(url="https://www.zhihu.com/question/123/answer/458"),
@@ -146,13 +147,15 @@ class FakeApp:
             time.sleep(self.search_delay)
         return list(self.search_results)
 
-    def _chat(self, url, headers, payload, label):
+    def _chat(self, url, headers, payload, label, timeout=None):
         # 配额计数由 deep_article._kimi_chat 在每次 HTTP 前 attempt("kimi") 完成，
         # 这里只模拟单次 HTTP：记录 payload、按 chat_error 抛错或返回内容。
         self.chat_calls.append(payload)
         self.last_chat_url = url
         if self.chat_error:
             raise RuntimeError(self.chat_error)
+        if self.chat_script:
+            return self.chat_script.pop(0)
         return self.chat_response
 
     def extract_json(self, text):
@@ -412,6 +415,26 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(report.stop_reason, "no_kimi_key")
         self.assertEqual(app.chat_calls, [])
         self.assertEqual(app.search_calls, [])
+
+    def test_validation_failure_resynthesizes(self):
+        app = FakeApp(self.tmp)
+        bad = good_article()
+        bad["sections"] = [{"heading": "无依据", "body": "凭空论断[99]", "refs": [99]}]
+        app.chat_script = [json.dumps(bad, ensure_ascii=False),
+                           json.dumps(good_article(), ensure_ascii=False)]
+        _, sched = self.make_scheduler(app)
+        report = sched.run_once()
+        self.assertEqual(report.published, 1)
+        self.assertEqual(len(app.chat_calls), 2)
+
+    def test_kimi_payload_disables_thinking(self):
+        app, sched = self.make_scheduler()
+        sched.run_once()
+        self.assertTrue(app.chat_calls)
+        payload = app.chat_calls[0]
+        self.assertEqual(payload["model"], "kimi-k3.1-pro")
+        self.assertEqual(payload["thinking"]["type"], "disabled")
+        self.assertIn("moonshot", app.last_chat_url)
 
     def test_dispute_first_rank_ascending(self):
         items = [

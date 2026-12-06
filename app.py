@@ -442,20 +442,20 @@ def api_web_search(query: str, count: int = WEB_SEARCH_COUNT) -> list:
 # ---------------------------------------------------------------------------
 # 大模型调用（首选知乎直答，备选通用 OpenAI 兼容接口）
 # ---------------------------------------------------------------------------
-def _http_post_json(url: str, headers: dict, payload: dict) -> dict:
+def _http_post_json(url: str, headers: dict, payload: dict, timeout: int | None = None) -> dict:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers=headers,
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT if timeout is None else timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _chat(url: str, headers: dict, payload: dict, label: str) -> str:
+def _chat(url: str, headers: dict, payload: dict, label: str, timeout: int | None = None) -> str:
     try:
-        body = _http_post_json(url, headers, payload)
+        body = _http_post_json(url, headers, payload, timeout=timeout)
     except Exception as exc:
         raise UpstreamError(f"{label} 请求失败：{exc}") from exc
     try:
