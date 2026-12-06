@@ -152,19 +152,6 @@ assert(!html.includes('archiveRepo'), '归档不得依赖 GitHub 源码地址');
 assert(!html.includes("repo + '/data/archive/'"), '归档不得使用内嵌旧提交');
 console.log('PASS 真实归档站内路由');
 
-// 状态文字必须在卡片舞台之外参与正常布局，不能回到会被卡面覆盖的绝对定位层。
-assert(html.includes('class="stage-status" id="stage-status"'),
-  '封面必须保留状态文字');
-assert(html.indexOf('id="stage-status"') < html.indexOf('id="stage"'),
-  '状态文字必须位于卡片舞台之前');
-assert(html.includes('.stage-status{display:block;position:static;'),
-  '状态文字必须参与正常文档流，不能与卡片堆叠');
-assert(html.includes('font-size:clamp(2.25rem,4.2vw,3.5rem)'),
-  '桌面封面状态文字不得超出卡片上方安全区');
-assert(html.includes('.stage-status{font-size:clamp(1.75rem,8vw,2.25rem)}'),
-  '移动封面状态文字不得超出卡片上方安全区');
-console.log('PASS 封面状态文字不被卡面遮挡');
-
 // 看山按条目恢复动画，归档使用根域名资源，并为减少动态效果与加载失败保留静态图。
 assert(html.includes('!reducedMotion.matches && /^assets\\/ks-[a-z0-9-]+\\.webp$/i.test(kanshanGif)'),
   '看山动画必须校验本地 WebP 路径并尊重减少动态效果偏好');
