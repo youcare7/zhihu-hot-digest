@@ -69,7 +69,14 @@ _TEMPLATES_BY_SCENE: dict[str, tuple[tuple[str, str], ...]] = {
 
 
 def templates_for(scene: str) -> tuple[tuple[str, str], ...]:
-    return _TEMPLATES_BY_SCENE.get(scene, _TEMPLATES)
+    return _TEMPLATES_BY_SCENE.get(scene, _TEMPLATES) + _RETRO_TEMPLATES
+
+
+# 实体回顾族（2 词）：命中「上次爆火/历年回顾」这类同实体历史复发事件。
+# 代价控制：每场景 4+2=6 查询/条，单轮过闸 5 条＝30 attempt（日帽 50 够 1.6 轮）。
+_RETRO_TEMPLATES: tuple[tuple[str, str], ...] = (
+    ("上次 爆火", "up"), ("历年 回顾", "milestone"),
+)
 
 
 def extract_occurrence(text: str) -> tuple[str, str, str] | None:
@@ -446,7 +453,7 @@ class HistoryScheduler:
                 break
             try:
                 with self._stage_ctx():
-                    for r in app.api_search(f"{core} {suffix}", 8, archive=False):
+                    for r in app.api_search(f"{core} {suffix}", 6, archive=False):
                         raw.append((r, tkind))
             except Exception as exc:
                 self.log(f"历史轴：搜索失败（{core} {suffix}）：{exc}")

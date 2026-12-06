@@ -289,13 +289,13 @@ class HistoryTimelineTest(unittest.TestCase):
         self.assertEqual(kind2, "finance")
 
     def test_templates_per_scene_keep_rule_kind(self):
-        self.assertEqual(ht.templates_for("finance"), ht._TEMPLATES)
         self.assertEqual(ht.templates_for("finance")[0][1], "up")
-        for scene in ("tech", "ent", "sports", "health"):
+        for scene in ("finance", "tech", "ent", "sports", "health"):
             tpls = ht.templates_for(scene)
-            self.assertEqual(len(tpls), 4)
+            self.assertEqual(len(tpls), 6)  # 4 事件族 + 2 回顾族
             self.assertTrue(all(k in ("up", "down", "policy", "milestone") for _, k in tpls))
-        self.assertEqual(ht.templates_for("unknown"), ht._TEMPLATES)
+            self.assertEqual(tpls[-2:], ht._RETRO_TEMPLATES)
+        self.assertEqual(ht.templates_for("unknown"), ht.templates_for("finance"))
 
     def test_structure_entity_match_ignores_spaces(self):
         app, _, _ = self._fake_app()
