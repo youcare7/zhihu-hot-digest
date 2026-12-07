@@ -74,4 +74,4 @@ python scripts/audit_gap_quality.py                                      # gap �
 ```
 
 > `data/baseline_insight_v2.json` 是人工归类预览基线，**不是运行时产物**，不能用它跑 `smoke_check.py`。
-> 评审期运维见 [ops.md](ops.md) 与 [archive/值班卡_评审期运维_2026-11-17.md](archive/值班卡_评审期运维_2026-11-17.md)。
+> 评审期部署、缓存恢复、配额处理与排障见 [ops.md](ops.md)。

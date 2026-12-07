@@ -2,7 +2,7 @@
 # 项目：知乎黑客松 S3 · 热榜深潜简报 (Zhihu Hot Digest)
 
 所有在本代码库中作业的智能体（Antigravity、Cursor、Copilot 等）必须严格遵守以下工程规范与红线。
-详细指导请参见：[.github/copilot-instructions.md](.github/copilot-instructions.md)。
+本文件为协作约束的单一事实来源；[.github/copilot-instructions.md](.github/copilot-instructions.md) 仅保留工具入口与验证命令。若历史文档与当前代码契约不一致，以本文件和当前代码契约为准。
 
 ---
 

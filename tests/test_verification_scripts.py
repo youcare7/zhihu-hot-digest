@@ -209,6 +209,35 @@ class TestVerificationScripts(unittest.TestCase):
             server.server_close()
             thread.join(2)
 
+    def test_markdown_local_links_exist(self):
+        """公开文档不得链接已经移出仓库的历史资料。"""
+        import re
+        from urllib.parse import unquote
+
+        pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+        broken = []
+        for doc in ROOT.rglob("*.md"):
+            for line_number, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
+                for match in pattern.finditer(line):
+                    target = match.group(1).strip()
+                    if target.startswith("<") and ">" in target:
+                        target = target[1:target.index(">")]
+                    else:
+                        target = target.split()[0]
+                    if not target or target.startswith(("#", "http://", "https://", "mailto:")):
+                        continue
+                    target = unquote(target.split("#", 1)[0])
+                    resolved = (doc.parent / target).resolve()
+                    try:
+                        resolved.relative_to(ROOT)
+                    except ValueError:
+                        exists = False
+                    else:
+                        exists = resolved.exists()
+                    if not exists:
+                        broken.append(f"{doc.relative_to(ROOT)}:{line_number} -> {target}")
+        self.assertEqual([], broken, "失效的 Markdown 本地链接：\n" + "\n".join(broken))
+
 
 if __name__ == "__main__":
     unittest.main()
