@@ -1,10 +1,12 @@
 # 热榜深潜
 
+[![CI](https://github.com/youcare7/zhihu-hot-digest/actions/workflows/test.yml/badge.svg)](https://github.com/youcare7/zhihu-hot-digest/actions/workflows/test.yml)
+
 >翻卡识热点
 
 把知乎热榜做成可以翻阅的热点卡片。浅读看标题和一句判断，深读看讨论背景、双方观点和原回答。想知道前几天在讨论什么，可以翻开合订本，按日期读回去。
 
-[在线体验](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/) · [合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive) · [前端设计 HTML](./前端设计/frontend-swiss-cards.html)
+[在线体验](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/) · [合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive) · [宣传视频](https://github.com/youcare7/zhihu-hot-digest/releases/download/showcase-media/zhihu-hot-digest-promo.mp4)
 
 ![桌面首页，热点标题与简短判断在左，编号卡片与翻页按钮在右](./docs/images/readme-card-desktop.png)
 
@@ -92,7 +94,7 @@ flowchart LR
 
 ### 预览前端
 
-用浏览器直接打开 `前端设计/frontend-swiss-cards.html`，即可体验配有示例数据的单页。也可以在仓库根目录用 Node.js 20 启动应用前端预览。
+在仓库根目录用 Node.js 20 启动应用前端预览。
 
 ```bash
 npm run dev
@@ -121,7 +123,6 @@ MOCK_MODE=1 python app.py
 
 | 目录 | 内容 |
 | --- | --- |
-| [`前端设计/`](./前端设计/) | 独立可打开的前端设计与交互预览 |
 | [`demo/`](./demo/) | 应用使用的前端入口与本地预览数据 |
 | [`backend/`](./backend/)、[`core/`](./core/)、[`storage/`](./storage/) | 富化与配额、知乎客户端、文件存储 |
 | [`jobs/`](./jobs/)、[`scripts/`](./scripts/)、[`data/`](./data/) | 生成、归档和运维脚本，以及简报数据 |
@@ -157,6 +158,5 @@ node --test cloudfunctions/zhihu-digest-sync/test.js cloudfunctions/zhihu-digest
 | [第二期数据库设计](./database-phase2/README.md) | 搜索归档、主题时间轴接口与审核契约 |
 | [后端变更与联调交接](./docs/后端变更与联调交接_2026-12-05至2026-12-06.md) | 数据库、向量能力、真实模型验收、部署状态与前端接入说明 |
 | [合订本架构](./docs/topic_timeline_architecture.md) | 原有静态合订本设计与历史说明 |
-| [开发与交接记录](./docs/handoff/) | 历史实施与验收记录 |
 
 代码按 [MIT 许可证](./LICENSE) 发布。内容来源和判断依据见各条简报中的原文入口。

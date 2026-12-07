@@ -40,3 +40,7 @@ deploy/
 cloudbaserc.json
 scripts/mock_page*.png
 dumps/
+
+# 本地 AI 草稿目录，不入仓
+draft_*/
+
