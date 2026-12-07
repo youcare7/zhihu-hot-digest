@@ -741,6 +741,8 @@ class DeepArticleScheduler:
 
         deadline = time.monotonic() + self.config.budget_seconds
         agg_stats: dict[str, int] = {}
+        # 每轮重置提供方熔断标志：新的一天/新一轮允许再探一次活。
+        self._provider_suspended = False
 
         for item in candidates_items:
             if self.config.budget_seconds and time.monotonic() >= deadline:
@@ -749,6 +751,10 @@ class DeepArticleScheduler:
             # 前置熔断：配额耗尽立即停，不再空烧后续话题的知乎搜索配额
             if self._stage_left() <= 0:
                 report.stop_reason = "quota_exhausted"
+                break
+            # 提供方组织级停用/欠费：重试必败，立即整轮停手保住剩余预算
+            if getattr(self, "_provider_suspended", False):
+                report.stop_reason = "provider_suspended"
                 break
             if item.get("deep_article"):
                 continue
@@ -933,6 +939,8 @@ class DeepArticleScheduler:
         if self.config.kimi_disable_thinking:
             payload["thinking"] = {"type": "disabled"}
         attempts = max(1, self.config.retry_times)
+        if getattr(self, "_provider_suspended", False):
+            return None
         for attempt in range(1, attempts + 1):
             if time.monotonic() >= deadline or self._stage_left() <= 0:
                 return None
@@ -950,6 +958,13 @@ class DeepArticleScheduler:
                                      timeout=timeout)
                 except Exception as exc:
                     msg = str(exc)
+                    low = msg.lower()
+                    # 组织级停用/余额不足属于"重试必败"：不重试、不烧预算，
+                    # 置熔断标志让本轮后续话题直接跳过（stop_reason=provider_suspended）。
+                    if "suspended" in low or "insufficient balance" in low:
+                        self._provider_suspended = True
+                        self.log(f"深读：Kimi 提供方停用/欠费，熔断本轮剩余调用：{exc}")
+                        return None
                     transient = ("429" in msg or "timeout" in msg.lower()
                                  or "timed out" in msg.lower()
                                  or any(code in msg for code in ("500", "502", "503", "504")))
