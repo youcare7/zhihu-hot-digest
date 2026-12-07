@@ -2,15 +2,27 @@ name: Daily hot topic archive
 
 on:
   schedule:
-    - cron: '0 14 * * *'
+    # 北京时间 09:37 / 22:23；两班归档同一北京日期，降低单班漏跑风险。
+    - cron: '37 1 * * *'
+    - cron: '23 14 * * *'
   workflow_dispatch:
+    inputs:
+      date:
+        description: "归档日期（YYYY-MM-DD，留空为北京时间今天）"
+        required: false
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: daily-hot-topic-archive
+  cancel-in-progress: false
+
 jobs:
   archive:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,11 +34,21 @@ jobs:
       - name: Pull live brief and build daily archive
         env:
           PYTHONDONTWRITEBYTECODE: "1"
+          REQUESTED_DATE: ${{ inputs.date }}
           # 公开共享 JSON（由离线定时任务生成并上传到 CloudBase 云存储），Actions 只读、不持有生成密钥。
           DIGEST_REMOTE_BASE_URL: "https://genuine-dove-d8gywlbm2e6dbc1b8.api.tcloudbasegateway.com/v1/storages/object/public/zhihu-digest-data"
         run: |
           TODAY=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          if [ -n "${REQUESTED_DATE}" ]; then
+            if ! printf '%s\n' "${REQUESTED_DATE}" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' ||
+               [ "$(date -d "${REQUESTED_DATE}" +%F 2>/dev/null)" != "${REQUESTED_DATE}" ]; then
+              echo "归档日期无效：${REQUESTED_DATE}，应为真实存在的 YYYY-MM-DD 日期" >&2
+              exit 1
+            fi
+            TODAY=${REQUESTED_DATE}
+          fi
           echo "归档目标日期（北京时间）：${TODAY}"
+          echo "ARCHIVE_DATE=${TODAY}" >> "$GITHUB_ENV"
           # 只读取共享的当日简报 JSON；Actions 不持有生成密钥，也不消耗上游配额。
           python scripts/daily_archive.py --date "${TODAY}" \
             --from-json-url "${DIGEST_REMOTE_BASE_URL}/digest/brief_${TODAY}.json" \
@@ -43,7 +65,7 @@ jobs:
             fi
           done
           if ! git diff --cached --quiet; then
-            git commit -m "chore(archive): daily hot digest archive $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+            git commit -m "chore(archive): daily hot digest archive ${ARCHIVE_DATE}"
             git pull --rebase origin main
             git push origin main
           else

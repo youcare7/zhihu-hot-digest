@@ -137,6 +137,16 @@ class TestActionsArchive(AppStateTestCase):
         self.assertIn("python scripts/daily_archive.py --date \"${TODAY}\"", workflow)
         self.assertIn('--from-json-url "${DIGEST_REMOTE_BASE_URL}/digest/brief_${TODAY}.json"', workflow)
         self.assertIn("DIGEST_REMOTE_BASE_URL", workflow)
+        for cron in ("- cron: '37 1 * * *'", "- cron: '23 14 * * *'"):
+            self.assertIn(cron, workflow)
+        self.assertIn("REQUESTED_DATE: ${{ inputs.date }}", workflow)
+        self.assertIn("grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'", workflow)
+        self.assertIn('[ "$(date -d "${REQUESTED_DATE}" +%F 2>/dev/null)" != "${REQUESTED_DATE}" ]', workflow)
+        self.assertIn('echo "ARCHIVE_DATE=${TODAY}" >> "$GITHUB_ENV"', workflow)
+        self.assertIn('git commit -m "chore(archive): daily hot digest archive ${ARCHIVE_DATE}"', workflow)
+        self.assertIn("group: daily-hot-topic-archive", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+        self.assertIn("timeout-minutes: 15", workflow)
         for forbidden in ("secrets.", "QUOTA_WEB_SEARCH_DAILY", "INCREMENTAL_REFRESH", "GEN_BUDGET_SECONDS"):
             self.assertNotIn(forbidden, workflow)
 
