@@ -3269,7 +3269,7 @@ function v2TimelinePage() {
       const original = safeZhihuLink(topic.discussion?.url);
       if (original) {
         const link = element('a', 'timeline-topic-original', '查看知乎原帖 ↗');
-        link.href = original.href;
+        link.href = original;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         card.append(link);

@@ -21,6 +21,8 @@ assert(!html.includes('id="reader-pages"'), '当前卡片架构不应回退到�
 assert(!html.includes('独立分页测试版'), '正式版本不得保留测试版提示');
 assert(!html.includes('>守卫</'), '导航不得继续使用难懂的“守卫”名称');
 assert(html.includes('function updateIssueContext()'), '归档上下文修复不得丢失');
+assert(html.includes('link.href = original;'), '时间轴原帖必须使用 safeZhihuLink 返回的安全 URL 字符串');
+assert(!html.includes('link.href = original.href'), 'safeZhihuLink 返回字符串，不得拼接成 /undefined');
 
 const oneCard = html.match(/function oneCard\(direction\) \{[\s\S]*?\n\}/);
 assert(oneCard, '找不到单卡切换函数');
