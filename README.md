@@ -6,7 +6,7 @@
 
 把知乎热榜做成可以翻阅的热点卡片。浅读看标题和一句判断，深读看讨论背景、双方观点和原回答。想知道前几天在讨论什么，可以翻开合订本，按日期读回去。
 
-[在线体验](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/) · [合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive) · [宣传视频](https://github.com/youcare7/zhihu-hot-digest/releases/download/showcase-media/zhihu-hot-digest-promo.mp4)
+[在线体验](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/) · [合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive) · [宣传视频](https://github.com/youcare7/zhihu-hot-digest/releases/download/showcase-media/zhihu-hot-digest-promo.mp4) · [测试文档](./docs/testing.md) · [运维手册](./docs/ops.md)
 
 ![桌面首页，热点标题与简短判断在左，编号卡片与翻页按钮在右](./docs/images/readme-card-desktop.png)
 
@@ -21,7 +21,7 @@ flowchart LR
     class A,B,C,D action;
 ```
 
-以前端演示里的「原味鸡为何传下架？」为例。卡片先把问题摆出来：传闻和出餐效率、成本有关，还是与限时话题策略有关？打开深读，可以看到两种解释各自依据什么，以及还缺哪些资料，例如品牌方是否公开过销量、成本和菜单计划。
+以演示条目「原味鸡为何传下架？」为例。卡片先把问题摆出来：传闻和出餐效率、成本有关，还是与限时话题策略有关？打开深读，可以看到两种解释各自依据什么，以及还缺哪些资料，例如品牌方是否公开过销量、成本和菜单计划。
 
 手机可以左右拖动卡组，桌面也可用方向键。「今日目录」可直接跳到一条热点。「合订本」按日期打开往期简报，「每周回顾」汇总近期讨论状态与争议话题。
 
@@ -47,7 +47,7 @@ flowchart LR
 
 <img src="./docs/images/readme-deep-read-mobile.png" width="375" alt="手机深读页，双方观点向下排列，各自带有原文出处">
 
-<sub>两张截图使用同一期前端设计演示数据。</sub>
+<sub>两张截图使用同一期演示数据。</sub>
 
 ## 一张热点卡片如何生成
 
@@ -57,7 +57,7 @@ flowchart LR
     B --> C["知乎直答生成结构化解读"]
     C --> D["校验状态、观点与候选出处"]
     D --> E["写入当日简报 JSON"]
-    classDef data fill:#edf2ff,stroke:#173bd7,color:#102a9f;
+    classDef data fill:#eff3ff,stroke:#173bd7,color:#102a9f;
     class E data;
 ```
 
@@ -94,7 +94,7 @@ flowchart LR
 
 ### 预览前端
 
-在仓库根目录用 Node.js 20 启动应用前端预览。
+在仓库根目录使用 Node.js 20 启动本地前端预览：
 
 ```bash
 npm run dev
@@ -123,9 +123,10 @@ MOCK_MODE=1 python app.py
 
 | 目录 | 内容 |
 | --- | --- |
-| [`demo/`](./demo/) | 应用使用的前端入口与本地预览数据 |
-| [`backend/`](./backend/)、[`core/`](./core/)、[`storage/`](./storage/) | 富化与配额、知乎客户端、文件存储 |
-| [`jobs/`](./jobs/)、[`scripts/`](./scripts/)、[`data/`](./data/) | 生成、归档和运维脚本，以及简报数据 |
+| [`demo/`](./demo/) | 应用前端入口、静态资源与本地预览数据 |
+| [`backend/`](./backend/)、[`core/`](./core/)、[`storage/`](./storage/) | 富化调度、配额账本、知乎客户端与文件存储 |
+| [`jobs/`](./jobs/)、[`scripts/`](./scripts/)、[`data/`](./data/) | 离线生成、归档运维脚本与每日简报归档 |
+| [`cloudfunctions/`](./cloudfunctions/)、[`database-phase1/`](./database-phase1/)、[`database-phase2/`](./database-phase2/) | 云端定时触发、镜像同步与 PostgreSQL 迁移脚本 |
 | [`tests/`](./tests/) | 前后端检查与回归测试 |
 
 ## 数据归档与审核时间轴
@@ -137,7 +138,7 @@ MOCK_MODE=1 python app.py
 
 ## 测试与验收
 
-测试规模：**54 个 Python 测试文件（逐文件独立运行）+ 15 项数据库配套检查 + 前端行为测试 + 两个云函数测试**。本地核心检查：
+测试规模：**62 个 Python 测试文件（逐文件独立运行）+ 15 项数据库配套检查 + 前端行为测试 + 两个云函数测试**。本地核心检查：
 
 ```bash
 for f in tests/test_*.py; do python "$f" || echo "FAIL $f"; done
@@ -147,16 +148,16 @@ npm run test:frontend
 node --test cloudfunctions/zhihu-digest-sync/test.js cloudfunctions/zhihu-digest-mirror-sync/test.js
 ```
 
-测试说明见[测试文档](./docs/testing.md)。生产部署另需执行 `python scripts/verify_live.py`，检查真实公开站点的 19 项契约，包括逐条深读、独立时间轴入口与终审主题接口。
+测试说明见[测试文档](./docs/testing.md)。生产部署另需执行 `python scripts/verify_live.py`，检查真实公开站点的 13 项契约。
 
 ## 文档
 
 | 文档 | 内容 |
 | --- | --- |
+| [测试文档](./docs/testing.md) | 本地测试、持续集成与线上验证说明 |
 | [运维手册](./docs/ops.md) | 部署、环境变量、缓存、数据库开关与排障 |
 | [第一期数据库设计](./database-phase1/README.md) | 运行审计、候选、上传与镜像验证 |
 | [第二期数据库设计](./database-phase2/README.md) | 搜索归档、主题时间轴接口与审核契约 |
-| [后端变更与联调交接](./docs/后端变更与联调交接_2026-12-05至2026-12-06.md) | 数据库、向量能力、真实模型验收、部署状态与前端接入说明 |
-| [合订本架构](./docs/topic_timeline_architecture.md) | 原有静态合订本设计与历史说明 |
+| [合订本架构](./docs/topic_timeline_architecture.md) | 静态合订本设计与归档索引说明 |
 
 代码按 [MIT 许可证](./LICENSE) 发布。内容来源和判断依据见各条简报中的原文入口。
