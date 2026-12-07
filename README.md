@@ -169,10 +169,12 @@ node --test cloudfunctions/zhihu-digest-sync/test.js cloudfunctions/zhihu-digest
 
 | 文档 | 内容 |
 | --- | --- |
+| [产品说明计划书](./docs/产品说明计划书_v2.7修订版.md) | 产品定位、实现边界与固定基线复算 |
+| [用户调研报告](./docs/research/survey-report-2026-12.html) | 27 份探索性反馈、样本边界与改进方向 |
 | [测试文档](./docs/testing.md) | 本地测试、持续集成与线上验证说明 |
 | [运维手册](./docs/ops.md) | 部署、环境变量、缓存、数据库开关与排障 |
 | [第一期数据库设计](./database-phase1/README.md) | 运行审计、候选、上传与镜像验证 |
 | [第二期数据库设计](./database-phase2/README.md) | 搜索归档、主题时间轴接口与审核契约 |
-| [合订本架构](./docs/topic_timeline_architecture.md) | 静态合订本设计与归档索引说明 |
+| [浏览器插件](./extension/README.md) | 知乎热榜求真印章的安装与离线数据更新 |
 
 代码按 [MIT 许可证](./LICENSE) 发布。内容来源和判断依据见各条简报中的原文入口。

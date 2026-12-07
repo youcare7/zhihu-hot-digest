@@ -44,9 +44,10 @@ dumps/
 # 本地 AI 草稿目录，不入仓
 draft_*/
 
-# 防返潮：备份稿、二进制文档与大媒体一律不入库（宣传素材走 Releases）
+# 防返潮：备份稿、二进制文档与比赛宣传素材不入库（宣传素材走 Releases）
 *.backup*.md
 *.docx
+docs/images/hackathon-*
 docs/images/*.mp4
 docs/images/*.gif
 
