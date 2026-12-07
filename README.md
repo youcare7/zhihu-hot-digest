@@ -146,7 +146,7 @@ npm run test:frontend
 node --test cloudfunctions/zhihu-digest-sync/test.js cloudfunctions/zhihu-digest-mirror-sync/test.js
 ```
 
-测试说明见[测试文档](./docs/testing.md)。生产部署另需执行 `python scripts/verify_live.py`，检查真实公开站点的 13 项契约。
+测试说明见[测试文档](./docs/testing.md)。生产部署另需执行 `python scripts/verify_live.py`，检查真实公开站点的 19 项契约，包括逐条深读、独立时间轴入口与终审主题接口。
 
 ## 文档
 

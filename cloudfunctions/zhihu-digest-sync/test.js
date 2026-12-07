@@ -84,3 +84,38 @@ test("深读上传仅接受启用后的完整合法产物键", () => {
   assert.throws(() => deepReadFiles({ enabled: true, artifacts: [{ key: "../secret", payload: {} }] }), /不合法/);
   assert.throws(() => deepReadFiles({ enabled: true, artifacts: [artifacts[0], artifacts[0]] }), /重复/);
 });
+
+test("同一热点不得被无深读候选覆盖，且在上传前整批拦截", async () => {
+  const { guardDeepArticleSnapshot } = require("./index")._private;
+  const previous = {
+    date: brief.date,
+    items: [{ rank: 1, question_url: "https://www.zhihu.com/question/123", title: "热点",
+      deep_article: { sections: [{ body: "已审核正文" }] } }],
+  };
+  // 追踪参数与名次变化不得让同一问题绕过防退化匹配。
+  const candidate = { date: brief.date, items: [{ rank: 9,
+    question_url: "https://www.zhihu.com/question/123?utm_source=share", title: "热点" }] };
+  const bucket = { getPublicUrl: () => ({ data: { publicUrl: "https://example.test/digest/current.json" } }) };
+  await assert.rejects(guardDeepArticleSnapshot(bucket, candidate, async () => ({
+    status: 200, ok: true, json: async () => previous,
+  })), /1 条热点由有深读退化为无深读/);
+});
+
+test("深读防退化允许跨日发布、完整更新与首次发布", async () => {
+  const { guardDeepArticleSnapshot } = require("./index")._private;
+  const bucket = { getPublicUrl: () => ({ data: { publicUrl: "https://example.test/digest/current.json" } }) };
+  const previous = {
+    date: "2026-12-06",
+    items: [{ question_url: "https://www.zhihu.com/question/q1", deep_article: { sections: [{}] } }],
+  };
+  assert.deepEqual(await guardDeepArticleSnapshot(bucket, brief, async () => ({
+    status: 200, ok: true, json: async () => previous,
+  })), { checked: true, regressions: 0 });
+  const complete = { ...brief, items: [{ ...previous.items[0], deep_article: { sections: [{ body: "新正文" }] } }] };
+  assert.deepEqual(await guardDeepArticleSnapshot(bucket, complete, async () => ({
+    status: 200, ok: true, json: async () => ({ ...previous, date: brief.date }),
+  })), { checked: true, regressions: 0 });
+  assert.deepEqual(await guardDeepArticleSnapshot(bucket, brief, async () => ({
+    status: 404, ok: false,
+  })), { checked: false, regressions: 0 });
+});

@@ -751,7 +751,7 @@ class WiringAndQuotaDefaultTest(unittest.TestCase):
                 "'reuse_has_deep':'deep_article' in app._REUSE_ENRICH_FIELDS,"
                 "'archive_has_deep':'deep_article' in app.ARCHIVE_FIELDS}))")
         proc = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), env=env,
-                              capture_output=True, text=True, timeout=120)
+                              capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
         return json.loads(proc.stdout.strip().splitlines()[-1])
 

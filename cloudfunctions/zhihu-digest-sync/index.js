@@ -157,6 +157,48 @@ function deepReadFiles(deepRead) {
   });
 }
 
+function hasDeepArticle(item) {
+  return Array.isArray(item?.deep_article?.sections) && item.deep_article.sections.length > 0;
+}
+
+function briefItemKey(item) {
+  if (!item || typeof item !== "object") return "";
+  const url = String(item.question_url || "").trim();
+  const matched = url.match(/\/question\/(\d+)/);
+  const questionId = String(item.question_id || (matched && matched[1]) || "").trim();
+  if (questionId) return `q:${questionId}`;
+  if (url) return `u:${url}`;
+  return `t:${String(item.title || "").trim().replace(/\s+/g, "").toLowerCase()}`;
+}
+
+function deepArticleRegressions(previous, candidate) {
+  if (!previous || previous.date !== candidate.date || !Array.isArray(previous.items) || !Array.isArray(candidate.items)) {
+    return [];
+  }
+  const published = new Map(previous.items.filter(hasDeepArticle).map(item => [briefItemKey(item), item]));
+  return candidate.items.filter(item => published.has(briefItemKey(item)) && !hasDeepArticle(item));
+}
+
+async function guardDeepArticleSnapshot(bucket, brief, fetchImpl = fetch) {
+  // 先读完整快照再上传任何当日对象，避免 brief_日期.json 与 current.json 一起退化。
+  const publicUrl = bucket.getPublicUrl("digest/current.json");
+  const url = publicUrl && publicUrl.data && publicUrl.data.publicUrl;
+  if (!url) throw new Error("无法取得 current.json 公开地址，拒绝覆盖共享简报");
+  const response = await fetchImpl(url, {
+    headers: { "Cache-Control": "no-cache" }, cache: "no-store",
+    signal: AbortSignal.timeout(30000),
+  });
+  if (response.status === 404) return { checked: false, regressions: 0 };
+  if (!response.ok) throw new Error(`无法核验现有 current.json（HTTP ${response.status}），拒绝覆盖共享简报`);
+  const previous = await response.json();
+  const regressions = deepArticleRegressions(previous, brief);
+  if (regressions.length) {
+    const titles = regressions.slice(0, 3).map(item => String(item.title || briefItemKey(item))).join("；");
+    throw new Error(`检测到 ${regressions.length} 条热点由有深读退化为无深读，拒绝覆盖共享快照：${titles}`);
+  }
+  return { checked: true, regressions: 0 };
+}
+
 exports.main = async (event) => {
   if (!serviceBase || !jobToken || !envId || !storageKey) {
     throw new Error("缺少 DIGEST_SERVICE_URL / DIGEST_JOB_TOKEN / CLOUDBASE_ENV_ID / CLOUDBASE_STORAGE_KEY");
@@ -188,6 +230,7 @@ exports.main = async (event) => {
 
   const app = cloudbase.init({ env: envId, accessKey: storageKey });
   const bucket = app.storage.from(bucketId);
+  await guardDeepArticleSnapshot(bucket, brief);
   const files = [
     [`digest/brief_${brief.date}.json`, brief],
     ["digest/current.json", brief],
@@ -233,4 +276,7 @@ exports.main = async (event) => {
   };
 };
 
-exports._private = { canonicalJsonText, contentSha256, uploadFilesWithReports, publicationStateSummary, deepReadFiles };
+exports._private = {
+  canonicalJsonText, contentSha256, uploadFilesWithReports, publicationStateSummary, deepReadFiles,
+  guardDeepArticleSnapshot, deepArticleRegressions,
+};

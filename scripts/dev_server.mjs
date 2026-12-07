@@ -76,6 +76,16 @@ const server = http.createServer(async (request, response) => {
       else send(response, 'window.DEEP_READ_TIMELINE_DATA = ' + safeJson(data) + ';', contentTypes['.js']);
       return;
     }
+    const topicRoute = pathname.match(/^\/deep-read\/([A-Za-z0-9._-]{1,128})\.json$/);
+    if (topicRoute) {
+      try {
+        const topic = JSON.parse(await readFile(path.join(projectRoot, 'data', 'deep_read', topicRoute[1] + '.json'), 'utf8'));
+        send(response, safeJson(topic), contentTypes['.json']);
+      } catch {
+        send(response, 'Not Found', undefined, 404);
+      }
+      return;
+    }
     const archiveRoute = pathname.match(/^\/archive\/(\d{4}-\d{2}-\d{2})\/(|data\.js|timeline\.js)$/);
     if (archiveRoute) {
       const [, issueDate, asset] = archiveRoute;

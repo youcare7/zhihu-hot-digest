@@ -11,7 +11,10 @@
                    不得含「仅为 Flask」
     GET /data.js   必须含 digest 对象，且 total == len(items) == dispute+consensus+verify
                    每条必须含 type；dispute 必须恰好 2 个 sides；非 dispute 不得有 sides
+                   每条 deep_article.sections 必须非空，每节含 heading/body
                    source=fallback 只代表服务存活，明确判为“内容未就绪”，不误报版本回退
+    GET /deep-read/timeline.json  必须为 v1，topic_count 与 topics 一致且含终审通过主题
+    首页必须含独立时间轴导航、路由、加载器及深读底部折叠，共 19 项。
 
 退出码：0 = 全过；1 = 有不合格项或内容未就绪；2 = 网络/解析失败。
 """
@@ -76,6 +79,9 @@ def main():
     check("含 AI 内容披露", "unslop" in html or "AI 整理内容仅供参考" in html)
     check("不含「仅为 Flask」（旧版页脚）", "仅为 Flask" not in html)
     check("含三态渲染逻辑", any(marker in html for marker in ("TYPE_LABEL", ".sides", "stateNames")))
+    check("含独立时间轴页面与导航入口", 'href="#timeline"' in html and 'id="timeline"' in html)
+    check("时间轴路由与加载器已接线", "'timeline'" in html and "function v2TimelinePage()" in html)
+    check("深读渲染与底部折叠已接线", "function renderDeepArticle(story)" in html and "deep-article-fold" in html)
     print(f"  前端字符数：{len(html)}")
 
     # ---------- GET /data.js ----------
@@ -191,6 +197,68 @@ def main():
               "；".join(lies[:4]) if lies else "全部与 claim_counts 一致")
         if lies:
             print("     ↑ 后端确定性文案在说谎：文案写死了类别，未按实际计数生成")
+
+    # ---------- 深读与审核时间轴发布契约 ----------
+    print("\n[5] 深读与审核时间轴")
+    deep_errors = []
+    for index, item in enumerate(items, 1):
+        rank = item.get("rank", index) if isinstance(item, dict) else index
+        article = item.get("deep_article") if isinstance(item, dict) else None
+        sections = article.get("sections") if isinstance(article, dict) else None
+        if not isinstance(sections, list) or not sections:
+            deep_errors.append(f"#{rank} 深读章节为空")
+            continue
+        for section in sections:
+            if not isinstance(section, dict) or not str(section.get("heading") or "").strip() \
+                    or not str(section.get("body") or "").strip():
+                deep_errors.append(f"#{rank} 深读章节缺 heading/body")
+                break
+    check("每条热点均有完整深读章节", bool(items) and not deep_errors, "；".join(deep_errors[:6]))
+
+    try:
+        code, raw = fetch(base + "/deep-read/timeline.json")
+    except Exception as e:  # noqa: BLE001
+        print(f"  时间轴请求失败：{e}")
+        return 2
+    try:
+        timeline = json.loads(raw)
+    except Exception as e:  # noqa: BLE001
+        check("时间轴 JSON 可解析", False, str(e)[:80])
+        return 2
+    topics = timeline.get("topics") if isinstance(timeline, dict) else None
+    check(
+        "时间轴接口 HTTP 200 且为 v1",
+        code == 200 and isinstance(timeline, dict)
+        and timeline.get("schema_version") == "deep_read_timeline.v1"
+        and isinstance(topics, list),
+        f"status={code} topic_count={timeline.get('topic_count') if isinstance(timeline, dict) else None}",
+    )
+    approved = []
+    for topic in topics or []:
+        if not isinstance(topic, dict):
+            continue
+        review = (topic.get("provenance") or {}).get("final_review") or {}
+        acceptance_only = any(
+            ingest.get("acceptance_only")
+            for ingest in (topic.get("provenance") or {}).get("search_ingests") or []
+            if isinstance(ingest, dict)
+        )
+        if (
+            topic.get("schema_version") == "deep_read.v1"
+            and topic.get("topic_key")
+            and topic.get("topic_key") == (topic.get("topic") or {}).get("topic_key")
+            and review.get("decision") == "pass"
+            and review.get("issues") == []
+            and review.get("reviewed_at")
+            and not acceptance_only
+            and (topic.get("index_only") is True or topic.get("events"))
+        ):
+            approved.append(topic.get("topic_key"))
+    check(
+        "时间轴含可展示的终审主题",
+        isinstance(topics, list) and timeline.get("topic_count") == len(topics) and bool(approved),
+        f"终审通过={len(approved)}",
+    )
 
     # ---------- 汇总 ----------
     passed = sum(1 for _, ok, _ in results if ok)

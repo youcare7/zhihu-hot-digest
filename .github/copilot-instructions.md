@@ -54,7 +54,7 @@
    - `python tests/test_engineering_hardening.py`（43 项工程加固）
    - `python tests/test_timeline_integration.py`（31 项时间轴集成）
    - `python -m unittest discover tests`（全部 16 个测试脚本 ExitCode 0）
-   - `python scripts/verify_live.py`（13/13 官方线上验收契约）
+   - `python scripts/verify_live.py`（19/19 官方线上验收契约，含深读数据与独立时间轴路由）
 
 ---
 

@@ -746,6 +746,13 @@ dialog#detail::backdrop{background:#24212c40;backdrop-filter:blur(11px) saturate
 .v2-synthesis-copy p{margin:0;white-space:pre-wrap}
 .v2-synthesis-empty{color:var(--muted);font-size:.92rem}
 .v2-timeline{--v2-line:color-mix(in srgb,var(--accent-ink) 44%,var(--paper));--v2-branch-ink:color-mix(in srgb,var(--accent-ink) 76%,var(--paper));margin-block:36px 40px}
+.timeline-page>.section-head{margin-bottom:12px}
+.v2-timeline-intro{max-width:70ch;color:var(--muted)}
+.timeline-topics{display:grid;gap:22px;margin-top:24px}
+.timeline-topics>.v2-timeline{margin:0;padding:clamp(16px,2.7vw,26px);border:1px solid var(--card-rule);border-radius:12px;background:var(--paper)}
+.timeline-topics>.v2-timeline>h3{margin:0 0 12px;color:var(--accent-ink);font-size:clamp(1.18rem,2.2vw,1.56rem);line-height:1.4}
+.timeline-topic-summary{max-width:72ch;margin:0 0 12px;color:var(--muted);white-space:pre-wrap}
+.timeline-topic-original{display:inline-flex;margin-bottom:14px;color:var(--accent-ink);font-weight:750}
 .article .v2-events{--v2-indent:34px;--v2-rail:8px;--v2-join:calc(var(--v2-indent) - var(--v2-rail));position:relative;display:grid;gap:15px;padding:0 0 8px var(--v2-indent);margin:3px 0 0;list-style:none}
 .article .v2-step{position:relative;min-width:0;margin:0}
 .v2-step::before{content:"";position:absolute;z-index:1;top:24px;left:calc(-1 * var(--v2-join) - 5px);width:10px;height:10px;border:2px solid var(--accent-ink);border-radius:50%;background:var(--paper)}
@@ -1438,6 +1445,10 @@ dialog#detail::backdrop {
         <svg class="mast-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.05M4 12h.05M4 18h.05"/></svg>
         <span class="mast-nav-label">今日目录</span>
       </a>
+      <a href="#timeline">
+        <svg class="mast-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
+        <span class="mast-nav-label">时间轴</span>
+      </a>
       <a href="#archive">
         <svg class="mast-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17V9h-17zM5 9v10h14V9m-9 4.5h4"/></svg>
         <span class="mast-nav-label">往期回顾</span>
@@ -1514,6 +1525,11 @@ dialog#detail::backdrop {
         </section>
         <div class="section-head"><h2 id="directory-title">今日目录</h2><span class="directory-count" id="directory-count"></span></div>
         <div class="card-gallery"><ul class="digest-grid v2-digest-grid" id="directory-cards"></ul></div>
+      </section>
+      <section id="timeline" class="article timeline-page" aria-labelledby="timeline-title">
+        <div class="section-head"><h2 id="timeline-title">话题时间轴</h2><span class="directory-count" id="timeline-count"></span></div>
+        <p class="v2-timeline-intro">按日期串联已终审的话题事件、在榜轨迹与知乎原文，未通过审核的内容不会公开。</p>
+        <div id="timeline-list" class="timeline-topics" aria-live="polite"><p>正在读取已审核的话题时间轴…</p></div>
       </section>
       <section id="archive" class="archive" aria-labelledby="archive-title">
         <h2 id="archive-title" tabindex="-1">往期回顾</h2>
@@ -3233,6 +3249,71 @@ function v2LoadTopicDetail(index) {
   return request;
 }
 
+let v2TimelinePageState = 'idle';
+function v2TimelinePage() {
+  if (v2TimelinePageState !== 'idle') return;
+  const panel = byId('timeline-list');
+  v2TimelinePageState = 'loading';
+  panel.setAttribute('aria-busy', 'true');
+  v2LoadPublishedTopics().then(async topics => {
+    const eligible = topics.filter(item => v2TopicForStory({ topic_key: item?.topic_key }, [item]));
+    const detailed = await Promise.all(eligible.map(item => v2LoadTopicDetail(item)));
+    const fragment = document.createDocumentFragment();
+    for (const topic of detailed) {
+      const title = briefText(topic.title, topic.topic?.title);
+      if (!title) continue;
+      const card = element('section', 'v2-timeline');
+      card.append(element('h3', '', title));
+      const claim = briefText(topic.main_claim, topic.summary);
+      if (claim) card.append(element('p', 'timeline-topic-summary', claim));
+      const original = safeZhihuLink(topic.discussion?.url);
+      if (original) {
+        const link = element('a', 'timeline-topic-original', '查看知乎原帖 ↗');
+        link.href = original.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        card.append(link);
+      }
+      const entries = [];
+      for (const event of Array.isArray(topic.events) ? topic.events : []) {
+        if (!event || !briefText(event.title)) continue;
+        const sources = Array.isArray(event.sources) ? event.sources : [];
+        const source = sources.find(item => safeSourceLink(item?.url)?.protocol === 'https:');
+        const occurred = briefText(event.occurred_on) || briefText(event.occurred_at).slice(0, 10);
+        entries.push({ day: occurred, order: 0, node: v2HistoryCard({
+          date: occurred,
+          title: briefText(event.title),
+          summary: briefText(event.summary),
+          source: briefText(source?.author_name) || (source ? '知乎' : '来源待核实'),
+          url: source?.url || '',
+        }) });
+      }
+      let previous;
+      for (const occurrence of Array.isArray(topic.occurrences) ? topic.occurrences : []) {
+        if (!occurrence || !/^\d{4}-\d{2}-\d{2}$/.test(occurrence.date || '')) continue;
+        entries.push({ day: occurrence.date, order: 1, node: v2OccurrenceCard(occurrence, {}, previous) });
+        previous = occurrence;
+      }
+      entries.sort((first, second) => (first.day || '9999-12-31').localeCompare(second.day || '9999-12-31') || first.order - second.order);
+      if (entries.length) {
+        const list = element('ol', 'v2-events');
+        list.append(...entries.map(entry => entry.node));
+        card.append(list);
+      } else {
+        card.append(element('p', 'v2-event-summary', '这个主题暂无可公开的事件或在榜记录。'));
+      }
+      fragment.append(card);
+    }
+    byId('timeline-count').textContent = detailed.length + ' 个终审主题';
+    panel.replaceChildren(fragment);
+    if (!detailed.length) panel.replaceChildren(element('p', 'v2-event-summary', '暂无已终审的话题时间轴。'));
+    v2TimelinePageState = 'loaded';
+  }).catch(() => {
+    panel.replaceChildren(element('p', 'v2-event-summary', '暂时无法读取时间轴，请稍后重新进入本页。'));
+    v2TimelinePageState = 'idle';
+  }).finally(() => panel.removeAttribute('aria-busy'));
+}
+
 function v2SynthesisForStory(story, topics) {
   const summary = v2TopicForStory(story, topics)?.summary || '';
   return typeof summary === 'string' ? summary.trim() : '';
@@ -4092,7 +4173,7 @@ function renderArchivedStory(story) {
 }
 
 function v2SetPage() {
-  const availablePages = ['top', 'today', 'directory', 'archive', 'weekly', 'sources'];
+  const availablePages = ['top', 'today', 'directory', 'timeline', 'archive', 'weekly', 'sources'];
   const requested = location.hash.slice(1);
   const dateRoute = requested.match(/^archive\/(\d{4}-\d{2}-\d{2})$/);
   const normalized = requested === 'today' ? 'top' : requested;
@@ -4119,6 +4200,7 @@ function v2SetPage() {
   if (showIssue) v2ArchiveIssue(issueDate);
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (showIssue) byId('archive-title').focus({ preventScroll: true });
+  if (page === 'timeline') v2TimelinePage();
   if (page === 'top') renderStage();
 }
 

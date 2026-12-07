@@ -27,6 +27,9 @@ def make_items(count):
         "consensus": "已确认部分",
         "sides": [],
         "gap": "可核验材料",
+        "deep_article": {
+            "sections": [{"heading": "事实进展", "body": "来自原始材料的深读章节。"}],
+        },
         "reading": [{
             "title": "真实候选",
             "url": f"https://www.zhihu.com/question/{i}/answer/1",
@@ -51,6 +54,24 @@ HEALTHY = {
     },
     "items": make_items(10),
 }
+TIMELINE = {
+    "schema_version": "deep_read_timeline.v1",
+    "topic_count": 1,
+    "topics": [{
+        "schema_version": "deep_read.v1",
+        "topic_key": "topic-1",
+        "topic": {"topic_key": "topic-1"},
+        "index_only": True,
+        "provenance": {
+            "final_review": {
+                "decision": "pass",
+                "issues": [],
+                "reviewed_at": "2026-11-18T12:19:00+00:00",
+            },
+            "search_ingests": [{"acceptance_only": False}],
+        },
+    }],
+}
 FALLBACK = dict(HEALTHY, source="fallback", items=make_items(4), refreshing=True, retry_after=0)
 SIMULATED_ITEMS = make_items(10)
 for item in SIMULATED_ITEMS:
@@ -71,23 +92,41 @@ class TestVerificationScripts(unittest.TestCase):
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
+                status = 200
                 if self.path.startswith("/data.js"):
                     state["data_hits"] += 1
                     if state["mode"] == "fallback":
                         data = FALLBACK
                     elif state["mode"] == "simulated":
                         data = SIMULATED
+                    elif state["mode"] == "deep_missing":
+                        data = dict(HEALTHY, items=make_items(10))
+                        for item in data["items"]:
+                            item["deep_article"]["sections"] = []
                     elif state["mode"] == "recover" and state["data_hits"] == 1:
                         data = FALLBACK
                     else:
                         data = HEALTHY
                     raw = ("window.BRIEF_DATA = " + json.dumps(data, ensure_ascii=False) + ";").encode("utf-8")
                     content_type = "application/javascript; charset=utf-8"
+                elif self.path.startswith("/deep-read/timeline.json"):
+                    timeline = dict(TIMELINE, topic_count=0, topics=[]) if state["mode"] == "timeline_empty" else TIMELINE
+                    raw = json.dumps(timeline, ensure_ascii=False).encode("utf-8")
+                    content_type = "application/json; charset=utf-8"
+                    if state["mode"] == "timeline_error":
+                        status = 503
                 else:
-                    raw = ('<html><body><div id="digest"></div>unslop TYPE_LABEL'
-                           '<script src="data.js"></script></body></html>').encode("utf-8")
+                    html = ('<html><body><div id="brief"></div><div id="headline"></div>'
+                            '<div id="stage"></div><div id="stage-status"></div>unslop TYPE_LABEL'
+                            '<a href="#timeline">时间轴</a><section id="timeline"></section>'
+                            "<script>function v2TimelinePage() {} const pages = ['today', 'timeline'];"
+                            'function renderDeepArticle(story) {}</script><div class="deep-article-fold"></div>'
+                            '<script src="data.js"></script></body></html>')
+                    if state["mode"] == "missing_timeline_route":
+                        html = html.replace('function v2TimelinePage() {}', '')
+                    raw = html.encode("utf-8")
                     content_type = "text/html; charset=utf-8"
-                self.send_response(200)
+                self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(raw)))
                 self.end_headers()
@@ -120,6 +159,11 @@ class TestVerificationScripts(unittest.TestCase):
             self.assertIn("结果：PASS", result.stdout)
             self.assertGreaterEqual(state["data_hits"], 2)
 
+            state["mode"] = "healthy"
+            result = run_script("verify_live.py", base)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("合计 19/19 项通过", result.stdout)
+
             state["mode"] = "fallback"
             state["data_hits"] = 0
             started = time.monotonic()
@@ -139,6 +183,21 @@ class TestVerificationScripts(unittest.TestCase):
             result = run_script("verify_live.py", base)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("模拟数据", result.stdout)
+
+            for mode, marker in (
+                ("deep_missing", "每条热点均有完整深读章节"),
+                ("timeline_empty", "时间轴含可展示的终审主题"),
+                ("missing_timeline_route", "时间轴路由与加载器已接线"),
+            ):
+                state["mode"] = mode
+                result = run_script("verify_live.py", base)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("[FAIL] " + marker, result.stdout)
+
+            state["mode"] = "timeline_error"
+            result = run_script("verify_live.py", base)
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("时间轴请求失败", result.stdout)
         finally:
             server.shutdown()
             server.server_close()
