@@ -2935,16 +2935,20 @@ def _offline_enrichment() -> dict:
 
 
 def _build_job_archive(brief: dict) -> dict | None:
-    """简报定稿后生成当日归档对象：ARCHIVE_FIELDS 白名单 + 健康校验 + 来源标注。
+    """简报定稿后生成当日归档对象：字段白名单 + 健康校验 + 来源防线。
 
     归档写入本地 data/archive 并随离线任务产物上传共享存储
     （digest/archive/{date}.json），容器重建后归档、周报与时间线仍可从共享
-    JSON 补齐，跨存储不再断链。健康校验未过时保留旧归档，绝不覆盖。
+    JSON 补齐，跨存储不再断链。健康或来源校验未过时保留旧归档，绝不覆盖。
     """
     date = str(brief.get("date") or "")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         return None
     from scripts.daily_archive import has_healthy_background
+    offsite = _offsite_link_count(brief)
+    if brief.get("provenance") == "curated" or offsite:
+        _log(f"归档来源校验未过：人工整理内容或站外链接 {offsite} 条，保留旧归档")
+        return None
     items = brief.get("items") if isinstance(brief.get("items"), list) else []
     healthy = sum(1 for item in items if has_healthy_background(item))
     if healthy < 5:
@@ -2960,12 +2964,6 @@ def _build_job_archive(brief: dict) -> dict | None:
         "archived_at": datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M"),
         "items": archived_items,
     }
-    # 人工整理快照归档后也要保留来源标注，合订本与复核脚本据此区分管线产物
-    annotated = annotate_provenance({"items": archived_items,
-                                     "provenance": brief.get("provenance")})
-    if annotated.get("provenance") == "curated":
-        archived["provenance"] = "curated"
-        archived["offsite_links"] = annotated.get("offsite_links", 0)
     try:
         atomic_write_json(DATA_DIR / "archive" / f"{date}.json", archived)
     except Exception as exc:

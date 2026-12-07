@@ -71,6 +71,23 @@ def run_tests():
             persisted = json.loads((root / "archive" / f"{date}.json").read_text(encoding="utf-8"))
             assert len(persisted["items"]) == 5
 
+            # 4. 人工整理或任何站外原问题/引证都不得借“标注来源”进入正式归档。
+            curated_candidates = [
+                {"date": date, "source": "live", "provenance": "curated", "items": items},
+                {"date": date, "source": "live", "items": [
+                    dict(items[0], question_url="https://example.com/offsite"),
+                ] + items[1:]},
+                {"date": date, "source": "live", "items": [
+                    dict(items[0], reading=[{"title": "站外", "url": "https://example.com/evidence"}]),
+                ] + items[1:]},
+            ]
+            for candidate in curated_candidates:
+                app.build_brief = lambda c=candidate: c
+                assert daily_archive.main(["--date", date]) != 0
+                persisted = json.loads((root / "archive" / f"{date}.json").read_text(encoding="utf-8"))
+                assert persisted["source"] == "live"
+                assert "provenance" not in persisted
+
             second_date = "2026-11-21"
             second_items = [archive_item(str(i), f"热点 {i}") for i in range(5)]
             (root / "archive" / f"{second_date}.json").write_text(
@@ -85,6 +102,25 @@ def run_tests():
             timeline = build_timeline.build_timeline()
             assert timeline["archive_files"] == 2
             assert timeline["topics"] and timeline["topics"][0]["days"] == 2
+
+            # 原始人工/站外快照继续留档，但不得进入公开归档视图或拉长自动轨迹。
+            curated_items = [archive_item(str(i), f"热点 {i}") for i in range(5)]
+            offsite_items = [archive_item(str(i), f"热点 {i}") for i in range(5)]
+            offsite_items[0]["question_url"] = "https://example.com/offsite"
+            for bad_date, payload in (
+                ("2026-11-22", {"date": "2026-11-22", "source": "cache",
+                                "provenance": "curated", "items": curated_items}),
+                ("2026-11-23", {"date": "2026-11-23", "source": "cache", "items": offsite_items}),
+            ):
+                bad_path = root / "archive" / f"{bad_date}.json"
+                bad_path.write_text(json.dumps(payload), encoding="utf-8")
+            timeline = build_timeline.build_timeline()
+            assert timeline["archive_files"] == 2
+            assert timeline["topics"] and timeline["topics"][0]["days"] == 2
+            assert {entry["date"] for entry in timeline["archives"]} == {date, second_date}
+            assert "example.com" not in json.dumps(timeline)
+            assert (root / "archive" / "2026-11-22.json").exists()
+            assert (root / "archive" / "2026-11-23.json").exists()
 
             (root / "topic_timeline.json").write_text(json.dumps({
                 "generated_at": "",

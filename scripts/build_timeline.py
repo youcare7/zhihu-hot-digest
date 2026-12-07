@@ -524,6 +524,9 @@ def load_archives():
             datetime.date.fromisoformat(match.group(1))
             data = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(data, dict) and isinstance(data.get("items"), list):
+                # 原始人工快照保留在磁盘作历史证据，但不进入公开合订本或自动话题轨迹。
+                if data.get("provenance") == "curated" or app._offsite_link_count(data):
+                    continue
                 data["_path_date"] = match.group(1)
                 archives.append(data)
         except Exception:

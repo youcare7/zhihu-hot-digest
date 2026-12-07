@@ -136,7 +136,8 @@ with tempfile.TemporaryDirectory(prefix="bugfix-timeline-") as temp:
     def item(qid, title, evidence=None, reading=None):
         return {
             "rank": 1, "title": title,
-            "question_url": f"https://www.zhihu.com/question/{qid}" if qid else "https://www.ifeng.com/c/news",
+            # 无 qid 应保持缺省；站外 URL 的拒绝逻辑由上方独立负向用例覆盖。
+            "question_url": f"https://www.zhihu.com/question/{qid}" if qid else "",
             "type": "verify", "background": "有效解读", "focus": "可核验材料", "gap": "公开原始材料",
             "reading": reading if reading is not None else [
                 {"title": "代表回答", "url": "https://www.zhihu.com/question/1/answer/1"}],

@@ -53,6 +53,8 @@ def _load_archive_for_date(issue_date: str) -> dict | None:
 
 def build_weekly_digest(days: int = 7, *, today: datetime.date | None = None) -> dict:
     """统计三态分布并保留窗口内最多 15 条真分歧，新的日期排在前面。"""
+    import app as app_module
+
     if days < 1:
         raise ValueError("days 必须大于 0")
     reference = today or _cn_today()
@@ -70,7 +72,8 @@ def build_weekly_digest(days: int = 7, *, today: datetime.date | None = None) ->
             continue
         # 周报只聚合真实管线快照；curated/demo/fallback 可以继续单独展示，
         # 但不能混进每周真实讨论统计，也不能作为历史演进的证据。
-        if data.get("provenance") == "curated" or data.get("source") in ("demo", "fallback"):
+        if (data.get("provenance") == "curated" or app_module._offsite_link_count(data)
+                or data.get("source") in ("demo", "fallback")):
             continue
         if "模拟" in str(data.get("generated_at") or "") or "模拟数据" in str(data.get("notice") or ""):
             continue

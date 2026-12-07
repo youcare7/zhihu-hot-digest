@@ -50,11 +50,11 @@
 5. **DOM XSS 硬防护**：
    - `/data.js` 与 `/timeline.js` 输出必须通过 `_js_safe_json()` 转义 `<, >, \u2028, \u2029`，响应头必带 `nosniff`；
    - 前端 JavaScript 渲染必须使用 `textContent` 与 `document.createTextNode`，**严禁使用 `innerHTML` 拼接不可信输入**。
-6. **自动化回归套件必须全绿**：
-   - `python tests/test_engineering_hardening.py`（43 项工程加固）
-   - `python tests/test_timeline_integration.py`（31 项时间轴集成）
-   - `python -m unittest discover tests`（全部 16 个测试脚本 ExitCode 0）
+6. **自动化回归与 PR 门禁必须全绿**：
+   - `tests/test_*.py` 全部逐文件独立进程运行（与 CI 一致，禁止用 `unittest discover` 替代）
+   - `npm run test:frontend`、Phase 1/2、两个云函数测试与 `compileall` 全部通过
    - `python scripts/verify_live.py`（19/19 官方线上验收契约，含深读数据、深读内时间轴及独立时间轴移除检查）
+   - 功能与修复必须从最新 `main` 建分支，经 PR 且当前提交的三组 CI 全部通过后才能合并与部署；不得绕过 PR 直推 `main`，不得以历史成功覆盖当前失败。
 
 ---
 
