@@ -20,7 +20,8 @@ def archive_item(title, state="verify", qid=""):
     return {
         "rank": 1,
         "title": title,
-        "question_url": f"https://www.zhihu.com/question/{qid}" if qid else "https://www.ifeng.com/c/real-news",
+        # 正常归档输入使用知乎链接；无 qid 不再拿站外 URL 代替。
+        "question_url": f"https://www.zhihu.com/question/{qid}" if qid else "",
         "type": state,
         "background": "有效解读",
         "focus": "可核验材料",

@@ -7,15 +7,17 @@
 | 任务 | 内容 |
 |---|---|
 | Python 测试 | `tests/test_*.py` 逐文件独立进程运行，每个文件的结果与耗时写入运行摘要 |
-| 前端测试 | `npm run test:frontend`（两项 Node 测试） |
+| 前端测试 | `npm run test:frontend`（17 项 Node 测试）与两个云函数测试 |
 | 镜像冒烟 | `docker build` 后以 mock 模式启动，探活 `/healthz`、`/`、`/data.js`、`/timeline.js` 与吉祥物 WebP 的 MIME |
+
+**分支与发布纪律**：功能与修复必须从最新 `main` 建分支，经 PR 且当前提交的三组 CI 全部通过后才能合并与部署；不得绕过 PR 直推 `main`，不得用历史成功记录代替当前结果。既有提交和 Actions 记录不重写、不掩饰。
 
 ## 本地运行
 
-一次跑完全部 Python 测试（与 CI 相同，逐文件独立进程）：
+一次跑完全部 Python 测试（与 CI 相同，逐文件独立进程；任一失败最终返回非零）：
 
 ```bash
-for f in tests/test_*.py; do python "$f" || echo "FAIL $f"; done
+failed=0; for f in tests/test_*.py; do timeout 300 python "$f" || failed=1; done; exit "$failed"
 ```
 
 > 不建议用 `unittest discover`：`test_timeline_pipeline` 等脚本式验收会在 import 时执行并改动全局状态，`test_timeline_integration` 则会被静默跳过。
@@ -51,7 +53,7 @@ python tests/test_verification_scripts.py      # 验收脚本有界等待、兜�
 python tests/test_web_evidence.py              # 全网证据核验试点：单条、四态、补跑去重、配额 0 跳过
 ```
 
-前端行为由 `npm run test:frontend` 统一运行 10 个 Node 脚本（仅开发验收需要 Node.js，线上运行时不增加依赖），CI 的 node job 直接调用同一命令。覆盖恢复轮询、手机手势、Swiss 卡片交互契约、平台引证白名单、两派证据、三态统计、缺口链接、扩展、周报与归档上下文：
+前端行为由 `npm run test:frontend` 统一运行 17 个 Node 脚本（仅开发验收需要 Node.js，线上运行时不增加依赖），CI 的 node job 直接调用同一命令。覆盖恢复轮询、手机手势、Swiss 卡片交互契约、平台引证白名单、两派证据、三态统计、缺口链接、扩展、周报与归档上下文：
 
 ```bash
 npm run test:frontend                 # 全部前端行为测试

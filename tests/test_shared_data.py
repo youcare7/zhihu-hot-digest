@@ -105,7 +105,9 @@ class TestSharedData(AppStateTestCase):
         self.assertEqual(result["reused_on"], "2026-12-06")
         self.assertIn("今日简报尚未发布", result["notice"])
         self.assertEqual(fetched.call_args.args, ("current",))
-        self.assertTrue(fetched.call_args.kwargs["validator"](previous))
+        with mock.patch.object(app, "today_str", return_value="2026-12-06"):
+            # 校验器必须与构造结果使用同一个模拟日期，避免真实日期跨天后误报。
+            self.assertTrue(fetched.call_args.kwargs["validator"](previous))
         written.assert_not_called()
 
     def test_recent_shared_brief_rejects_stale_future_and_simulated_data(self):
@@ -201,6 +203,34 @@ class TestSharedData(AppStateTestCase):
             "scheduled-test",
         )
         self.assertFalse(app._refresh_active())
+
+    def test_job_archive_rejects_curated_and_any_offsite_links(self):
+        base = brief()
+        base["items"] = [
+            dict(base["items"][0], rank=rank,
+                 question_url=f"https://www.zhihu.com/question/{rank}")
+            for rank in range(1, 6)
+        ]
+
+        def clone():
+            return json.loads(json.dumps(base, ensure_ascii=False))
+
+        curated = clone()
+        curated["provenance"] = "curated"
+        offsite_question = clone()
+        offsite_question["items"][0]["question_url"] = "https://example.com/offsite"
+        offsite_reading = clone()
+        offsite_reading["items"][0]["reading"] = [{
+            "title": "站外材料", "url": "https://example.com/evidence",
+        }]
+        archive_path = self.tmp_path / "archive" / f"{DATE}.json"
+        archive_path.parent.mkdir()
+        archive_path.write_text("既有健康归档", encoding="utf-8")
+        for candidate in (curated, offsite_question, offsite_reading):
+            with self.subTest(provenance=candidate.get("provenance"),
+                              offsite=app._offsite_link_count(candidate)):
+                self.assertIsNone(app._build_job_archive(candidate))
+                self.assertEqual(archive_path.read_text(encoding="utf-8"), "既有健康归档")
 
     def test_job_result_returns_brief_and_weekly_only_after_success(self):
         weekly = {"dates": [DATE], "type_counts": {}, "top_disputes": []}

@@ -19,6 +19,10 @@ const fnSrc = html.slice(start, end);
 assert(!/innerHTML/.test(fnSrc), 'renderDeepArticle 严禁使用 innerHTML');
 assert(!/deep-read|DEEP_READ_TIMELINE|timeline\.json|#timeline/.test(fnSrc),
   '深读文章区块不得触碰 deep_read 时间轴资源');
+assert(html.includes("['.deep-article', '补充 AI 综述', '默认展开 · 不替代知乎原帖'"),
+  '目录提示必须与 AI 综述默认展开的真实行为一致');
+assert(!html.includes("['.deep-article', '补充 AI 综述', '默认折叠 · 不替代知乎原帖'"),
+  '不得残留默认折叠的旧目录提示');
 
 // ---- DOM / 依赖 mock ----
 function makeNode(tag) {

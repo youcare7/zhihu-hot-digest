@@ -109,10 +109,19 @@ class TestActionsArchive(AppStateTestCase):
         archive.parent.mkdir()
         before = json.dumps({"date": DATE, "items": [{"title": "既有健康归档"}]}, ensure_ascii=False)
         archive.write_text(before, encoding="utf-8")
+        offsite_question = healthy_brief()
+        offsite_question["items"][0]["question_url"] = "https://example.com/offsite"
+        offsite_reading = healthy_brief()
+        offsite_reading["items"][0]["reading"] = [{
+            "title": "站外材料", "url": "https://example.com/evidence",
+        }]
         cases = [
             healthy_brief(source="fallback"),
             healthy_brief(date="2026-12-04"),
             healthy_brief(items=healthy_brief()["items"][:4]),
+            healthy_brief(provenance="curated"),
+            offsite_question,
+            offsite_reading,
         ]
         json_url = f"{BASE}/digest/brief_{DATE}.json"
         for brief in cases:

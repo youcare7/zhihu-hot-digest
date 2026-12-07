@@ -2950,7 +2950,7 @@ function readingChapters(story) {
     ['.v2-opinions', '双方观点', '看双方怎么说', story.sides?.map((side) => side.label).join(' / '), 'paper'],
     ['.v2-gap', '证据缺口', '还缺什么证据', highlights.gap?.join(' / '), 'strong'],
     ['.v2-discuss', '参与讨论', '站队、写作与分享', '', 'soft'],
-    ['.deep-article', '补充 AI 综述', '默认折叠 · 不替代知乎原帖', '', 'soft'],
+    ['.deep-article', '补充 AI 综述', '默认展开 · 不替代知乎原帖', '', 'soft'],
   ];
   for (const [selector, label, value, note, tone] of entries) {
     const node = article.querySelector(selector);

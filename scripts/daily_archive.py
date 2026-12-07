@@ -43,6 +43,9 @@ def has_healthy_background(item) -> bool:
 def valid_archive_brief(data, target_date):
     if not isinstance(data, dict):
         return False
+    # 自动正式归档只接受程序生成的知乎内容；人工示例留在独立 showcase 路径。
+    if data.get("provenance") == "curated" or app._offsite_link_count(data):
+        return False
     if data.get("source") not in ("live", "cache"):
         return False
     if data.get("date") != target_date:
@@ -242,6 +245,10 @@ def main(argv=None):
             f"拒绝归档：简报日期 {brief.get('date')} 与目标日期 {target_date} 不一致"
         )
         return 1
+    offsite = app._offsite_link_count(brief)
+    if brief.get("provenance") == "curated" or offsite:
+        print(f"拒绝归档：人工整理内容或站外链接 {offsite} 条不得进入程序生成的正式归档")
+        return 1
 
     items = brief.get("items") if isinstance(brief.get("items"), list) else []
     healthy = sum(1 for item in items if has_healthy_background(item))
@@ -262,11 +269,6 @@ def main(argv=None):
         "archived_at": __import__("datetime").datetime.now(app.CN_TZ).strftime("%Y-%m-%d %H:%M"),
         "items": archived_items,
     }
-    # 人工整理快照归档后也要保留来源标注，合订本与复核脚本据此区分管线产物
-    annotated = app.annotate_provenance({"items": archived_items, "provenance": brief.get("provenance")})
-    if annotated.get("provenance") == "curated":
-        archived["provenance"] = "curated"
-        archived["offsite_links"] = annotated.get("offsite_links", 0)
     atomic_write(app.DATA_DIR / "archive" / f"{target_date}.json", archived)
     print(f"归档完成：{target_date}，保留 {len(archived_items)} 条，其中健康解读 {healthy} 条")
     if args.update_fallback:

@@ -42,6 +42,13 @@ class TestWeeklyDigest(AppStateTestCase):
         ]})
         self.write("2026-11-29.json", {"items": [{"type": "dispute", "title": "边界日期"}]})
         self.write("2026-11-28.json", {"items": [{"type": "dispute", "title": "超出窗口"}]})
+        self.write("2026-12-02.json", {"items": [{
+            "type": "dispute", "title": "未标注的站外归档",
+            "question_url": "https://example.com/offsite",
+        }]})
+        self.write("2026-12-01.json", {"provenance": "curated", "items": [{
+            "type": "dispute", "title": "人工整理归档",
+        }]})
         (self.archive / "2026-12-03.json").write_text("bad json", encoding="utf-8")
         self.write("notes.json", {"items": [{"type": "dispute"}]})
 
