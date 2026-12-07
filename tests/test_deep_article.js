@@ -260,6 +260,10 @@ const validStory = {
   assert(card.children.some((node) => node.className === 'creator-angle'));
 }
 
+// 12. 网格与操作区不得覆盖 details 的原生收起行为
+assert(html.includes('.deep-article-fold:not([open]) > :not(summary), .creator:not([open]) > :not(summary) { display: none; }'),
+  'AI 综述与创作灵感收起后必须隐藏全部非 summary 内容');
+
 // ---- 接线静态断言（防漏接 / 防越界）----
 const renderStart = html.indexOf('function renderArticle(story) {');
 const renderEnd = html.indexOf('\nfunction openReading(', renderStart);

@@ -1379,6 +1379,7 @@ dialog#detail::backdrop {
 }
 .deep-article-fold > summary { min-height: 44px; padding-block: 10px; color: var(--accent-ink); cursor: pointer; font-weight: 750; }
 .deep-article-fold > .deep-article-body { margin-top: 18px; }
+.deep-article-fold:not([open]) > :not(summary), .creator:not([open]) > :not(summary) { display: none; }
 .deep-article-body { display: grid; gap: 17px; max-width: 68ch; }
 .deep-article-body p { max-width: 68ch; margin: 0; }
 .deep-article-disclaimer { padding-inline-start: 11px; border-inline-start: 3px solid var(--card-rule); color: var(--muted); font-size: .82rem; }
