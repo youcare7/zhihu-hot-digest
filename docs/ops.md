@@ -80,7 +80,7 @@ tcb cloudrun deploy \
 - 运行关联：`/jobs/daily/result` 增加 `run_id` 与 `generation`。生成阶段完成后 `pipeline_runs.final_outcome` 仍为 `pending`，只有实际上传回报成功才改为 `published`；生成候选被拒绝、富化 `quota_exhausted` 等原因均保留完整指标。
 - 受保护回报：`POST /jobs/publication` 与 `POST /jobs/mirror` 复用 `JOB_TRIGGER_TOKEN` 的 Bearer 鉴权，响应带 `no-store / nosniff`。上传与镜像云函数须以 `DIGEST_JOB_TOKEN` 配置同一令牌。
 - 上传证据：`zhihu-digest-sync` 在开始前、每个对象成功后、全部完成或具体对象失败时回报。函数结果增加 `state_reported / state_errors`；回报失败只记录警告，不回滚已上传对象。
-- 深读防退化：上传前读取现有 `current.json`，按问题 ID／URL（其次规范化标题）匹配同一热点，忽略知乎链接追踪参数和榜单名次变化；已有非空 `deep_article.sections` 的条目若在新候选中丢失深读，整批拒绝上传，避免当日 `brief_日期.json` 与 `current.json` 被冷启动的纯榜单覆盖。跨日发布、完整更新与首次发布不受影响；现有快照无法读取或校验时 fail closed，不用未经核验的候选覆盖。重部署后仍须先检查共享快照，再运行镜像同步；不得为修复深读而重跑会丢失深读字段的 FULL。线上验收 `scripts/verify_live.py` 必须 19/19 通过，覆盖逐条深读、独立时间轴路由及终审主题接口。
+- 深读防退化：上传前读取现有 `current.json`，按问题 ID／URL（其次规范化标题）匹配同一热点，忽略知乎链接追踪参数和榜单名次变化；已有非空 `deep_article.sections` 的条目若在新候选中丢失深读，整批拒绝上传，避免当日 `brief_日期.json` 与 `current.json` 被冷启动的纯榜单覆盖。跨日发布、完整更新与首次发布不受影响；现有快照无法读取或校验时 fail closed，不用未经核验的候选覆盖。重部署后仍须先检查共享快照，再运行镜像同步；不得为修复深读而重跑会丢失深读字段的 FULL。线上验收 `scripts/verify_live.py` 必须 19/19 通过，覆盖逐条深读、独立时间轴入口移除、深读内时间轴保留及终审主题接口。
 - 镜像证据：`zhihu-digest-mirror-sync` 接收 `manual / triggerSource / scheduledFor`，保存逐文件字节比较、HTTP 状态、MD5/SHA-256 和重试次数。即使内容与上次完全相同，也会新增本次 `verified` 记录；失败同样尽力回报。
 - 独立镜像关联：按 `brief_date + generated_at` 找最近已上传快照，并保存 `dataMd5`。找不到时写入 `snapshot_id=NULL`、`details.association.status=unmatched` 的诊断记录，不伪造候选或历史验证。
 - 故障隔离：所有生产状态调用经过 fail-open 包装器；连接串只读服务端环境变量，驱动按需导入。`DIGEST_DB_CONNECT_TIMEOUT` 默认 5 秒。

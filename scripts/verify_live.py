@@ -14,7 +14,7 @@
                    每条 deep_article.sections 必须非空，每节含 heading/body
                    source=fallback 只代表服务存活，明确判为“内容未就绪”，不误报版本回退
     GET /deep-read/timeline.json  必须为 v1，topic_count 与 topics 一致且含终审通过主题
-    首页必须含独立时间轴导航、路由、加载器及深读底部折叠，共 19 项。
+    首页不得含独立时间轴导航、页面与加载器，必须保留深读内时间轴及底部折叠，共 19 项。
 
 退出码：0 = 全过；1 = 有不合格项或内容未就绪；2 = 网络/解析失败。
 """
@@ -79,8 +79,12 @@ def main():
     check("含 AI 内容披露", "unslop" in html or "AI 整理内容仅供参考" in html)
     check("不含「仅为 Flask」（旧版页脚）", "仅为 Flask" not in html)
     check("含三态渲染逻辑", any(marker in html for marker in ("TYPE_LABEL", ".sides", "stateNames")))
-    check("含独立时间轴页面与导航入口", 'href="#timeline"' in html and 'id="timeline"' in html)
-    check("时间轴路由与加载器已接线", "'timeline'" in html and "function v2TimelinePage()" in html)
+    check("独立时间轴页面与导航入口已移除", 'href="#timeline"' not in html and 'id="timeline"' not in html)
+    check(
+        "深读内时间轴保留且独立加载器已移除",
+        "function v2Timeline(story, highlights, original)" in html
+        and "function v2TimelinePage()" not in html,
+    )
     check(
         "AI 综述与创作灵感默认展开",
         all(marker in html for marker in (

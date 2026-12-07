@@ -118,13 +118,17 @@ class TestVerificationScripts(unittest.TestCase):
                 else:
                     html = ('<html><body><div id="brief"></div><div id="headline"></div>'
                             '<div id="stage"></div><div id="stage-status"></div>unslop TYPE_LABEL'
-                            '<a href="#timeline">时间轴</a><section id="timeline"></section>'
-                            "<script>function v2TimelinePage() {} const pages = ['today', 'timeline'];"
+                            '<script>function v2Timeline(story, highlights, original) {}'
                             'function renderDeepArticle(story) {} fold.open = true; creator.open = true;</script>'
                             '<div class="deep-article-fold"></div>'
                             '<script src="data.js"></script></body></html>')
-                    if state["mode"] == "missing_timeline_route":
-                        html = html.replace('function v2TimelinePage() {}', '')
+                    if state["mode"] == "standalone_timeline_entry":
+                        html = html.replace('<script src="data.js">',
+                                            '<a href="#timeline">时间轴</a><section id="timeline"></section>'
+                                            '<script src="data.js">')
+                    elif state["mode"] == "standalone_timeline_loader":
+                        html = html.replace('function v2Timeline(story, highlights, original) {}',
+                                            'function v2TimelinePage() {}')
                     raw = html.encode("utf-8")
                     content_type = "text/html; charset=utf-8"
                 self.send_response(status)
@@ -188,7 +192,8 @@ class TestVerificationScripts(unittest.TestCase):
             for mode, marker in (
                 ("deep_missing", "每条热点均有完整深读章节"),
                 ("timeline_empty", "时间轴含可展示的终审主题"),
-                ("missing_timeline_route", "时间轴路由与加载器已接线"),
+                ("standalone_timeline_entry", "独立时间轴页面与导航入口已移除"),
+                ("standalone_timeline_loader", "深读内时间轴保留且独立加载器已移除"),
             ):
                 state["mode"] = mode
                 result = run_script("verify_live.py", base)
