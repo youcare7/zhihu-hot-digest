@@ -416,6 +416,26 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(app.chat_calls, [])
         self.assertEqual(app.search_calls, [])
 
+    def test_provider_suspension_fail_fast(self):
+        # 组织级停用/欠费＝重试必败：只发 1 次 HTTP 即熔断整轮，不烧重试预算。
+        app = FakeApp(self.tmp)
+        app.chat_error = ("429 organization org-x suspended due to insufficient balance")
+        app._write_cache({"date": app.today_str(), "items": [
+            {"rank": 1, "type": "dispute", "title": "测试话题甲",
+             "question_url": "https://www.zhihu.com/question/1"},
+            {"rank": 2, "type": "dispute", "title": "测试话题乙",
+             "question_url": "https://www.zhihu.com/question/2"}]})
+        _, sched = self.make_scheduler(app, retry_times=3)
+        report = sched.run_once()
+        self.assertEqual(report.stop_reason, "provider_suspended")
+        self.assertEqual(len(app.chat_calls), 1)  # 无重试、第二题直接跳过
+        self.assertEqual(report.published, 0)
+        # 新一轮重置标志：允许再探一次活
+        app.chat_error = ""
+        app.chat_script = [json.dumps(good_article(), ensure_ascii=False)]
+        report2 = sched.run_once()
+        self.assertNotEqual(report2.stop_reason, "provider_suspended")
+
     def test_validation_failure_resynthesizes(self):
         app = FakeApp(self.tmp)
         bad = good_article()
