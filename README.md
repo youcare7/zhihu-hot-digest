@@ -2,11 +2,26 @@
 
 [![CI](https://github.com/youcare7/zhihu-hot-digest/actions/workflows/test.yml/badge.svg)](https://github.com/youcare7/zhihu-hot-digest/actions/workflows/test.yml)
 
->翻卡识热点
+> 持续运转的热榜深潜引擎：自动采集、证据绑定、独立终审、跨天归档。
 
-把知乎热榜做成可以翻阅的热点卡片。浅读看标题和一句判断，深读看讨论背景、双方观点和原回答。想知道前几天在讨论什么，可以翻开合订本，按日期读回去。
+每天两班云端任务生成知乎热点简报，PostgreSQL 留存原始搜索与审核关系，独立 Kimi 终审决定深读主题能否公开。读者用翻卡扫读，按需查看观点、证据缺口和知乎原回答；公开页面读取静态快照，不直接依赖数据库。
 
 [在线体验](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/) · [合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive) · [宣传视频](https://github.com/youcare7/zhihu-hot-digest/releases/download/showcase-media/zhihu-hot-digest-promo.mp4) · [测试文档](./docs/testing.md) · [运维手册](./docs/ops.md)
+
+## 评委 90 秒导览
+
+1. **0–20 秒｜看真实热点。** 打开[今日首页](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/)，任选一张卡片，查看「真分歧／已共识／待验证」、双方出处和证据缺口，再沿链接回到知乎原回答。
+2. **20–50 秒｜看审核如何阻断幻觉。** 打开任一卡片的深读，查看事件、观点及来源绑定。[公开审核索引](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/deep-read/timeline.json)只发布 `final_review.decision = "pass"` 的主题；引文错配、伪造来源 ID 或非法时间会判为 `revise`，保留旧快照而不是公开问题产物。[审核实现](./backend/kimi_audit.py) · [发布门](./backend/reviewed_export.py)
+3. **50–90 秒｜看持续运行与工程证据。** 打开[合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive)回看每日简报与每周回顾，再查看[数据库与审核契约](./database-phase2/README.md)、[测试说明](./docs/testing.md)和[持续集成](./.github/workflows/test.yml)。
+
+| 不是一次性 Demo 的证据 | 可核验实现 |
+| --- | --- |
+| 云端双班自动运行 | 每天 09:12、20:12（Asia/Shanghai）触发生成，镜像同步另行验证，不依赖本机开机 |
+| 持久化与公开读取分层 | PostgreSQL 保存原始响应、事件、观点、来源关系与审核记录；前端只读静态 JSON，数据库故障不清空既有简报 |
+| 独立 Kimi 终审 | 输入分析、证据关系校验与终审分离，只有 `pass` 的整包产物才可公开 |
+| 可重复验证 | 62 个 Python 测试文件、15 项数据库检查、前端行为测试、两个云函数测试及 19 项线上契约；以当前 CI 与实测结果为准 |
+
+**边界**：AI 解读用于拆解争议结构和标注证据缺口，不替代原帖，也不对事实本身下终局裁决。
 
 ![桌面首页，热点标题与简短判断在左，编号卡片与翻页按钮在右](./docs/images/readme-card-desktop.png)
 
@@ -65,14 +80,6 @@ flowchart LR
 2. **给结论标状态。** 「真分歧」表示材料里存在可以对照的两方观点。「已共识」描述本次检索材料中的共同判断。「待验证」用于材料不足或关键说法仍待核实的热点。
 3. **把出处接回原文。** 模型用候选编号指向回答，程序从搜索结果回填实际链接并校验。默认要求真分歧的两方各绑定独立的知乎回答，无法绑定时降为「待验证」。
 4. **按材料丰富呈现。** 锐评、站队、创作灵感和平台引证按条目已有内容展示。全网核验受配置和配额控制，默认关闭。卡片中的判断由 AI 基于本次材料整理，读者可沿出处继续核对。
-
-## 质量门禁与核验路径
-
-- **真分歧硬约束**：两方观点必须各自绑定独立的知乎原回答，绑不上自动降级为「待验证」，不硬凑对立。
-- **双阶段终审**：深读产物经输入分析与独立 Kimi 终审分层处理；引文来源错配即判 `revise` 阻断公开，只有 `pass` 的整包才发布到 `/deep-read/timeline.json`。
-- **能力边界**：AI 解读只做争议结构拆解与证据缺口标注，不替代原帖，也不对事实本身下终局裁决。
-
-**90 秒免配置核验**：① [今日翻卡首页](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/) → ② 打开任一卡片深读，对照观点与原文引证 → ③ [合订本](https://zhihu-hot-digest-348140-5-1533039364.sh.run.tcloudbase.com/#archive) 按日期回看往期与每周回顾。本地一行跑通：`MOCK_MODE=1 python app.py`（示例数据，无需密钥）。
 
 ## 前端、后端与归档
 
