@@ -32,6 +32,9 @@ function fixture(mutate = () => {}) {
   for (const name of ['idle', 'ball', 'stroll', 'pc', 'hi', 'sleepy']) {
     files[`/assets/ks-${name}.webp`] = Buffer.concat([Buffer.from('RIFF0000WEBP'), Buffer.from('ANIM')]);
   }
+  for (const name of ['inter', 'brief-han-sans-sc']) {
+    files[`/assets/fonts/${name}.woff2`] = Buffer.concat([Buffer.from('wOF2'), Buffer.alloc(44)]);
+  }
   mutate(files);
   return async (url) => {
     const value = files[url.pathname];
@@ -46,6 +49,16 @@ async function main() {
   try {
     const summary = await _private.downloadSnapshot('https://origin.example', directory, fixture());
     assert.deepStrictEqual(summary.deepReadTopics, ['topic.1']);
+    for (const name of ['inter', 'brief-han-sans-sc']) {
+      const asset = `assets/fonts/${name}.woff2`;
+      assert.ok(summary.assets.includes(asset));
+      const font = await fs.readFile(path.join(directory, ...asset.split('/')));
+      assert.strictEqual(font.toString('ascii', 0, 4), 'wOF2');
+    }
+    await assert.rejects(
+      () => _private.downloadSnapshot('https://origin.example', directory, fixture((files) => {
+        files['/assets/fonts/inter.woff2'] = '<html>not a font</html>';
+      })), /字体不是有效的 WOFF2/);
     await assert.rejects(
       () => _private.downloadSnapshot('https://origin.example', directory, fixture((files) => {
         files['/deep-read/timeline.json'] = JSON.stringify({ topic_count: 1, topics: [{ ...index, topic_key: 'different' }] });
@@ -54,7 +67,7 @@ async function main() {
       () => _private.downloadSnapshot('https://origin.example', directory, fixture((files) => {
         files['/deep-read/timeline.json'] = JSON.stringify({ topic_count: 1, topics: [{ topic_key: 'topic.1' }] });
       })), /轻量索引标记或完整事件/);
-    console.log('PASS 镜像轻量索引、完整快照、主题集合与终审详情校验');
+    console.log('PASS 镜像轻量索引、完整快照、主题集合、终审详情与外置字体校验');
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }

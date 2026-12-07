@@ -78,6 +78,18 @@ class TestArchivePage(AppStateTestCase):
         self.assertTrue(resp.headers.get("Content-Type", "").startswith("image/webp"))
         resp.close()
 
+    def test_external_font_assets_have_real_bytes_and_mime(self):
+        self.write_archive(archive_brief())
+        for filename in ("inter.woff2", "brief-han-sans-sc.woff2"):
+            expected = app.DEMO_DIR / "assets" / "fonts" / filename
+            self.assertTrue(expected.is_file())
+            for prefix in ("", "/archive/2026-12-01"):
+                with self.subTest(filename=filename, prefix=prefix):
+                    with self.client.get(f"{prefix}/assets/fonts/{filename}") as resp:
+                        self.assertEqual(resp.status_code, 200)
+                        self.assertEqual(resp.mimetype, "font/woff2")
+                        self.assertEqual(resp.data, expected.read_bytes())
+
     def test_missing_invalid_and_mismatched_archives_return_404_without_fallback(self):
         app.get_brief = lambda: self.fail("归档路由不得调用今日简报或兜底数据")
         paths = [

@@ -62,6 +62,10 @@ async function fixtureServer({ failArchive = "", deepReadTopics = [deepReadTopic
       response.end(Buffer.from("RIFF0000WEBPANIM" + route));
       return;
     }
+    if (/^\/assets\/fonts\/(inter|brief-han-sans-sc)\.woff2$/.test(route)) {
+      response.end(Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(44), Buffer.from(route)]));
+      return;
+    }
     if (route === "/survey/") {
       response.end("<html><body>survey preserved</body></html>");
       return;
@@ -107,13 +111,19 @@ test("syncLocal 完整重建镜像且归档数据不同", async (t) => {
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
   const summary = await syncLocal({ originBase: origin, outputDir: output });
-  // 原有 13 个页面/数据文件 + 6 个看山动画素材
-  assert.equal(summary.files, 19);
+  // 13 个页面/数据文件 + 6 个看山动画素材 + 2 个外置字体
+  assert.equal(summary.files, 21);
   assert.deepEqual(summary.dates, dates);
   assert.deepEqual(summary.deepReadTopics, [deepReadTopicKey]);
-  assert.equal(summary.assets.length, 6);
+  assert.equal(summary.assets.length, 8);
   const kanshan = await fs.readFile(path.join(output, "assets", "ks-idle.webp"));
   assert.ok(kanshan.includes(Buffer.from("ANIM")));
+  for (const filename of ["inter.woff2", "brief-han-sans-sc.woff2"]) {
+    const font = await fs.readFile(path.join(output, "assets", "fonts", filename));
+    assert.equal(font.toString("ascii", 0, 4), "wOF2");
+    assert.ok(font.length >= 48);
+    assert.ok(summary.assets.includes(`assets/fonts/${filename}`));
+  }
   const first = await fs.readFile(path.join(output, "archive", dates[0], "data.js"), "utf8");
   const second = await fs.readFile(path.join(output, "archive", dates[1], "data.js"), "utf8");
   assert.notEqual(first, second);
@@ -128,7 +138,7 @@ test("空的 deep-read 时间轴是合法状态且可通过同步", async (t) =>
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   const output = path.join(temp, "site-mirror");
   const summary = await syncLocal({ originBase: origin, outputDir: output });
-  assert.equal(summary.files, 18);
+  assert.equal(summary.files, 20);
   assert.deepEqual(summary.deepReadTopics, []);
 });
 
@@ -154,12 +164,15 @@ test("镜像字节不变也产出逐文件验证证据", async (t) => {
   const summary = await syncLocal({ originBase: origin, outputDir: output });
   const first = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey], summary.assets);
   const second = await verifyPublished(origin, output, dates, fetch, [deepReadTopicKey], summary.assets);
-  assert.equal(first.count, 15);
-  assert.equal(first.files.length, 16); // 十五个字节校验 + survey 可用性校验
+  assert.equal(first.count, 17);
+  assert.equal(first.files.length, 18); // 十七个字节校验 + survey 可用性校验
   const kanshanFile = first.files.find((item) => item.path === "assets/ks-idle.webp");
   assert.equal(kanshanFile.status, "verified");
   assert.equal(kanshanFile.expected_md5, kanshanFile.actual_md5);
   assert.equal(kanshanFile.expected_sha256, kanshanFile.actual_sha256);
+  const fontFile = first.files.find((item) => item.path === "assets/fonts/inter.woff2");
+  assert.equal(fontFile.status, "verified");
+  assert.equal(fontFile.expected_sha256, fontFile.actual_sha256);
   const dataFile = first.files.find((item) => item.path === "data.js");
   assert.equal(dataFile.status, "verified");
   assert.equal(dataFile.http_status, 200);

@@ -14,6 +14,16 @@ const KANSHAN_ASSETS = [
   "assets/ks-idle.webp", "assets/ks-ball.webp", "assets/ks-stroll.webp",
   "assets/ks-pc.webp", "assets/ks-hi.webp", "assets/ks-sleepy.webp",
 ];
+const FONT_ASSETS = [
+  "assets/fonts/inter.woff2", "assets/fonts/brief-han-sans-sc.woff2",
+];
+const STATIC_ASSETS = [...KANSHAN_ASSETS, ...FONT_ASSETS];
+
+function validateWoff2(raw, relativePath) {
+  if (raw.length < 48 || raw.toString("ascii", 0, 4) !== "wOF2") {
+    throw new Error(`字体不是有效的 WOFF2 文件：${relativePath}`);
+  }
+}
 
 function digest(value) {
   return crypto.createHash("md5").update(value).digest("hex");
@@ -247,14 +257,19 @@ async function downloadSnapshot(originBase, stageDir, fetchImpl = fetch) {
     validateAnimatedWebp(raw, relativePath);
     await writeSnapshotFile(stageDir, relativePath, raw);
   }
+  for (const relativePath of FONT_ASSETS) {
+    const raw = await fetchBuffer(originBase, `/${relativePath}`, fetchImpl);
+    validateWoff2(raw, relativePath);
+    await writeSnapshotFile(stageDir, relativePath, raw);
+  }
 
   return {
     date: brief.date,
     generatedAt: brief.generated_at || "",
     dates,
     deepReadTopics: deepReadTopicKeys,
-    assets: [...KANSHAN_ASSETS],
-    files: rootPaths.length + dates.length * 3 + 2 + deepReadTopicKeys.length + KANSHAN_ASSETS.length,
+    assets: [...STATIC_ASSETS],
+    files: rootPaths.length + dates.length * 3 + 2 + deepReadTopicKeys.length + STATIC_ASSETS.length,
     dataMd5: digest(root["data.js"]),
   };
 }

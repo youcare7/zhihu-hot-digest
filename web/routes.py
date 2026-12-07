@@ -50,7 +50,7 @@ def register_routes(flask_app, api: Any) -> None:
         lower = filename.lower()
         for ext, mime in ((".webp", "image/webp"), (".png", "image/png"),
                           (".gif", "image/gif"), (".jpg", "image/jpeg"),
-                          (".jpeg", "image/jpeg")):
+                          (".jpeg", "image/jpeg"), (".woff2", "font/woff2")):
             if lower.endswith(ext):
                 resp.headers["Content-Type"] = mime
                 break
