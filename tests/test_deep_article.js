@@ -26,6 +26,7 @@ function makeNode(tag) {
     tag, className: '', textContent: '', children: [], dataset: {},
     id: '', href: '', target: '', rel: '', type: '', _listeners: {}, _scrolled: false,
     append(...kids) { for (const k of kids) this.children.push(k); },
+    setAttribute(name, value) { this[name] = String(value); },
     addEventListener(ev, fn) { this._listeners[ev] = fn; },
     scrollIntoView() { this._scrolled = true; },
   };
@@ -225,17 +226,38 @@ const validStory = {
   assert.ok(refs[0].ariaLabel, '[n] 直链须带 aria-label');
 }
 
-// 10. 整篇长文默认折叠，打开前只显示补充说明，不抢占原帖阅读路径
+// 10. 整篇长文默认展开，仍保留手动收起能力；位置保持在原帖阅读路径之后
 {
   const h = makeContext(false);
   h.ctx.renderDeepArticle(validStory);
   const fold = h.sectionCalls[0].content;
   assert.strictEqual(fold.tag, 'details');
   assert.strictEqual(fold.className, 'deep-article-fold');
-  assert.notStrictEqual(fold.open, true, '不得通过 open 属性默认展开长文');
+  assert.strictEqual(fold.open, true, 'AI 综述须默认展开');
   const summary = fold.children.find((n) => n.tag === 'summary');
   assert(summary && summary.textContent.includes('AI') && summary.textContent.includes('知乎原帖'));
   assert.strictEqual(fold.children[1], articleBody(h));
+}
+
+// 11. 创作灵感卡默认展开，提纲与操作直接可见
+{
+  const creatorStart = html.indexOf('function renderCreator(lou, original) {');
+  const creatorEnd = html.indexOf('function wrapCanvasText(', creatorStart);
+  assert(creatorStart >= 0 && creatorEnd > creatorStart, '找不到 renderCreator 函数');
+  const h = makeContext(false);
+  h.ctx.readingButton = (text, className) => {
+    const node = makeNode('button');
+    node.textContent = text;
+    node.className = className;
+    return node;
+  };
+  vm.runInContext(html.slice(creatorStart, creatorEnd) + '\nthis.renderCreator = renderCreator;', h.ctx);
+  h.ctx.renderCreator({ angle: '写作角度', tips: ['第一条提纲'] }, null);
+  const card = h.article.children[0];
+  assert.strictEqual(card.tag, 'details');
+  assert.strictEqual(card.className, 'creator');
+  assert.strictEqual(card.open, true, '创作灵感卡须默认展开');
+  assert(card.children.some((node) => node.className === 'creator-angle'));
 }
 
 // ---- 接线静态断言（防漏接 / 防越界）----
@@ -259,4 +281,4 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert(pkg.scripts['test:frontend'].includes('test_deep_article.js'),
   'test_deep_article.js 必须接入 test:frontend 链（防漏接教训）');
 
-console.log('PASS 深读文章底部默认折叠、原帖优先顺序、引用直链、证据边界、XSS 防线与门禁接线');
+console.log('PASS 深读文章与创作灵感默认展开、原帖优先顺序、引用直链、证据边界、XSS 防线与门禁接线');

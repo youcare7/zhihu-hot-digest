@@ -120,7 +120,8 @@ class TestVerificationScripts(unittest.TestCase):
                             '<div id="stage"></div><div id="stage-status"></div>unslop TYPE_LABEL'
                             '<a href="#timeline">时间轴</a><section id="timeline"></section>'
                             "<script>function v2TimelinePage() {} const pages = ['today', 'timeline'];"
-                            'function renderDeepArticle(story) {}</script><div class="deep-article-fold"></div>'
+                            'function renderDeepArticle(story) {} fold.open = true; creator.open = true;</script>'
+                            '<div class="deep-article-fold"></div>'
                             '<script src="data.js"></script></body></html>')
                     if state["mode"] == "missing_timeline_route":
                         html = html.replace('function v2TimelinePage() {}', '')

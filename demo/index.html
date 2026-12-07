@@ -2368,6 +2368,7 @@ function renderVote(story) {
 
 function renderCreator(lou, original) {
   const creator = element('details', 'creator');
+  creator.open = true; // 默认展开创作灵感，仍保留手动收起能力
   const angle = element('p', 'creator-angle', lou.angle);
   const outline = element('ol');
   for (const tip of lou.tips || []) outline.append(element('li', '', tip));
@@ -2697,7 +2698,8 @@ function renderDeepArticle(story) {
     content.append(details);
   }
   const fold = element('details', 'deep-article-fold');
-  fold.append(element('summary', '', '展开补充 AI 综述（建议先读时间轴与知乎原帖）'), content);
+  fold.open = true; // 默认展开 AI 综述，仍保留手动收起能力
+  fold.append(element('summary', '', '补充 AI 综述（默认展开，可收起；建议先读时间轴与知乎原帖）'), content);
   section('补充 AI 综述', fold, 'deep-article');
 }
 

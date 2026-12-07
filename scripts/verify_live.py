@@ -81,7 +81,13 @@ def main():
     check("含三态渲染逻辑", any(marker in html for marker in ("TYPE_LABEL", ".sides", "stateNames")))
     check("含独立时间轴页面与导航入口", 'href="#timeline"' in html and 'id="timeline"' in html)
     check("时间轴路由与加载器已接线", "'timeline'" in html and "function v2TimelinePage()" in html)
-    check("深读渲染与底部折叠已接线", "function renderDeepArticle(story)" in html and "deep-article-fold" in html)
+    check(
+        "AI 综述与创作灵感默认展开",
+        all(marker in html for marker in (
+            "function renderDeepArticle(story)", "deep-article-fold",
+            "fold.open = true", "creator.open = true",
+        )),
+    )
     print(f"  前端字符数：{len(html)}")
 
     # ---------- GET /data.js ----------
