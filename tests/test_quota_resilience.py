@@ -159,10 +159,9 @@ class TestQuotaResilience(AppStateTestCase):
         current = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(current["items"][0]["background"], "补齐后的背景")
 
-    def test_main_generation_budget_reserves_quota_for_later_passes(self):
-        app.ZHIDA_MAIN_BUDGET = 1
+    def _build_with_counted_generate(self, *qids):
         app.GEN_BUDGET_SECONDS = 0
-        app.api_hot_list = lambda: hot(101, 102, 103)
+        app.api_hot_list = lambda: hot(*qids)
         app.fetch_search = lambda title, rank: [
             {"Title": "候选", "Url": "https://www.zhihu.com/question/1/answer/9", "ContentText": "材料"}
         ]
@@ -170,7 +169,7 @@ class TestQuotaResilience(AppStateTestCase):
 
         def counted_generate(title, text):
             generate_calls.append(title)
-            self.assertTrue(app._QUOTA.attempt("zhida"))
+            self.assertTrue(app._QUOTA.attempt("zhida"), "每日 80 次硬上限不得被突破")
             return {"type": "consensus", "background": f"背景-{title}", "focus": "焦点",
                     "consensus": "共识", "gap": "目前无公开可核验材料", "reading": []}
 
@@ -178,6 +177,11 @@ class TestQuotaResilience(AppStateTestCase):
         with mock.patch.object(app, "_run_enrichment_pass", lambda items: None), \
                 mock.patch.object(app, "_run_crosscheck_pass", lambda items: None):
             brief = app.build_brief()
+        return brief, generate_calls
+
+    def test_main_generation_budget_reserves_quota_for_later_passes(self):
+        app.ZHIDA_MAIN_BUDGET = 1
+        brief, generate_calls = self._build_with_counted_generate(101, 102, 103)
 
         self.assertEqual(generate_calls, ["热点101"])
         self.assertEqual(app._QUOTA.used("zhida"), 1)
@@ -185,29 +189,100 @@ class TestQuotaResilience(AppStateTestCase):
                          ["背景-热点101", app.NO_BACKGROUND, app.NO_BACKGROUND])
         self.assertTrue(any("主生成分层预算耗尽" in message for message in self.logs))
 
-    def test_main_respects_daily_reserve_when_quota_partly_used(self):
+    def test_main_prioritizes_new_item_when_daily_quota_partly_used(self):
         app.ZHIDA_MAIN_BUDGET = 45
         app.ZHIDA_ENRICH_BUDGET = 20
         app.ZHIDA_CROSSCHECK_BUDGET = 15
         for _ in range(50):
             self.assertTrue(app._QUOTA.attempt("zhida"))
-        app.GEN_BUDGET_SECONDS = 0
-        app.api_hot_list = lambda: hot(101)
-        generate_calls = []
 
-        def unexpected_generate(title, text):
-            generate_calls.append(title)
+        brief, generate_calls = self._build_with_counted_generate(101)
+
+        self.assertEqual(generate_calls, ["热点101"])
+        self.assertEqual(app._QUOTA.used("zhida"), 51)
+        self.assertEqual(brief["items"][0]["background"], "背景-热点101")
+        self.assertEqual(brief["guard_stats"]["main_quota"], {
+            "new_items": 1,
+            "remaining_at_start": 30,
+            "reserve_configured": 35,
+            "reserve_applied": 29,
+            "first_pass_skipped": 0,
+            "retry_blocked": 0,
+        })
+
+    def test_second_shift_prioritizes_ten_new_items_with_19_calls_left(self):
+        """复现运行 42：固定 35 次预留曾把 10 条全部挡在主生成之外。"""
+        app.ZHIDA_MAIN_BUDGET = 45
+        app.ZHIDA_ENRICH_BUDGET = 20
+        app.ZHIDA_CROSSCHECK_BUDGET = 15
+        for _ in range(61):
             self.assertTrue(app._QUOTA.attempt("zhida"))
-            return {"type": "consensus", "background": "不应生成", "reading": []}
 
-        app.generate = unexpected_generate
-        with mock.patch.object(app, "_run_enrichment_pass", lambda items: None), \
-                mock.patch.object(app, "_run_crosscheck_pass", lambda items: None):
-            brief = app.build_brief()
+        brief, generate_calls = self._build_with_counted_generate(*range(101, 111))
 
-        self.assertEqual(generate_calls, [])
-        self.assertEqual(app._QUOTA.used("zhida"), 50)
-        self.assertEqual(brief["items"][0]["background"], app.NO_BACKGROUND)
+        self.assertEqual(generate_calls, [f"热点{qid}" for qid in range(101, 111)])
+        self.assertEqual(app._QUOTA.used("zhida"), 71)
+        self.assertTrue(all(it["background"] != app.NO_BACKGROUND for it in brief["items"]))
+        self.assertEqual(brief["guard_stats"]["main_quota"], {
+            "new_items": 10,
+            "remaining_at_start": 19,
+            "reserve_configured": 35,
+            "reserve_applied": 9,
+            "first_pass_skipped": 0,
+            "retry_blocked": 0,
+        })
+
+    def test_second_shift_never_exceeds_daily_hard_limit(self):
+        app.ZHIDA_MAIN_BUDGET = 45
+        app.ZHIDA_ENRICH_BUDGET = 20
+        app.ZHIDA_CROSSCHECK_BUDGET = 15
+        for _ in range(75):
+            self.assertTrue(app._QUOTA.attempt("zhida"))
+
+        brief, generate_calls = self._build_with_counted_generate(*range(101, 111))
+
+        self.assertEqual(generate_calls, [f"热点{qid}" for qid in range(101, 106)])
+        self.assertEqual(app._QUOTA.used("zhida"), 80)
+        self.assertEqual([it["background"] for it in brief["items"]],
+                         [f"背景-热点{qid}" for qid in range(101, 106)] + [app.NO_BACKGROUND] * 5)
+        self.assertEqual(brief["guard_stats"]["main_quota"], {
+            "new_items": 10,
+            "remaining_at_start": 5,
+            "reserve_configured": 35,
+            "reserve_applied": 0,
+            "first_pass_skipped": 5,
+            "retry_blocked": 5,
+        })
+
+    def test_zero_success_reason_distinguishes_main_quota_reserve(self):
+        scenarios = [
+            (None, "zero_success"),
+            ({"new_items": 1, "remaining_at_start": 5, "reserve_configured": 35,
+              "reserve_applied": 0, "first_pass_skipped": 1, "retry_blocked": 1},
+             "main_quota_reserved"),
+        ]
+        for main_quota, expected_code in scenarios:
+            with self.subTest(expected_code=expected_code):
+                def rejected_build():
+                    brief = make_brief([make_item(1, 101, background=app.NO_BACKGROUND)])
+                    if main_quota is not None:
+                        brief["guard_stats"] = {"main_quota": main_quota}
+                    return brief
+
+                app.build_brief = rejected_build
+                self._run_refresh()
+
+                outcome = app._last_refresh_outcome()
+                self.assertIsNotNone(outcome)
+                self.assertEqual(outcome.decision, "rejected")
+                self.assertEqual(outcome.reason_code, expected_code)
+                record = outcome.candidate_record()
+                self.assertEqual(record["skip_reason_code"], expected_code)
+                if main_quota is None:
+                    self.assertEqual(record["guard_stats"], {})
+                else:
+                    self.assertEqual(record["guard_stats"]["main_quota"], main_quota)
+                    self.assertIn("1 条未进入首轮主生成", outcome.reason_detail)
 
     def test_enrichment_keeps_crosscheck_daily_reserve(self):
         app.ZHIDA_ENRICH_BUDGET = 20

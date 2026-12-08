@@ -1505,12 +1505,25 @@ def build_brief() -> dict:
         if reused:
             _log(f"增量刷新：复用 {reused} 条，新生成 {len(hot_items) - reused} 条")
         zhida_main_start = _QUOTA.used("zhida")
+        remaining_at_start = _zhida_remaining()
+        pending_new = len(hot_items) - reused
+        configured_reserve = ZHIDA_ENRICH_BUDGET + ZHIDA_CROSSCHECK_BUDGET
+        main_reserve = configured_reserve
+        if remaining_at_start is not None and pending_new > 0:
+            # 配额充足时保留完整的后续阶段预算；配额紧张时先给每条新增热点
+            # 留一次首轮主生成机会，避免固定预留把整批新热点挡在 process_item 外。
+            main_reserve = max(0, min(configured_reserve, remaining_at_start - pending_new))
+        if main_reserve != configured_reserve:
+            _log(f"主生成配额规划：新增 {pending_new} 条，当日剩余 {remaining_at_start} 次，"
+                 f"后续阶段预留 {configured_reserve}→{main_reserve} 次")
+        first_pass_skipped = 0
+        retry_blocked = 0
         for i, hot in enumerate(hot_items):
             if items[i] is None:
                 if _zhida_stage_exhausted(
-                        zhida_main_start, ZHIDA_MAIN_BUDGET,
-                        ZHIDA_ENRICH_BUDGET + ZHIDA_CROSSCHECK_BUDGET):
+                        zhida_main_start, ZHIDA_MAIN_BUDGET, main_reserve):
                     items[i] = _base_item(i + 1, hot)
+                    first_pass_skipped += 1
                     _log(f"主生成分层预算耗尽（{ZHIDA_MAIN_BUDGET} 次），第 {i + 1} 条降级保留，配额留给富化/核验")
                     continue
                 items[i] = process_item(i + 1, hot)
@@ -1522,16 +1535,17 @@ def build_brief() -> dict:
         degraded = [i for i, it in enumerate(items) if it["background"] == NO_BACKGROUND]
         if degraded and (not _GEN_DEADLINE or time.monotonic() < _GEN_DEADLINE):
             _log(f"首轮生成完成，{len(degraded)} 条降级，收尾补跑")
-            for idx in degraded:
+            for retry_index, idx in enumerate(degraded):
                 if _zhida_stage_exhausted(
-                        zhida_main_start, ZHIDA_MAIN_BUDGET,
-                        ZHIDA_ENRICH_BUDGET + ZHIDA_CROSSCHECK_BUDGET):
+                        zhida_main_start, ZHIDA_MAIN_BUDGET, main_reserve):
+                    retry_blocked = len(degraded) - retry_index
                     _log("主生成分层预算耗尽，跳过后续补跑，配额留给富化/核验")
                     break
                 items[idx] = process_item(items[idx]["rank"], hot_items[idx])
             ok = sum(1 for it in items if it["background"] != NO_BACKGROUND)
             _log(f"补跑完成：{ok}/{len(items)} 条生成成功")
         elif degraded:
+            retry_blocked = len(degraded)
             _log(f"首轮生成完成，{len(degraded)} 条降级；预算已耗尽，跳过补跑并保留现有结果")
 
         # 互动组件富化（锐评/站队/吃瓜/楼上导读）：补跑之后统一处理；
@@ -1554,6 +1568,16 @@ def build_brief() -> dict:
         _pool_put(items)
 
         guard_stats = _guard_snapshot(items, reused)
+        # main_quota 只附在本次候选的局部快照，不能放入全局 _GUARD_STATS：
+        # build_digest 会把全局守卫值当计数求和，嵌套字典会破坏摘要构建。
+        guard_stats["main_quota"] = {
+            "new_items": pending_new,
+            "remaining_at_start": remaining_at_start,
+            "reserve_configured": configured_reserve,
+            "reserve_applied": main_reserve,
+            "first_pass_skipped": first_pass_skipped,
+            "retry_blocked": retry_blocked,
+        }
         return {
             "date": today_str(),
             "source": "live",
@@ -3348,12 +3372,22 @@ def _background_refresh(force: bool = False) -> None:
             if new_ok == 0:
                 # 全量降级不是可用简报：无缓存时继续展示兜底，有缓存时保留旧内容。
                 _set_refresh_cooldown()
+                reason_code = "zero_success"
+                reason_detail = "本次生成 0 条成功，候选已丢弃"
+                main_quota = (data.get("guard_stats") or {}).get("main_quota") or {}
+                if main_quota.get("first_pass_skipped", 0) > 0:
+                    reason_code = "main_quota_reserved"
+                    reason_detail = (
+                        f"主生成受当日配额预留限制：开始时剩余 {main_quota.get('remaining_at_start')} 次，"
+                        f"实际预留 {main_quota.get('reserve_applied')} 次，"
+                        f"{main_quota.get('first_pass_skipped')} 条未进入首轮主生成；候选已丢弃"
+                    )
                 outcome = _refresh_outcome(
-                    "rejected", "zero_success", "本次生成 0 条成功，候选已丢弃",
+                    "rejected", reason_code, reason_detail,
                     candidate=data, old_candidate=existing,
                     cooldown_seconds=REFRESH_COOLDOWN_SECONDS,
                 )
-                _log(f"本次生成 0 条成功，丢弃结果并冷却 {REFRESH_COOLDOWN_SECONDS} 秒")
+                _log(f"{reason_detail}，冷却 {REFRESH_COOLDOWN_SECONDS} 秒")
                 return
             if old_ok > 0 and new_ok < old_ok:
                 _set_refresh_cooldown()
