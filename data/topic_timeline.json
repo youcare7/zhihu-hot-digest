@@ -1,45 +1,43 @@
 {
-  "generated_at": "2026-12-08 01:04",
-  "archive_files": 12,
-  "tracked_days": 13,
+  "generated_at": "2026-12-08 20:20",
+  "archive_files": 13,
+  "tracked_days": 14,
   "missing_dates": [
     "2026-12-03"
   ],
   "topics": [
     {
-      "topic_id": "jensen-huang-nvidia",
+      "topic_id": "entity:黄仁勋",
       "origin": "auto_archive",
-      "title": "如何看待黄仁勋辟谣特朗普施压复职说法，称是董事会自主作出决定？二人口径为何不一致？",
+      "title": "黄仁勋结束 12 小时闭门质询、否认泄密，特朗普说没问题就让他回去工作，这场调查本质是在争什么？",
       "question_id": "2108601916930225865",
       "question_ids": [
         "2108601916930225865",
         "2108869758925923750",
-        "2108890432125888397"
+        "2108890432125888397",
+        "2111444233164953561"
       ],
-      "days": 2,
-      "appearances": 2,
+      "days": 3,
+      "appearances": 3,
       "dates": [
         "2026-11-25",
-        "2026-11-26"
+        "2026-11-26",
+        "2026-12-02"
       ],
-      "state_changes": 2,
+      "state_changes": 3,
       "has_state_change": true,
-      "state_label": "有真分歧",
-      "latest_state_label": "有真分歧",
+      "state_label": "待验证",
+      "latest_state_label": "待验证",
       "status_flow": [
         "dispute",
         "verify",
-        "dispute"
+        "dispute",
+        "verify"
       ],
       "entities": [
-        "rtx",
-        "spark",
-        "国家瑰宝"
+        "黄仁勋"
       ],
-      "key_answer": {
-        "title": "美时事评论员:黄仁勋离职源于诚信,复职亦是诚信? - 知乎",
-        "url": "https://zhuanlan.zhihu.com/p/2108474267847476880?utm_medium=openapi_platform&utm_source=b38f6831b176"
-      },
+      "key_answer": null,
       "ext_ref": [],
       "nodes": [
         {
@@ -88,6 +86,19 @@
             "title": "美时事评论员:黄仁勋离职源于诚信,复职亦是诚信? - 知乎",
             "url": "https://zhuanlan.zhihu.com/p/2108474267847476880?utm_medium=openapi_platform&utm_source=b38f6831b176"
           },
+          "ext_ref": []
+        },
+        {
+          "date": "2026-12-02",
+          "date_label": "12月2日",
+          "rank": 6,
+          "title": "黄仁勋结束 12 小时闭门质询、否认泄密，特朗普说没问题就让他回去工作，这场调查本质是在争什么？",
+          "question_id": "2111444233164953561",
+          "state": "verify",
+          "status": "verify",
+          "state_label": "待验证",
+          "hook": "黄仁勋结束 12 小时闭门质询、否认泄密，特朗普",
+          "key_answer": null,
           "ext_ref": []
         }
       ],
@@ -163,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-08",
+      "date_label": "12月8日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 6,
+        "consensus": 2,
+        "verify": 2
+      },
+      "items": [
+        {
+          "title": "独居老人收到上百个到付包裹，被骗4万多，顺丰明知商家「坑老」仍承接业务，暴露了哪些问题？该如何维权？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113276539303487391?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "女子以个人原因主动辞职，一个多月后查出早已怀孕，想回公司上班被拒，仲裁也被驳回，这个裁决合理吗？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113032793701750646?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "广州一小学把周三设为「粤语日」，当天上下课铃声换成粤语，这个做法你支持吗？能帮助孩子说好粤语吗？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2113327369889003137?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "中科院发布网传中国天眼付费参观的情况通报，国家天文台存在管理失职，全面停止相关活动，哪些信息值得关注？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113363648899051990?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "C919、C929等国产大飞机亮相中国航展，中国商飞首日获超200架订单，怎样看待这一成绩？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113301822706410700?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "华人厨师在纽约地铁遇袭身亡后，特朗普喊话称可帮助纽约摆脱犯罪，释放了什么信号？这是在避重就轻吗？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113205883715055769?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "既然律师需要付律所工位费来上班，那为什么律所还存在上下级关系，大家不都是租客吗？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112112803897263829?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "儿子今年初二，最近我发现他偷偷吸烟，告诉他太小不能吸，他说朋友都吸，我该怎么制止他？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2112914618263905757?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看视频博主「无穷小亮的科普日常」所讨论的「基围虾」问题？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113016033703368335?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "你觉得漫威现在最大的问题，是剧本拉胯，还是选角、特效节奏跟不上大家期待？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2107159006787670549?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-07",
       "date_label": "12月7日",

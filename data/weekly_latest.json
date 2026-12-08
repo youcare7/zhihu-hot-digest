@@ -1,19 +1,61 @@
 {
   "dates": [
+    "2026-12-08",
     "2026-12-07",
     "2026-12-06",
     "2026-12-05",
     "2026-12-04",
-    "2026-12-02",
-    "2026-12-01"
+    "2026-12-02"
   ],
   "days_count": 6,
   "type_counts": {
-    "dispute": 18,
-    "consensus": 14,
-    "verify": 28
+    "dispute": 22,
+    "consensus": 13,
+    "verify": 25
   },
   "top_disputes": [
+    {
+      "date": "2026-12-08",
+      "title": "独居老人收到上百个到付包裹，被骗4万多，顺丰明知商家「坑老」仍承接业务，暴露了哪些问题？该如何维权？",
+      "focus": "争议核心不在老人被骗的事实，而在顺丰是否该为'明知仍配合'承担超出'送货收钱'的责任。",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2113276539303487391?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-08",
+      "title": "女子以个人原因主动辞职，一个多月后查出早已怀孕，想回公司上班被拒，仲裁也被驳回，这个裁决合理吗？",
+      "focus": "主动辞职后发现怀孕，能否以“重大误解”或“孕期特殊保护”为由要求恢复劳动关系？",
+      "claim_type": "fact",
+      "url": "https://www.zhihu.com/question/2113032793701750646?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-08",
+      "title": "中科院发布网传中国天眼付费参观的情况通报，国家天文台存在管理失职，全面停止相关活动，哪些信息值得关注？",
+      "focus": "争议在于这是个别环节的违规，还是整条监管链条的系统性失守及其责任归属。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2113363648899051990?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-08",
+      "title": "C919、C929等国产大飞机亮相中国航展，中国商飞首日获超200架订单，怎样看待这一成绩？",
+      "focus": "订单是需求侧信心还是产业背书：租赁公司大举入场能否证明C919具备资产价值，还是订单簿与交付能力的落差才是真问题。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2113301822706410700?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-08",
+      "title": "既然律师需要付律所工位费来上班，那为什么律所还存在上下级关系，大家不都是租客吗？",
+      "focus": "律师与律所的关系究竟是租赁、挂靠、劳动关系还是其他性质？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112112803897263829?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-08",
+      "title": "你觉得漫威现在最大的问题，是剧本拉胯，还是选角、特效节奏跟不上大家期待？",
+      "focus": "漫威衰退的主因究竟是剧本创意塌陷，还是选角与制作流程等系统性环节失灵，各方各执一端。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2107159006787670549?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-07",
       "title": "怎么看抖音 CLI 上线 12 小时后，功能被大幅度削减，核心能力几乎被砍光？",
@@ -76,48 +118,6 @@
       "focus": "争议核心在于用效率与便携衡量器材是否合理，还是以拍摄需求和成果衡量；这是价值取向差异。",
       "claim_type": "value",
       "url": "https://www.zhihu.com/question/2109048497232146751?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-05",
-      "title": "如何评价原神7.3版本前瞻特别节目（看完后）？",
-      "focus": "前瞻PV给出的剧情信息，究竟是有效铺垫还是虚张声势，评价分歧集中在剧情质量判断上。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2112288864341696836?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "存在「唱功好，但难听」的人吗？",
-      "focus": "「唱功」若指音准、气息等技术控制，它和「好听」是否本就是两把尺子，前者过硬能否被听众的审美否定？",
-      "claim_type": "impression",
-      "url": "https://www.zhihu.com/question/2101721417427563447?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "AI打破了教授的知识垄断，让大学教授丧失了大部分价值，大学教授这个职业会不会没落？",
-      "focus": "AI削平的是知识检索与复读，但教授的判断、资源组织与认证权是否仍构成职业护城河。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2072279665423673173?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "12306 新增「请不要为我分配静音车厢」选项，此举能减少乘客因乘车环境不同产生的矛盾吗？",
-      "focus": "双向勾选把矛盾从事后劝阻前移到购票分流，但静音车厢「静不下来」靠分流能否解决。",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2111750607044474652?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-02",
-      "title": "黄渤称几乎没戏可拍，横店影视剧组供给大幅收缩，内娱演员是否进入失业时代？",
-      "focus": "黄渤的“没戏拍”究竟是主动挑本子，还是行业性失业的信号？两者是否被混为一谈？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2108890123911942976?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-02",
-      "title": "大闹天宫的时候猴哥真的占理吗？",
-      "focus": "以「天条」还是以「反抗压迫」为评判尺度，决定猴哥闹天宫是否正当。",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/469971014?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }
