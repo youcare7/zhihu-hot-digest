@@ -2429,7 +2429,7 @@ def build_digest(items: list) -> dict:
             kinds_text = "、".join(kinds) if kinds else "非事实之争"
             insights.append(
                 f"{dispute} 条真分歧里，{decidable} 条被标为可裁决的事实之争；"
-                f"其余 {soft} 条属于{kinds_text}，分歧不只是一组待核数据，还涉及推测、观感或价值判断。"
+                f"其余 {soft} 条属于{kinds_text}；这些主张仍需结合原文与具体语境核验。"
             )
         elif decidable:
             insights.append(
