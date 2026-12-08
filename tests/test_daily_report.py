@@ -45,6 +45,30 @@ class TestDailyReportGuardSummary(AppStateTestCase):
         for key in app.GUARD_STAT_KEYS:
             self.assertIn(key, app.GUARD_STAT_LABELS, f"{key} 缺少人话标签")
 
+    def test_insights_do_not_name_zero_claim_types(self):
+        claim_types = ["fact", "inference", "inference", "inference", "inference", "value"]
+        items = [item(
+            rank=rank,
+            title=f"分歧 {rank}",
+            type="dispute",
+            claim_type=claim_type,
+            sides=[{"label": "甲", "claim": "A"}, {"label": "乙", "claim": "B"}],
+        ) for rank, claim_type in enumerate(claim_types, 1)]
+        items.extend([
+            item(rank=7, type="verify"),
+            item(rank=8, type="verify"),
+            item(rank=9),
+            item(rank=10),
+        ])
+        digest = app.build_digest(items)
+        self.assertEqual(digest["claim_counts"], {
+            "fact": 1, "inference": 4, "impression": 0, "value": 1,
+        })
+        text = "\n".join(digest["insights"])
+        self.assertIn("推测对推测", text)
+        self.assertIn("价值判断", text)
+        self.assertNotIn("观感", text)
+
 
 class TestHealthzGapLinkCounters(AppStateTestCase):
     def test_verbose_reports_gap_link_hit_rate(self):
