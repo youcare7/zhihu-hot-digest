@@ -71,6 +71,23 @@ class TestSharedData(AppStateTestCase):
         self.assertEqual(written.call_args.args[0], app.cache_path())
         self.assertIs(written.call_args.args[1], remote)
 
+    def test_remote_brief_rebuilds_stale_digest_before_caching(self):
+        remote = brief()
+        remote["items"][0].update({
+            "type": "dispute",
+            "claim_type": "inference",
+            "sides": [{"label": "甲", "claim": "A"}, {"label": "乙", "claim": "B"}],
+        })
+        remote["digest"] = {"total": 99, "insights": ["观感对观感"]}
+        with mock.patch.object(app, "today_str", return_value=DATE), \
+                mock.patch.object(app, "_fetch_remote_data", return_value=remote), \
+                mock.patch.object(app, "atomic_write_json") as written:
+            result = app._load_remote_today_brief()
+        self.assertEqual(result["digest"]["total"], 1)
+        self.assertEqual(result["digest"]["claim_counts"]["impression"], 0)
+        self.assertNotIn("观感", "\n".join(result["digest"]["insights"]))
+        self.assertIs(written.call_args.args[1], result)
+
     def test_read_only_web_prefers_shared_brief_and_never_starts_generation(self):
         with mock.patch.dict(os.environ, {"READ_ONLY_WEB": "1"}, clear=False), \
                 mock.patch.object(app, "MOCK_MODE", False), \
