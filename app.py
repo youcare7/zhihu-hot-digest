@@ -3652,6 +3652,8 @@ def _load_remote_today_brief() -> dict | None:
     data = _fetch_remote_data("brief", target_date, validator=lambda d: _valid_remote_brief(d, target_date))
     if data is None:
         return None
+    # digest 是 items 的确定性投影；共享快照可能带着旧代码生成的文案，恢复时必须重建。
+    data["digest"] = build_digest(data["items"])
     try:
         atomic_write_json(cache_path(), data)
     except Exception as exc:
