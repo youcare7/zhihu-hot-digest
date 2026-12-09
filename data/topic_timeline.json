@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-08 20:20",
-  "archive_files": 13,
-  "tracked_days": 14,
+  "generated_at": "2026-12-09 21:33",
+  "archive_files": 14,
+  "tracked_days": 15,
   "missing_dates": [
     "2026-12-03"
   ],
@@ -174,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-09",
+      "date_label": "12月9日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 3,
+        "consensus": 5,
+        "verify": 2
+      },
+      "items": [
+        {
+          "title": "中国厨师遇害后纽约再现袭击华人事件，在美华人应该如何保护自己免受不法侵害？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2113633130120794879?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待小罗伯特·唐尼《复联 5》首映礼故意忽视华裔演员刘思慕？此前曾忽视关继威被批，他为何要这样做？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113630392792246201?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "数码博主王自如称头等舱第一排几乎人手一台 iPhoneDuo，该观察参考价值有多大？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112631423416940067?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待媒体发布的文章《长期喝「无糖」饮料，更容易得糖尿病》？文章观点科学吗？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112164288102142405?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "媒体称字节调整组织架构，抖音、TikTok、红果等业务整合，CEO梁汝波兼任大模型负责人，怎样解读？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2113719403187662925?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "教育部提出将扩大 2027 届硕士研究生招生规模，哪些专业和领域有望成为扩招重点？此举将带来哪些影响？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2113625920615608822?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "12月7日中央政治局会议释放了哪些信号？对普通人有何影响？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113292723277120243?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "云南两名儿童被胡蜂蜇亡，养蜂人犯过失致人死亡罪一审被判四年，孩子父亲称将申请抗诉，判决结果还会改变吗？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113280568028938804?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "歼-35A在珠海航展表演中拉出马赫环，演练实战动作，实战动作中哪些细节值得关注？其机动作战能力有多强？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2113270688517842288?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "牛吃草的时候，会不会把毛毛虫吃下去？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/1959707083281773523?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-08",
       "date_label": "12月8日",

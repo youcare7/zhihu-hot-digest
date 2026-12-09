@@ -1,19 +1,40 @@
 {
   "dates": [
+    "2026-12-09",
     "2026-12-08",
     "2026-12-07",
     "2026-12-06",
     "2026-12-05",
-    "2026-12-04",
-    "2026-12-02"
+    "2026-12-04"
   ],
   "days_count": 6,
   "type_counts": {
     "dispute": 22,
-    "consensus": 13,
-    "verify": 25
+    "consensus": 15,
+    "verify": 23
   },
   "top_disputes": [
+    {
+      "date": "2026-12-09",
+      "title": "如何看待小罗伯特·唐尼《复联 5》首映礼故意忽视华裔演员刘思慕？此前曾忽视关继威被批，他为何要这样做？",
+      "focus": "唐尼跳过刘思慕是有意为之还是现场疏忽，以及两次相似场景能否支撑“针对亚裔”的判断。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2113630392792246201?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-09",
+      "title": "如何看待媒体发布的文章《长期喝「无糖」饮料，更容易得糖尿病》？文章观点科学吗？",
+      "focus": "观察性研究提示的关联能否支撑“代糖经胰岛素假预警致病”的完整因果链，文章是否把相关性写成了因果。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112164288102142405?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-09",
+      "title": "12月7日中央政治局会议释放了哪些信号？对普通人有何影响？",
+      "focus": "会议通稿措辞的变化究竟指向多大的政策力度：是增量宽松将至，还是以稳为主的常规定调。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2113292723277120243?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-08",
       "title": "独居老人收到上百个到付包裹，被骗4万多，顺丰明知商家「坑老」仍承接业务，暴露了哪些问题？该如何维权？",
@@ -97,27 +118,6 @@
       "focus": "50万辆年产能究竟是规模跃迁的底座，还是远超赛车级摩托车市场容量的豪赌，双方都无公开需求数据可裁决。",
       "claim_type": "inference",
       "url": "https://www.zhihu.com/question/2111131872831062199?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-05",
-      "title": "如何评价巴菲特的婚姻生活？",
-      "focus": "分居27年不离婚、原配引入照护者同住，该如何评价：是理性分工与体面成全，还是对婚姻责任的规避？",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/59392396?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-05",
-      "title": "国产抗日 FPS《烽火十四》发布全新实机演示，去掉后退键的设计有意思吗？",
-      "focus": "「去掉后退键」是合理的玩法/符号设计，还是用历史悲壮绑架玩法批评？",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2112140130655942400?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-05",
-      "title": "在目前手机横行的时代，出门旅游带单反相机，并挂一个70-200这样的粗大镜头，是否显得可笑呢？",
-      "focus": "争议核心在于用效率与便携衡量器材是否合理，还是以拍摄需求和成果衡量；这是价值取向差异。",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2109048497232146751?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }
