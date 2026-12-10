@@ -1,5 +1,6 @@
 {
   "dates": [
+    "2026-12-10",
     "2026-12-09",
     "2026-12-08",
     "2026-12-07",
@@ -7,13 +8,34 @@
     "2026-12-05",
     "2026-12-04"
   ],
-  "days_count": 6,
+  "days_count": 7,
   "type_counts": {
-    "dispute": 22,
-    "consensus": 15,
-    "verify": 23
+    "dispute": 25,
+    "consensus": 16,
+    "verify": 29
   },
   "top_disputes": [
+    {
+      "date": "2026-12-10",
+      "title": "为什么很多年纪大的人夹菜喜欢在盘子里翻来覆去，夹起来又放下去，反复几次才夹起来吃？",
+      "focus": "这种夹菜方式应被理解为身体状况下的试探，还是餐桌礼仪/卫生问题？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/6386058711?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-10",
+      "title": "美联储宣布加息 25 个基点，三月内迎来第二次加息，将会对市场带来哪些影响？",
+      "focus": "真正焦点不是本次加息，而是就业转弱与通胀黏性对冲下，2027年究竟还加几次。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2114253866179093914?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-10",
+      "title": "纽约警方每日增派100名警员加强地铁安保，能改善纽约地铁治安吗？纽约地铁为何频繁发生暴力袭击事件?",
+      "focus": "增派警力能否改善治安，还是只是治标不治本？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2113902517964820909?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-09",
       "title": "如何看待小罗伯特·唐尼《复联 5》首映礼故意忽视华裔演员刘思慕？此前曾忽视关继威被批，他为何要这样做？",
@@ -97,27 +119,6 @@
       "focus": "“100%见警察”是按字面每校一警，还是弹性巡逻算达标？警力账能否算平，取决于验收标准。",
       "claim_type": "inference",
       "url": "https://www.zhihu.com/question/2112344261580670145?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-06",
-      "title": "如何看待《复仇者联盟 5》预售首日不到 12 小时票房突破 6000 万，已经拿下 12 月票房冠军？",
-      "focus": "6000万预售到底证明漫威号召力仍在，还是只反映12月档期缺少对手、票价上涨带来的虚高？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2112271493606536661?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-06",
-      "title": "为啥 AI 剧里的人脸长得都很像？是训练素材或模型局限只能生成这样的，还是工作人员偷懒只生成这样的？",
-      "focus": "撞脸到底该归咎于模型与训练数据的固有倾向，还是制作方为省成本主动套用模板脸？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2110839680786874920?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-06",
-      "title": "张雪宣布新厂将开工，投资超 9 亿元，年产能 50 万台，这对机车行业来说意味着什么？",
-      "focus": "50万辆年产能究竟是规模跃迁的底座，还是远超赛车级摩托车市场容量的豪赌，双方都无公开需求数据可裁决。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2111131872831062199?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }

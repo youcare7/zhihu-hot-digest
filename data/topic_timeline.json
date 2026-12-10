@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-09 21:33",
-  "archive_files": 14,
-  "tracked_days": 15,
+  "generated_at": "2026-12-10 13:07",
+  "archive_files": 15,
+  "tracked_days": 16,
   "missing_dates": [
     "2026-12-03"
   ],
@@ -174,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-10",
+      "date_label": "12月10日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 3,
+        "consensus": 1,
+        "verify": 6
+      },
+      "items": [
+        {
+          "title": "河南滑县学生多盛一碗饭被指重大违纪，教育局通报系教师表述不当，涉事教师已调离，如何看待此次处理结果？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113782904920739994?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "中戏演员称自己能十分钟脱稿表演、反季节穿甲拍戏，但片酬一天600实在没法接，这个价格是高了还是低了？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2112142056915329102?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何评价 2026 年 12 月 9 日电影《流浪地球3》主创团队发布首支片段【蚂蚁】？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113943134354806431?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "于东来称「35岁前心眼小，35岁后为自己、国家和社会努力」，为啥前后这么大改变？35岁真是分水岭吗？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113304877782849152?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "为什么很多年纪大的人夹菜喜欢在盘子里翻来覆去，夹起来又放下去，反复几次才夹起来吃？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/6386058711?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "美联储宣布加息 25 个基点，三月内迎来第二次加息，将会对市场带来哪些影响？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114253866179093914?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "湖南一男子凌晨躺卧小区，保洁两次询问遭拒，男子后因自身疾病离世，家属索赔34万被法院驳回，如何解读？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2112229342038325106?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "纽约警方每日增派100名警员加强地铁安保，能改善纽约地铁治安吗？纽约地铁为何频繁发生暴力袭击事件?",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113902517964820909?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "《流浪地球 3》中，为什么 MOSS 选择将人类文明数据存到黑洞上？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114002529172452326?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "怎么看Anthropic官方说，过度Harness会限制模型能力，强制Reviewer成本增加89%？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113917780802156499?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-09",
       "date_label": "12月9日",
