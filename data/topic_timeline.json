@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-10 23:58",
-  "archive_files": 15,
-  "tracked_days": 16,
+  "generated_at": "2026-12-11 15:11",
+  "archive_files": 16,
+  "tracked_days": 17,
   "missing_dates": [
     "2026-12-03"
   ],
@@ -174,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-11",
+      "date_label": "12月11日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 4,
+        "consensus": 1,
+        "verify": 5
+      },
+      "items": [
+        {
+          "title": "美众议员南希·梅斯主张对梁杰财案17岁嫌犯判死刑，特朗普、多位议员的发声会修改州法，判处嫌犯死刑吗？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114319626448528728?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "中央经济工作会议在北京举行，部署2027年经济工作，有哪些重要信息值得关注？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114424308470641755?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待诉状披露 Dario 亲自批准BT下载盗版书库 LibGen，且追溯至 GPT-3 研发时期？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114315371897436119?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "西安铁警通报「女子列车霸座自称养128个人」，扰乱公共交通工具秩序，已被行政拘留，这一处罚力度如何？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114493683508835707?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "外卖大战最后的结果是以京东出局为收尾，那么是不是京东的战略转型失败了呢？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2111297818770010754?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "字节内部全员信提出学习苹果、台积电，回归职能化管理，为何要这样调整？过去的事业部制不适合AI时代了吗？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2114033366697898064?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "男子上班时间取奶茶摔骨裂，申请工伤被拒，人社局称奶茶非「必需的基本生理需要」，有道理吗？该算工伤吗？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114364810188084083?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "2026 珠海航展的「机器狼」进化到什么程度了？挂载的武器是实装还是展示？离形成战斗力还有多远？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113000288047125533?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "标榜「全网唯一真吃」的吃播博主邓炫疯，被线下粉丝拍到假吃铁证，你怎么看吃播行业屡禁不止的「假吃」乱象？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2113569864786957188?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "怎样看待泰山挑山工抬3000斤变压器上南天门这件事？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113635062289847234?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-10",
       "date_label": "12月10日",
