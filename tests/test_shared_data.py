@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """共享 JSON 存储、Web 只读与受保护离线任务入口的回归测试。"""
+import copy
 import io
 import json
 import os
@@ -125,6 +126,30 @@ class TestSharedData(AppStateTestCase):
         with mock.patch.object(app, "today_str", return_value="2026-12-06"):
             # 校验器必须与构造结果使用同一个模拟日期，避免真实日期跨天后误报。
             self.assertTrue(fetched.call_args.kwargs["validator"](previous))
+        written.assert_not_called()
+
+    def test_recent_shared_brief_rebuilds_stale_digest_without_touching_deep_articles(self):
+        app.FALLBACK_PREV_MAX_DAYS = 2
+        previous = brief()
+        previous["date"] = "2026-12-05"
+        previous["items"][0].update({
+            "type": "dispute",
+            "claim_type": "inference",
+            "sides": [{"label": "甲", "claim": "A"}, {"label": "乙", "claim": "B"}],
+            "deep_article": {"sections": [{"heading": "背景", "paragraphs": ["保留深读正文"]}]},
+        })
+        previous["digest"] = {"total": 99, "insights": ["其余 1 条属于观感对观感"]}
+        deep_before = copy.deepcopy(previous["items"][0]["deep_article"])
+        with mock.patch.object(app, "today_str", return_value="2026-12-06"), \
+                mock.patch.object(app, "_fetch_remote_data", return_value=previous), \
+                mock.patch.object(app, "atomic_write_json") as written:
+            result = app._load_remote_recent_brief()
+        self.assertEqual(result["digest"]["total"], 1)
+        self.assertEqual(result["digest"]["claim_counts"]["impression"], 0)
+        self.assertNotIn("观感", "\n".join(result["digest"]["insights"]))
+        self.assertEqual(result["items"][0]["deep_article"], deep_before)
+        self.assertEqual(result["date"], "2026-12-05")
+        self.assertEqual(result["reused_on"], "2026-12-06")
         written.assert_not_called()
 
     def test_recent_shared_brief_rejects_stale_future_and_simulated_data(self):

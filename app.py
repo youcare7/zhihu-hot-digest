@@ -3718,6 +3718,8 @@ def _load_remote_recent_brief() -> dict | None:
     if data is None:
         return None
     data = copy.deepcopy(data)
+    # 跨天复用也只重建摘要投影；保留原条目和深读，不写回共享快照或今日缓存。
+    data["digest"] = build_digest(data["items"])
     data["notice"] = (
         f"今日简报尚未发布，先展示 {data['date']} 的最近一期有效简报；"
         "今日任务完成后自动切换。AI 内容仅供参考。"
