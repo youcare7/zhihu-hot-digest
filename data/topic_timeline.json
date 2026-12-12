@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11 15:11",
-  "archive_files": 16,
-  "tracked_days": 17,
+  "generated_at": "2026-12-12 15:07",
+  "archive_files": 17,
+  "tracked_days": 18,
   "missing_dates": [
     "2026-12-03"
   ],
@@ -174,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-12",
+      "date_label": "12月12日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 4,
+        "consensus": 2,
+        "verify": 4
+      },
+      "items": [
+        {
+          "title": "如何评价OpenAI 发布的 GPT-6.3 Astra？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114922307508494984?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "B站因电诈问题被约谈，被指反诈主体责任落实不力、涉诈风险持续外溢，什么情况？诈骗分子是如何实施诈骗的？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114786999534215368?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "网红因质疑老人是假乞丐，喂其三包西梅汁致腹泻并录下全程，该行为需承担哪些责任？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114125055009485037?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "娄底南站一乘客衣服被夹遭高铁拖行，广铁称其系上错车后强行下车所致，为何车门夹住异物后列车仍能启动？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114851970754406134?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "鲁比奥被曝 2027 年初可能为参选总统卸任国务卿，如何看待他的选择？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114736280449970937?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "王力宏将把本周演唱会收益捐给梁杰财家人，谷爱凌捐款超11万美元，公众人物这样的声援能带来哪些影响？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113929348256359555?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "女子雨夜驾车在高速上逆行近 50 公里，车速飙至 136 km/h，最终获刑三年，如何从法律角度解读？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2114745933741168027?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "纽约游民入室杀害62岁华裔妇女，为何纽约作为世界级城市，接连被曝出极为恶劣的针对华裔暴力事件？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114356895775584847?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "瑞幸前员工反映被开除后因工时未满 600 小时，自费买的工服无法报销，这一规定合理吗？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2114798773910229572?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "体制内，为什么领导老是反复强调节假日注意事项？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2089005791168808616?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-11",
       "date_label": "12月11日",

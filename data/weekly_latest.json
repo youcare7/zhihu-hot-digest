@@ -1,12 +1,12 @@
 {
   "dates": [
+    "2026-12-12",
     "2026-12-11",
     "2026-12-10",
     "2026-12-09",
     "2026-12-08",
     "2026-12-07",
-    "2026-12-06",
-    "2026-12-05"
+    "2026-12-06"
   ],
   "days_count": 7,
   "type_counts": {
@@ -15,6 +15,34 @@
     "verify": 29
   },
   "top_disputes": [
+    {
+      "date": "2026-12-12",
+      "title": "如何评价OpenAI 发布的 GPT-6.3 Astra？",
+      "focus": "GPT-6.3 Astra 的到来，是实质修复上代短板，还是营销与观感驱动下的局部改善？",
+      "claim_type": "impression",
+      "url": "https://www.zhihu.com/question/2114922307508494984?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-12",
+      "title": "王力宏将把本周演唱会收益捐给梁杰财家人，谷爱凌捐款超11万美元，公众人物这样的声援能带来哪些影响？",
+      "focus": "公众人物捐钱发声是必要声援，还是会被舆论压力、攀比和流量裹挟？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2113929348256359555?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-12",
+      "title": "纽约游民入室杀害62岁华裔妇女，为何纽约作为世界级城市，接连被曝出极为恶劣的针对华裔暴力事件？",
+      "focus": "暴力频发应归因于司法纵容、族群政治，还是华裔组织度与政治参与不足",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2114356895775584847?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-12",
+      "title": "体制内，为什么领导老是反复强调节假日注意事项？",
+      "focus": "节前反复提醒究竟是必要风控，还是避责式形式主义？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2089005791168808616?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-11",
       "title": "中央经济工作会议在北京举行，部署2027年经济工作，有哪些重要信息值得关注？",
@@ -91,34 +119,6 @@
       "focus": "争议核心不在老人被骗的事实，而在顺丰是否该为'明知仍配合'承担超出'送货收钱'的责任。",
       "claim_type": "value",
       "url": "https://www.zhihu.com/question/2113276539303487391?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-08",
-      "title": "女子以个人原因主动辞职，一个多月后查出早已怀孕，想回公司上班被拒，仲裁也被驳回，这个裁决合理吗？",
-      "focus": "主动辞职后发现怀孕，能否以“重大误解”或“孕期特殊保护”为由要求恢复劳动关系？",
-      "claim_type": "fact",
-      "url": "https://www.zhihu.com/question/2113032793701750646?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-08",
-      "title": "中科院发布网传中国天眼付费参观的情况通报，国家天文台存在管理失职，全面停止相关活动，哪些信息值得关注？",
-      "focus": "争议在于这是个别环节的违规，还是整条监管链条的系统性失守及其责任归属。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2113363648899051990?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-08",
-      "title": "C919、C929等国产大飞机亮相中国航展，中国商飞首日获超200架订单，怎样看待这一成绩？",
-      "focus": "订单是需求侧信心还是产业背书：租赁公司大举入场能否证明C919具备资产价值，还是订单簿与交付能力的落差才是真问题。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2113301822706410700?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-08",
-      "title": "既然律师需要付律所工位费来上班，那为什么律所还存在上下级关系，大家不都是租客吗？",
-      "focus": "律师与律所的关系究竟是租赁、挂靠、劳动关系还是其他性质？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2112112803897263829?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }
