@@ -1,20 +1,76 @@
 {
   "dates": [
+    "2026-12-13",
     "2026-12-12",
     "2026-12-11",
     "2026-12-10",
     "2026-12-09",
     "2026-12-08",
-    "2026-12-07",
-    "2026-12-06"
+    "2026-12-07"
   ],
   "days_count": 7,
   "type_counts": {
-    "dispute": 26,
-    "consensus": 15,
-    "verify": 29
+    "dispute": 31,
+    "consensus": 14,
+    "verify": 25
   },
   "top_disputes": [
+    {
+      "date": "2026-12-13",
+      "title": "民航局公开征求意见，拟禁止在飞机上使用充电宝，如何看待这项调整？安全和出行便利该如何平衡？",
+      "focus": "安全收益是否足以压过旅客续航便利，尤其“禁使用”而非“禁携带”是否过度。",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2114768718823679989?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "网上有不少人把 Levent 捧到了和高斯、黎曼等顶级数学家一样的历史地位，如何看待这类观点？",
+      "focus": "AI 辅助下的突破能否支撑其与高斯、黎曼并列的历史地位。",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2114486756842250777?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "如何看待华为昇腾UBL128与某竞品（疑似为英伟达NVL72）的推理效率差距？",
+      "focus": "差距应如何解读：是代差未追平，还是靠价格与系统优化具备可用性？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2111198110630295372?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "金山软件公告雷军与求伯君终止投票同意协议，此举对公司治理有哪些实际影响？",
+      "focus": "解除一致行动到底是治理制衡增强，还是为后续增持和资本运作腾挪空间。",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2112238324408640253?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "为什么东北的女性对穿貂儿如此的执着，有个貂儿对东北女人到底意味着什么？",
+      "focus": "貂到底是御寒体面，还是虚荣炫富、落后俗气？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/22600905?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "母猪产后突发胀气，兽医扎针点火针孔喷出火焰，为什么这样处置？有哪些科学依据？",
+      "focus": "点火放气是否有治疗必要，还是只具观察/展示作用。",
+      "claim_type": "fact",
+      "url": "https://www.zhihu.com/question/2035690099396933126?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "AI影视能快速产出低成本短剧，长期来看，是拉低观众审美，还是给小众创作者更低门槛的创作机会？",
+      "focus": "AI降低制作门槛后，内容审美下滑与创作者机会增加，到底哪一方更值得判断？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2104229786180645670?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "如何看待2026最新自然指数排名，吉林大学位列全球第15？这个榜单的含金量到底如何？",
+      "focus": "自然指数第15能否说明吉大综合实力超过MIT，还是只反映特定论文产出指标？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2111835158487879772?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-12",
       "title": "如何评价OpenAI 发布的 GPT-6.3 Astra？",
@@ -63,62 +119,6 @@
       "focus": "工伤认定的关键，是“奶茶是否生理刚需”，还是“取奶茶是否与工作有因果”。",
       "claim_type": "inference",
       "url": "https://www.zhihu.com/question/2114364810188084083?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-11",
-      "title": "怎样看待泰山挑山工抬3000斤变压器上南天门这件事？",
-      "focus": "在山路、安全和成本约束下，人力抬运是现实最优，还是不该再让劳动者承担高危重活？",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2113635062289847234?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-10",
-      "title": "为什么很多年纪大的人夹菜喜欢在盘子里翻来覆去，夹起来又放下去，反复几次才夹起来吃？",
-      "focus": "这种夹菜方式应被理解为身体状况下的试探，还是餐桌礼仪/卫生问题？",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/6386058711?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-10",
-      "title": "美联储宣布加息 25 个基点，三月内迎来第二次加息，将会对市场带来哪些影响？",
-      "focus": "真正焦点不是本次加息，而是就业转弱与通胀黏性对冲下，2027年究竟还加几次。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2114253866179093914?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-10",
-      "title": "纽约警方每日增派100名警员加强地铁安保，能改善纽约地铁治安吗？纽约地铁为何频繁发生暴力袭击事件?",
-      "focus": "增派警力能否改善治安，还是只是治标不治本？",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2113902517964820909?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-09",
-      "title": "如何看待小罗伯特·唐尼《复联 5》首映礼故意忽视华裔演员刘思慕？此前曾忽视关继威被批，他为何要这样做？",
-      "focus": "唐尼跳过刘思慕是有意为之还是现场疏忽，以及两次相似场景能否支撑“针对亚裔”的判断。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2113630392792246201?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-09",
-      "title": "如何看待媒体发布的文章《长期喝「无糖」饮料，更容易得糖尿病》？文章观点科学吗？",
-      "focus": "观察性研究提示的关联能否支撑“代糖经胰岛素假预警致病”的完整因果链，文章是否把相关性写成了因果。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2112164288102142405?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-09",
-      "title": "12月7日中央政治局会议释放了哪些信号？对普通人有何影响？",
-      "focus": "会议通稿措辞的变化究竟指向多大的政策力度：是增量宽松将至，还是以稳为主的常规定调。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2113292723277120243?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-08",
-      "title": "独居老人收到上百个到付包裹，被骗4万多，顺丰明知商家「坑老」仍承接业务，暴露了哪些问题？该如何维权？",
-      "focus": "争议核心不在老人被骗的事实，而在顺丰是否该为'明知仍配合'承担超出'送货收钱'的责任。",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2113276539303487391?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }

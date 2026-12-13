@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-12 15:07",
-  "archive_files": 17,
-  "tracked_days": 18,
+  "generated_at": "2026-12-13 13:40",
+  "archive_files": 18,
+  "tracked_days": 19,
   "missing_dates": [
     "2026-12-03"
   ],
@@ -174,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-13",
+      "date_label": "12月13日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 8,
+        "consensus": 1,
+        "verify": 1
+      },
+      "items": [
+        {
+          "title": "塞尔维亚军工厂爆炸致超1000人受伤，武契奇称爆炸事件存疑，给国防工业造成沉重打击，哪些信息值得关注？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2115113467040617268?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "匡威等帆布鞋头部品牌营收暴跌，为什么曾经人手一双的帆布鞋不香了？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2104983362112902658?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "民航局公开征求意见，拟禁止在飞机上使用充电宝，如何看待这项调整？安全和出行便利该如何平衡？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114768718823679989?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "网上有不少人把 Levent 捧到了和高斯、黎曼等顶级数学家一样的历史地位，如何看待这类观点？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2114486756842250777?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待华为昇腾UBL128与某竞品（疑似为英伟达NVL72）的推理效率差距？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2111198110630295372?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "金山软件公告雷军与求伯君终止投票同意协议，此举对公司治理有哪些实际影响？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2112238324408640253?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "为什么东北的女性对穿貂儿如此的执着，有个貂儿对东北女人到底意味着什么？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/22600905?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "母猪产后突发胀气，兽医扎针点火针孔喷出火焰，为什么这样处置？有哪些科学依据？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2035690099396933126?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "AI影视能快速产出低成本短剧，长期来看，是拉低观众审美，还是给小众创作者更低门槛的创作机会？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2104229786180645670?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待2026最新自然指数排名，吉林大学位列全球第15？这个榜单的含金量到底如何？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2111835158487879772?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-12",
       "date_label": "12月12日",
