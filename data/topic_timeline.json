@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-13 22:57",
-  "archive_files": 18,
-  "tracked_days": 19,
+  "generated_at": "2026-12-14 13:09",
+  "archive_files": 19,
+  "tracked_days": 20,
   "missing_dates": [
     "2026-12-03"
   ],
@@ -174,6 +174,68 @@
     }
   ],
   "archives": [
+    {
+      "date": "2026-12-14",
+      "date_label": "12月14日",
+      "item_count": 10,
+      "status_counts": {
+        "dispute": 5,
+        "consensus": 2,
+        "verify": 3
+      },
+      "items": [
+        {
+          "title": "如何看待高中生买“i9级处理器”电脑，发现问题并起诉到法院，法院判商家退一并赔偿六千元？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2114981466127995868?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待比亚迪在丰田全球公开竞标中，正式获得丰田零部件订单？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2115085628043948340?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "国泰海通一营业部总经理离世，曾称面临高压考核，有哪些信息值得关注？券商营业部的考核机制是怎样的？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114401830511965008?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "WTT香港总决赛男单决赛，雨果4:3战胜户上隼辅夺冠，如何评价本场比赛？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2115579256394757182?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "东北三省为何能成为低物价的天堂?",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2113058340708282990?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "深圳恒大首轮债权清偿率仅 0.027% ，欠 1 万还 2.7 元，对普通债权人意味着什么？",
+          "status": "verify",
+          "url": "https://www.zhihu.com/question/2114668642109617343?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "长城汽车公告收到约 41.74 亿元海外税收政策补贴，如何评价这笔海外本地化经营的兑现？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2115026797595194653?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "如何看待福建漳州要求农村白事聚餐提前5个工作日报备，后因「无法预知死亡时间」引发争议并删除文章？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2115371578422736561?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "‌怎样看待蔚来致歉「承认投诉比亚迪漠河充电测试视频属误判‌，系第三方信息分析人员错误预判所致」？",
+          "status": "dispute",
+          "url": "https://www.zhihu.com/question/2115418737289589134?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        },
+        {
+          "title": "骆驼祥子早餐是油条豆浆，为什么很多老人说他们八十年代才第一次吃上豆浆油条？",
+          "status": "consensus",
+          "url": "https://www.zhihu.com/question/2063389711398450224?utm_medium=openapi_platform&utm_source=b38f6831b176"
+        }
+      ]
+    },
     {
       "date": "2026-12-13",
       "date_label": "12月13日",

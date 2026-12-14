@@ -1,20 +1,55 @@
 {
   "dates": [
+    "2026-12-14",
     "2026-12-13",
     "2026-12-12",
     "2026-12-11",
     "2026-12-10",
     "2026-12-09",
-    "2026-12-08",
-    "2026-12-07"
+    "2026-12-08"
   ],
   "days_count": 7,
   "type_counts": {
-    "dispute": 31,
+    "dispute": 33,
     "consensus": 14,
-    "verify": 25
+    "verify": 23
   },
   "top_disputes": [
+    {
+      "date": "2026-12-14",
+      "title": "WTT香港总决赛男单决赛，雨果4:3战胜户上隼辅夺冠，如何评价本场比赛？",
+      "focus": "这场决赛的含金量究竟有多高，能否据此判断世界男乒格局变化？",
+      "claim_type": "impression",
+      "url": "https://www.zhihu.com/question/2115579256394757182?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "东北三省为何能成为低物价的天堂?",
+      "focus": "东北低价到底是供给优势，还是低收入与需求萎缩的结果？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2113058340708282990?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "长城汽车公告收到约 41.74 亿元海外税收政策补贴，如何评价这笔海外本地化经营的兑现？",
+      "focus": "这笔钱应被视为海外本地化经营的兑现，还是政策补贴托底、并非主业盈利能力提升？",
+      "claim_type": "value",
+      "url": "https://www.zhihu.com/question/2115026797595194653?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "如何看待福建漳州要求农村白事聚餐提前5个工作日报备，后因「无法预知死亡时间」引发争议并删除文章？",
+      "focus": "农村聚餐报备制度应统一时间门槛，还是按红白事分类弹性执行？",
+      "claim_type": "impression",
+      "url": "https://www.zhihu.com/question/2115371578422736561?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "‌怎样看待蔚来致歉「承认投诉比亚迪漠河充电测试视频属误判‌，系第三方信息分析人员错误预判所致」？",
+      "focus": "蔚来致歉是真诚纠偏，还是换电/闪充竞争下的舆论博弈动作？",
+      "claim_type": "inference",
+      "url": "https://www.zhihu.com/question/2115418737289589134?utm_medium=openapi_platform&utm_source=b38f6831b176"
+    },
     {
       "date": "2026-12-13",
       "title": "民航局公开征求意见，拟禁止在飞机上使用充电宝，如何看待这项调整？安全和出行便利该如何平衡？",
@@ -84,41 +119,6 @@
       "focus": "公众人物捐钱发声是必要声援，还是会被舆论压力、攀比和流量裹挟？",
       "claim_type": "value",
       "url": "https://www.zhihu.com/question/2113929348256359555?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-12",
-      "title": "纽约游民入室杀害62岁华裔妇女，为何纽约作为世界级城市，接连被曝出极为恶劣的针对华裔暴力事件？",
-      "focus": "暴力频发应归因于司法纵容、族群政治，还是华裔组织度与政治参与不足",
-      "claim_type": "value",
-      "url": "https://www.zhihu.com/question/2114356895775584847?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-12",
-      "title": "体制内，为什么领导老是反复强调节假日注意事项？",
-      "focus": "节前反复提醒究竟是必要风控，还是避责式形式主义？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2089005791168808616?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-11",
-      "title": "中央经济工作会议在北京举行，部署2027年经济工作，有哪些重要信息值得关注？",
-      "focus": "真正值得回答的是：明年政策主线究竟是投资托底，还是内需就业优先下的结构转型？",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2114424308470641755?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-11",
-      "title": "外卖大战最后的结果是以京东出局为收尾，那么是不是京东的战略转型失败了呢？",
-      "focus": "京东外卖收缩，能否等同于京东整体战略转型失败，还是一次保主业的战术试错。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2111297818770010754?utm_medium=openapi_platform&utm_source=b38f6831b176"
-    },
-    {
-      "date": "2026-12-11",
-      "title": "男子上班时间取奶茶摔骨裂，申请工伤被拒，人社局称奶茶非「必需的基本生理需要」，有道理吗？该算工伤吗？",
-      "focus": "工伤认定的关键，是“奶茶是否生理刚需”，还是“取奶茶是否与工作有因果”。",
-      "claim_type": "inference",
-      "url": "https://www.zhihu.com/question/2114364810188084083?utm_medium=openapi_platform&utm_source=b38f6831b176"
     }
   ]
 }
