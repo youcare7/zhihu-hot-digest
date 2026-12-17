@@ -1,10 +1,8 @@
 name: Daily hot topic archive
 
 on:
-  schedule:
-    # 北京时间 09:37 / 22:23；两班归档同一北京日期，降低单班漏跑风险。
-    - cron: '37 1 * * *'
-    - cron: '23 14 * * *'
+  # 2026-12-17 项目停止维护：已关闭定时归档（原北京时间 09:37 / 22:23 两班）。
+  # 保留 workflow_dispatch，需要时可在 Actions 页面手动补归档。
   workflow_dispatch:
     inputs:
       date:
